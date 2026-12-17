@@ -1,0 +1,108 @@
+import "fake-indexeddb/auto";
+import { beforeEach, describe, expect, it } from "vitest";
+import { growthOf, outcomeOf, xpFor } from "../src/engine/progress";
+import type { Outcome, PracticeSetting } from "../src/engine/types";
+import { AppDB, Store, type Monster } from "../src/storage/db";
+
+const setting: PracticeSetting = { unit: "kuku", level: 1, dans: [7], count: 5 };
+const at = (d: number, m = 0) => new Date(2026, 11, d, 10, m);
+let store: Store;
+let monster: Monster;
+let n = 0;
+const r = (outcome: Outcome, rushed = false) => ({ inputs: [1], outcome, hintSteps: outcome === "hint" ? 1 : 0, elapsedMs: 900, rushed });
+
+beforeEach(async () => {
+  store = new Store(new AppDB(`t${n++}`));
+  monster = await store.chooseEgg("hidamo", at(1));
+});
+
+describe("経験値と成長", () => {
+  it("初回正解・再挑戦・ヒント利用は同じ点、解説の確認は半分", () => {
+    expect((["first", "retry", "hint", "explained"] as const).map((o) => xpFor("fact", o, 0, false))).toEqual([10, 10, 10, 5]);
+  });
+  it("同じ問題は1日3回まで。急いだ誤答の問題には入らない", () => {
+    expect([0, 1, 2, 3].map((k) => xpFor("fact", "first", k, false))).toEqual([10, 10, 10, 0]);
+    expect(xpFor("fact", "retry", 0, true)).toBe(0);
+  });
+  it("わざとまちがえてから正解しても、1回で正解した時より多くならない", () => {
+    expect(xpFor("fact", "explained", 0, false)).toBeLessThanOrEqual(xpFor("fact", "first", 0, false));
+  });
+  it("卵は5問でかえり、かえってから63問でレベル10になる", () => {
+    expect(growthOf(40).stage).toBe("egg");
+    expect(growthOf(50)).toMatchObject({ stage: "baby", level: 1, into: 0, need: 50 });
+    expect(growthOf(50 + 620).level).toBe(9);
+    expect(growthOf(50 + 630).level).toBe(10);
+  });
+  it("経験値が増えて、レベルが下がることはない", () => {
+    for (let x = 0; x < 5000; x++) expect(growthOf(x + 1).level).toBeGreaterThanOrEqual(growthOf(x).level);
+  });
+  it("解答状況の分け方", () => {
+    expect(outcomeOf({ tries: 1, hintSteps: 0, explained: false })).toBe("first");
+    expect(outcomeOf({ tries: 2, hintSteps: 0, explained: false })).toBe("retry");
+    expect(outcomeOf({ tries: 2, hintSteps: 1, explained: false })).toBe("hint");
+    expect(outcomeOf({ tries: 3, hintSteps: 2, explained: true })).toBe("explained");
+  });
+});
+
+describe("保存", () => {
+  it("1問ごとに残り、開き直すと続きから始められる", async () => {
+    const s = await store.startSession(monster, setting, Math.random, at(1));
+    await store.finishQuestion(s.id, 0, r("first"), at(1));
+    await store.finishQuestion(s.id, 1, r("hint"), at(1, 1));
+    const again = new Store(new AppDB(store.db.name));
+    const snap = await again.load();
+    expect(snap.open).toMatchObject({ id: s.id, index: 2, questions: s.questions });
+    expect(snap.monster?.xp).toBe(20);
+  });
+  it("同時に2回押されても、記録は1つ", async () => {
+    const s = await store.startSession(monster, setting, Math.random, at(1));
+    await Promise.all([1, 2, 3].map(() => store.finishQuestion(s.id, 0, r("first"), at(1))));
+    expect((await store.attemptsOf(s.id)).length).toBe(1);
+    expect((await store.load()).monster?.xp).toBe(10);
+  });
+  it("モンスターの経験値は、いつも解答記録の合計と同じ", async () => {
+    for (let d = 1; d <= 4; d++) {
+      const s = await store.startSession((await store.load()).monster!, { ...setting, count: 30 }, Math.random, at(d));
+      for (let i = 0; i < 30; i++) await store.finishQuestion(s.id, i, r((["first", "retry", "hint", "explained"] as const)[i % 4]), at(d, i));
+      await store.endSession(s.id, at(d, 40));
+    }
+    const sum = (await store.db.attempts.toArray()).reduce((x, a) => x + a.xp, 0);
+    expect((await store.load()).monster?.xp).toBe(sum);
+  });
+  it("前の日に自力でできなかった問題を、後日の1回目に自力で正解した時だけ「できるようになった」", async () => {
+    const one = async (day: number, o: Outcome, m = 0) => {
+      const s = await store.startSession(monster, setting, () => 0.5, at(day, m));
+      return (await store.finishQuestion(s.id, 0, r(o), at(day, m)))!.selfSolvedLater;
+    };
+    expect(await one(1, "hint")).toBe(false);
+    expect(await one(1, "first", 5)).toBe(false);
+    expect(await one(2, "first")).toBe(false); // 前日の最後は自力正解だった
+    expect(await one(3, "explained")).toBe(false);
+    expect(await one(4, "first")).toBe(true);
+    expect(await one(4, "first", 5)).toBe(false);
+  });
+  it("卵がかえるのは1回だけで、根拠の問題数が記録と合う", async () => {
+    const s = await store.startSession(monster, setting, Math.random, at(1));
+    for (let i = 0; i < 4; i++) await store.finishQuestion(s.id, i, r("retry"), at(1, i));
+    expect(await store.hatchIfReady(monster.id)).toBeNull();
+    await store.finishQuestion(s.id, 4, r("first"), at(1, 5));
+    expect((await store.hatchIfReady(monster.id))?.evidence).toEqual({ questions: 5, days: 1 });
+    expect(await store.hatchIfReady(monster.id)).toBeNull();
+  });
+  it("新しい学習を始めても、記録は消えない。終わった学習には書き足せない", async () => {
+    const a = await store.startSession(monster, setting, Math.random, at(1));
+    await store.finishQuestion(a.id, 0, r("first"), at(1));
+    await store.startSession(monster, setting, Math.random, at(1, 3));
+    expect(await store.finishQuestion(a.id, 1, r("first"), at(1, 4))).toBeNull();
+    expect(await store.db.attempts.count()).toBe(1);
+  });
+  it("書き出しに全部入り、消去で空になる", async () => {
+    const s = await store.startSession(monster, setting, Math.random, at(1));
+    await store.finishQuestion(s.id, 0, r("first"), at(1));
+    const out = JSON.parse(JSON.stringify(await store.exportAll()));
+    expect(out).toMatchObject({ app: "sansu-monster", dataVersion: 1 });
+    expect([out.learning.attempts.length, out.learning.sessions.length, out.raising.monsters.length]).toEqual([1, 1, 1]);
+    await store.wipe();
+    expect((await store.load()).monster).toBeNull();
+  });
+});

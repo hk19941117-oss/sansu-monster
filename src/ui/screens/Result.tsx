@@ -1,0 +1,117 @@
+import { useEffect, useState } from "react";
+import { growthOf } from "../../engine/progress";
+import { UNITS } from "../../engine/units";
+import type { Attempt, Monster, Session, Store } from "../../storage/db";
+import { Bar, Btn, MonsterArt, T } from "../bits";
+
+const label = (a: Attempt) => `${UNITS[a.unit].text(a.question)}＝${UNITS[a.unit].answer(a.question).value}`;
+const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [a.skill, a])).values()];
+
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void }) {
+  const [list, setList] = useState<Attempt[] | null>(null);
+  useEffect(() => {
+    void p.store.attemptsOf(p.session.id).then(setList);
+  }, [p.store, p.session.id]);
+  if (!list) return <main className="page" aria-busy="true" />;
+
+  const n = list.length;
+  const first = list.filter((a) => a.outcome === "first").length;
+  const solved = list.filter((a) => a.outcome !== "explained").length;
+  const xp = list.reduce((s, a) => s + a.xp, 0);
+  const grown = uniq(list.filter((a) => a.selfSolvedLater));
+  const thought = uniq(list.filter((a) => a.outcome === "retry" || a.outcome === "hint"));
+  const more = uniq(list.filter((a) => a.outcome === "hint" || a.outcome === "explained"));
+  const before = growthOf(p.session.xpBefore);
+  const after = growthOf(p.monster.xp);
+  const hatch = p.monster.seenStage === "egg" && after.stage === "baby";
+
+  if (n === 0)
+    return (
+      <main className="page">
+        <h1>また、やりたい時に来てね。</h1>
+        <Btn kind="main" onClick={p.onHome}>
+          ホームへ
+        </Btn>
+      </main>
+    );
+  return (
+    <main className="page result">
+      <h1>
+        <T>{`${n}{問|もん}に取り組んだよ`}</T>
+      </h1>
+      {grown.length > 0 && (
+        <section className="window">
+          <h2>できるようになった</h2>
+          <p>前は自分の力だけではむずかしかったけれど、今日はできたよ。</p>
+          <ul className="facts">
+            {grown.map((a) => (
+              <li key={a.id}>{label(a)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <dl className="score">
+        <div>
+          <dt>はじめから自分の力で</dt>
+          <dd>
+            <T>{`${n}{問|もん}のうち${first}{問|もん}`}</T>
+          </dd>
+        </div>
+        <div>
+          <dt>さいごにできた</dt>
+          <dd>
+            <T>{`${n}{問|もん}のうち${solved}{問|もん}`}</T>
+          </dd>
+        </div>
+      </dl>
+      {thought.length > 0 && (
+        <section>
+          <h2>考えなおして、できた</h2>
+          <ul className="facts">
+            {thought.map((a) => (
+              <li key={a.id}>{label(a)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {more.length > 0 && (
+        <section>
+          <h2>
+            <T>{"もう少し{練習|れんしゅう}したい"}</T>
+          </h2>
+          <ul className="facts soft">
+            {more.map((a) => (
+              <li key={a.id}>{label(a)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="window gain">
+        <MonsterArt species={p.monster.species} stage={p.monster.seenStage} size={80} idle={hatch} />
+        <div>
+          <p>
+            <T>{hatch ? "あれ、たまごのようすが…" : after.level > before.level && before.stage === "baby" ? `{経験値|けいけんち} ＋${xp}　レベル${before.level}から${after.level}になった！` : `{経験値|けいけんち} ＋${xp}`}</T>
+          </p>
+          {!hatch && <Bar value={after.into} max={after.need} label="けいけんち" />}
+        </div>
+      </section>
+      {hatch ? (
+        <Btn kind="main" onClick={p.onHatch}>
+          たまごを見る
+        </Btn>
+      ) : (
+        <nav className="row three after">
+          <Btn onClick={p.onAgain}>
+            <T>{"同じ{練習|れんしゅう}をもう一度"}</T>
+          </Btn>
+          <Btn onClick={p.onOther}>
+            <T>{"べつの{練習|れんしゅう}をする"}</T>
+          </Btn>
+          <Btn onClick={p.onHome}>
+            <T>{"今日は{終|お}わる"}</T>
+          </Btn>
+        </nav>
+      )}
+    </main>
+  );
+}

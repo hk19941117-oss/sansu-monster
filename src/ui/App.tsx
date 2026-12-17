@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { growthOf } from "../engine/progress";
+import type { PracticeSetting } from "../engine/types";
+import type { SpeciesId } from "../monsters/catalog";
+import { Store, type Session, type Snapshot } from "../storage/db";
+import { RubyOn } from "./bits";
+import { Hatch } from "./screens/Hatch";
+import { Home } from "./screens/Home";
+import { ChooseEgg } from "./screens/ChooseEgg";
+import { Play } from "./screens/Play";
+import { Prepare } from "./screens/Prepare";
+import { Result } from "./screens/Result";
+import { SettingsScreen } from "./screens/Settings";
+
+type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session } | { at: "hatch" };
+
+export function App() {
+  const store = useMemo(() => new Store(), []);
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [broken, setBroken] = useState(false);
+  const [view, setView] = useState<View>({ at: "home" });
+  const refresh = useCallback(async () => setSnap(await store.load()), [store]);
+  const fail = useCallback((e: unknown) => {
+    console.error(e);
+    setBroken(true);
+  }, []);
+  useEffect(() => {
+    refresh().catch(fail);
+  }, [refresh, fail]);
+  useEffect(() => {
+    // 戻り値を返さない（新しいブラウザでは scrollTo が Promise を返すため）
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  const start = async (s: PracticeSetting) => {
+    const m = snap?.monster;
+    if (!m) return;
+    const session = await store.startSession(m, s);
+    await refresh();
+    setView({ at: "play", session });
+  };
+  const home = () => refresh().then(() => setView({ at: "home" })).catch(fail);
+
+  if (broken)
+    return (
+      <main className="notice">
+        <h1>記ろくを読みこめませんでした</h1>
+        <p>このブラウザでは、記ろくをほぞんできないようです。プライベートウィンドウを使っている時は、ふつうのウィンドウで開いてください。</p>
+      </main>
+    );
+  if (!snap) return <main className="notice" aria-busy="true" />;
+
+  const { monster, settings } = snap;
+  let body;
+  if (!monster)
+    body = (
+      <ChooseEgg
+        onChoose={async (id: SpeciesId) => {
+          await store.chooseEgg(id);
+          navigator.storage?.persist?.().catch(() => undefined);
+          await home();
+        }}
+      />
+    );
+  else if (view.at === "prepare") body = <Prepare last={settings.last} onStart={start} onBack={home} />;
+  else if (view.at === "settings")
+    body = (
+      <SettingsScreen
+        settings={settings}
+        store={store}
+        onChange={async (s) => {
+          await store.saveSettings(s);
+          await refresh();
+        }}
+        onBack={home}
+        onWiped={home}
+      />
+    );
+  else if (view.at === "play")
+    body = (
+      <Play
+        key={view.session.id}
+        store={store}
+        session={view.session}
+        monster={monster}
+        onError={fail}
+        onDone={async () => {
+          await store.endSession(view.session.id);
+          await refresh();
+          setView({ at: "result", session: view.session });
+        }}
+      />
+    );
+  else if (view.at === "result")
+    body = (
+      <Result
+        store={store}
+        session={view.session}
+        monster={monster}
+        onAgain={() => start(view.session.setting)}
+        onOther={() => setView({ at: "prepare" })}
+        onHome={home}
+        onHatch={() => setView({ at: "hatch" })}
+      />
+    );
+  else if (view.at === "hatch") body = <Hatch store={store} monster={monster} onDone={home} />;
+  else
+    body = (
+      <Home
+        snap={snap}
+        growth={growthOf(monster.xp)}
+        onContinue={() => (snap.open ? setView({ at: "play", session: snap.open }) : settings.last ? start(settings.last) : setView({ at: "prepare" }))}
+        onPrepare={() => setView({ at: "prepare" })}
+        onSettings={() => setView({ at: "settings" })}
+        onHatch={() => setView({ at: "hatch" })}
+      />
+    );
+  return (
+    <RubyOn.Provider value={settings.ruby}>
+      <div className={settings.motion ? "app" : "app still"}>{body}</div>
+    </RubyOn.Provider>
+  );
+}

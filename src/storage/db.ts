@@ -1,0 +1,236 @@
+import Dexie, { type EntityTable } from "dexie";
+import { GAME } from "../config/game";
+import { growthOf, localDay, xpFor } from "../engine/progress";
+import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
+import { UNITS } from "../engine/units";
+import type { SpeciesId } from "../monsters/catalog";
+
+export const DATA_VERSION = 1;
+const PROFILE = "p1"; // 将来の複数利用に備えて、最初から全記録に持たせる
+
+export type Attempt = {
+  id: string;
+  profileId: string;
+  monsterId: string;
+  sessionId: string;
+  at: string;
+  day: string;
+  unit: UnitId;
+  skill: string;
+  level: number;
+  question: Question;
+  inputs: number[];
+  outcome: Outcome;
+  hintSteps: number;
+  source: "practice";
+  selfSolvedLater: boolean;
+  elapsedMs: number | null;
+  xp: number;
+};
+export type Session = {
+  id: string;
+  profileId: string;
+  monsterId: string;
+  startedAt: string;
+  endedAt: string | null;
+  setting: PracticeSetting;
+  questions: Question[];
+  index: number;
+  xpBefore: number;
+};
+export type Monster = {
+  id: string;
+  profileId: string;
+  species: SpeciesId;
+  xp: number;
+  startedAt: string;
+  completedAt: string | null;
+  seenStage: "egg" | "baby";
+};
+export type Evolution = {
+  id: string;
+  monsterId: string;
+  at: string;
+  from: string;
+  to: string;
+  kind: "normal";
+  evidence: { questions: number; days: number };
+};
+export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null };
+type Meta = { key: string; value: string | number };
+
+export class AppDB extends Dexie {
+  attempts!: EntityTable<Attempt, "id">;
+  sessions!: EntityTable<Session, "id">;
+  monsters!: EntityTable<Monster, "id">;
+  evolutions!: EntityTable<Evolution, "id">;
+  settings!: EntityTable<Settings, "id">;
+  meta!: EntityTable<Meta, "key">;
+  constructor(name = "sansu-monster.main") {
+    super(name);
+    // 版を上げる時は、この下に version(2).stores().upgrade() を足す。既存の行は消さない
+    this.version(1).stores({
+      attempts: "id, sessionId, monsterId, skill, day, [skill+day]",
+      sessions: "id, startedAt",
+      monsters: "id, startedAt",
+      evolutions: "id, monsterId",
+      settings: "id",
+      meta: "key",
+    });
+    this.on("populate", () => {
+      this.meta.add({ key: "dataVersion", value: DATA_VERSION });
+    });
+  }
+}
+
+export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true, last: null };
+let seq = 0;
+const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings };
+
+export class Store {
+  constructor(readonly db = new AppDB()) {}
+
+  async load(): Promise<Snapshot> {
+    const [monster, latest, settings] = await Promise.all([
+      this.db.monsters.orderBy("startedAt").last(),
+      this.db.sessions.orderBy("startedAt").last(),
+      this.db.settings.get("main"),
+    ]);
+    return {
+      monster: monster ?? null,
+      open: latest && !latest.endedAt && latest.index < latest.questions.length ? latest : null,
+      settings: { ...DEFAULT_SETTINGS, ...settings },
+    };
+  }
+
+  async saveSettings(s: Settings) {
+    await this.db.settings.put(s);
+  }
+
+  async chooseEgg(species: SpeciesId, now = new Date()): Promise<Monster> {
+    const m: Monster = { id: newId("m", now), profileId: PROFILE, species, xp: 0, startedAt: now.toISOString(), completedAt: null, seenStage: "egg" };
+    await this.db.monsters.add(m);
+    return m;
+  }
+
+  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date()): Promise<Session> {
+    const s: Session = {
+      id: newId("s", now),
+      profileId: PROFILE,
+      monsterId: monster.id,
+      startedAt: now.toISOString(),
+      endedAt: null,
+      setting,
+      questions: UNITS[setting.unit].generate(setting, rng),
+      index: 0,
+      xpBefore: monster.xp,
+    };
+    await this.db.transaction("rw", this.db.sessions, this.db.settings, async () => {
+      const open = await this.db.sessions.filter((x) => !x.endedAt).toArray();
+      for (const o of open) await this.db.sessions.update(o.id, { endedAt: now.toISOString() });
+      await this.db.sessions.add(s);
+      const cur = { ...DEFAULT_SETTINGS, ...(await this.db.settings.get("main")) };
+      await this.db.settings.put({ ...cur, last: setting });
+    });
+    return s;
+  }
+
+  /**
+   * 1問の終わりに、解答記録・経験値・進み具合をまとめて保存する。
+   * 記録の番号は「学習＋何問目か」なので、二度押しされても1回しか残らない。
+   */
+  async finishQuestion(
+    sessionId: string,
+    index: number,
+    r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean },
+    now = new Date(),
+  ): Promise<Attempt | null> {
+    const { db } = this;
+    return db.transaction("rw", db.attempts, db.sessions, db.monsters, async () => {
+      const s = await db.sessions.get(sessionId);
+      if (!s || s.index !== index || s.endedAt) return null;
+      const question = s.questions[index];
+      const unit = UNITS[question.unit];
+      const skill = unit.skillOf(question);
+      const day = localDay(now);
+      const past = await db.attempts.where("skill").equals(skill).toArray();
+      const rewardedToday = past.filter((a) => a.day === day && a.xp > 0).length;
+      const before = past.filter((a) => a.day < day).sort((x, y) => (x.at < y.at ? -1 : 1));
+      const todayEarlier = past.some((a) => a.day === day);
+      const a: Attempt = {
+        id: `${sessionId}:${index}`,
+        profileId: s.profileId,
+        monsterId: s.monsterId,
+        sessionId,
+        at: now.toISOString(),
+        day,
+        unit: question.unit,
+        skill,
+        level: s.setting.level,
+        question,
+        inputs: r.inputs,
+        outcome: r.outcome,
+        hintSteps: r.hintSteps,
+        source: "practice",
+        // 前の日までの最後がまだ自力正解でなく、今日の1回目で自力正解した時
+        selfSolvedLater: r.outcome === "first" && !todayEarlier && before.length > 0 && before.at(-1)!.outcome !== "first",
+        elapsedMs: unit.timed ? r.elapsedMs : null,
+        xp: xpFor(unit.xpKind, r.outcome, rewardedToday, r.rushed),
+      };
+      await db.attempts.add(a);
+      await db.sessions.update(sessionId, { index: index + 1 });
+      const m = await db.monsters.get(s.monsterId);
+      if (m) await db.monsters.update(m.id, { xp: m.xp + a.xp });
+      return a;
+    });
+  }
+
+  async endSession(id: string, now = new Date()) {
+    const s = await this.db.sessions.get(id);
+    if (s && !s.endedAt) await this.db.sessions.update(id, { endedAt: now.toISOString() });
+  }
+
+  attemptsOf(sessionId: string) {
+    return this.db.attempts.where("sessionId").equals(sessionId).toArray().then((xs) => xs.sort((a, b) => Number(a.id.split(":")[1]) - Number(b.id.split(":")[1])));
+  }
+
+  /** 卵がかえる条件がそろい、まだ見ていなければ進化を記録する */
+  async hatchIfReady(monsterId: string, now = new Date()): Promise<Evolution | null> {
+    const { db } = this;
+    return db.transaction("rw", db.monsters, db.attempts, db.evolutions, async () => {
+      const m = await db.monsters.get(monsterId);
+      if (!m || m.seenStage !== "egg" || growthOf(m.xp).stage === "egg") return null;
+      const own = await db.attempts.where("monsterId").equals(monsterId).toArray();
+      const e: Evolution = {
+        id: `${monsterId}:baby`,
+        monsterId,
+        at: now.toISOString(),
+        from: "egg",
+        to: "baby",
+        kind: "normal",
+        evidence: { questions: own.length, days: new Set(own.map((a) => a.day)).size },
+      };
+      await db.evolutions.put(e);
+      await db.monsters.update(monsterId, { seenStage: "baby" });
+      return e;
+    });
+  }
+
+  async exportAll(now = new Date()) {
+    const { db } = this;
+    const [attempts, sessions, monsters, evolutions, settings] = await Promise.all([
+      db.attempts.toArray(), db.sessions.toArray(), db.monsters.toArray(), db.evolutions.toArray(), db.settings.toArray(),
+    ]);
+    return { app: "sansu-monster", dataVersion: DATA_VERSION, exportedAt: now.toISOString(), learning: { attempts, sessions }, raising: { monsters, evolutions }, settings };
+  }
+
+  async wipe() {
+    const { db } = this;
+    await db.transaction("rw", [db.attempts, db.sessions, db.monsters, db.evolutions, db.settings], async () => {
+      await Promise.all([db.attempts.clear(), db.sessions.clear(), db.monsters.clear(), db.evolutions.clear(), db.settings.clear()]);
+    });
+  }
+}
+export const RUSH = { ms: GAME.rushMs, count: GAME.rushCount };
