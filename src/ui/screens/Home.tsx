@@ -62,7 +62,7 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
         <Btn kind={open || settings.last || ready ? "plain" : "main"} onClick={p.onPrepare}>
           <T>{"算数の{練習|れんしゅう}"}</T>
           <small>
-            <T>{"{段|だん}と{問題|もんだい}の数をえらぶ"}</T>
+            <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>
           </small>
         </Btn>
       </nav>
