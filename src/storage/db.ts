@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
 import { battleOf, maxHpOf } from "../engine/battle";
 import { growthOf, localDay, xpFor } from "../engine/progress";
+import { restUntil } from "../engine/rest";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
 import { ENEMY_IDS, type EnemyId, type SpeciesId } from "../monsters/catalog";
@@ -103,7 +104,7 @@ export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true
 let seq = 0;
 const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean };
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
@@ -119,7 +120,15 @@ export class Store {
       open: latest && !latest.endedAt && latest.index < latest.questions.length ? latest : null,
       settings: { ...DEFAULT_SETTINGS, ...settings },
       playedToday: !!latest?.endedAt && localDay(new Date(latest.endedAt)) === localDay(now),
+      restUntil: await this.restUntil(now),
     };
+  }
+
+  /** 休けい中なら、終わる時こく（ミリ秒）。日をまたいでも続けて数える */
+  async restUntil(now = new Date()): Promise<number | null> {
+    const since = localDay(new Date(now.getTime() - 86_400_000));
+    const xs = await this.db.attempts.where("day").aboveOrEqual(since).toArray();
+    return restUntil(xs.map((a) => Date.parse(a.at)).sort((a, b) => a - b), now.getTime());
   }
 
   async saveSettings(s: Settings) {

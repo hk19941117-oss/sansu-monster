@@ -24,5 +24,7 @@ export const GAME = {
     /** 解説を見た問題を、何問あとにもう一度出すか */
     againAfter: 3,
   },
+  /** やりすぎ防止：続けてこの分数練習したら、この分数休む */
+  rest: { playMin: 20, breakMin: 5 },
   questionCounts: [5, 10, 20, 30, 50],
 } as const;

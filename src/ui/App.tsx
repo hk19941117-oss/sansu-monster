@@ -35,6 +35,7 @@ export function App() {
   const start = async (s: PracticeSetting) => {
     const m = snap?.monster;
     if (!m) return;
+    if (await store.restUntil()) return home();
     const session = await store.startSession(m, s);
     await refresh();
     setView({ at: "play", session });
@@ -84,6 +85,7 @@ export function App() {
         session={view.session}
         monster={monster}
         onError={fail}
+        onRest={home}
         onDone={async () => {
           await store.endSession(view.session.id);
           await refresh();
@@ -113,6 +115,7 @@ export function App() {
         onPrepare={() => setView({ at: "prepare" })}
         onSettings={() => setView({ at: "settings" })}
         onHatch={() => setView({ at: "hatch" })}
+        onRefresh={home}
       />
     );
   return (

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
 import { SPECIES } from "../../monsters/catalog";
@@ -8,14 +8,28 @@ import { Bar, Btn, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
 import { describe } from "./describe";
 
-export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void }) {
+export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
   const form = SPECIES[m.species].forms[m.seenStage];
   const egg = m.seenStage === "egg";
   const left = open ? open.questions.length - open.index : 0;
-  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, open: !!open, playedToday: p.snap.playedToday }));
+  const until = ready ? null : p.snap.restUntil;
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!until) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [until]);
+  const { onRefresh } = p;
+  useEffect(() => {
+    if (until && now >= until) onRefresh();
+  }, [until, now, onRefresh]);
+  const resting = !!until && now < until;
+  // 時計がずれても、休けいの長さより長くは待たせない
+  const leftMin = until ? Math.min(GAME.rest.breakMin, Math.max(1, Math.ceil((until - now) / 60_000))) : 0;
+  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, open: !!open, playedToday: p.snap.playedToday, resting }));
   const [said, setSaid] = useState(0);
   return (
     <main className="home">
@@ -55,28 +69,45 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
           </>
         )}
       </section>
-      <nav className="menu">
-        {ready ? (
-          <Btn kind="main" onClick={p.onHatch}>
-            たまごを見る
-          </Btn>
-        ) : (
-          (open || settings.last) && (
-            <Btn kind="main" onClick={p.onContinue}>
-              つづきから
-              <small>
-                <T>{open ? `${describe(open.setting)}　のこり${left}{問|もん}` : describe(settings.last!)}</T>
-              </small>
+      {resting ? (
+        <section className="window rest" role="status">
+          <h2>
+            <T>{"ひと{休|やす}み"}</T>
+          </h2>
+          <Bar value={GAME.rest.breakMin - leftMin} max={GAME.rest.breakMin} label="休けい" />
+          <p>
+            <T>{`{続|つづ}けて${GAME.rest.playMin}分{練習|れんしゅう}したので、${GAME.rest.breakMin}分{休|やす}けいだよ。あと${leftMin}分で、またできるよ。`}</T>
+          </p>
+          {open && (
+            <p className="small">
+              <T>{"とちゅうのバトルは、{休|やす}けいのあと「つづきから」でできるよ。"}</T>
+            </p>
+          )}
+        </section>
+      ) : (
+        <nav className="menu">
+          {ready ? (
+            <Btn kind="main" onClick={p.onHatch}>
+              たまごを見る
             </Btn>
-          )
-        )}
-        <Btn kind={open || settings.last || ready ? "plain" : "main"} onClick={p.onPrepare}>
-          <T>{"算数の{練習|れんしゅう}"}</T>
-          <small>
-            <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>
-          </small>
-        </Btn>
-      </nav>
+          ) : (
+            (open || settings.last) && (
+              <Btn kind="main" onClick={p.onContinue}>
+                つづきから
+                <small>
+                  <T>{open ? `${describe(open.setting)}　のこり${left}{問|もん}` : describe(settings.last!)}</T>
+                </small>
+              </Btn>
+            )
+          )}
+          <Btn kind={open || settings.last || ready ? "plain" : "main"} onClick={p.onPrepare}>
+            <T>{"算数の{練習|れんしゅう}"}</T>
+            <small>
+              <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>
+            </small>
+          </Btn>
+        </nav>
+      )}
     </main>
   );
 }

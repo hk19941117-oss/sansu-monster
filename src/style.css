@@ -60,6 +60,7 @@ button:disabled{cursor:default}
 .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
 .who b{font-weight:800;font-size:22px;margin-left:auto}
 .status .bar{margin:6px 0 4px}
+.rest{margin:20px auto 28px!important}.rest h2{font-size:24px}.rest .bar{margin:8px 0 6px}.rest .bar i{background:#5aa9e6}
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;padding:20px 0 28px}
 .menu .btn{min-height:82px;font-size:23px;border-radius:22px}
 .eggs{position:relative;display:flex;gap:clamp(0px,3vw,40px);margin-bottom:34px}

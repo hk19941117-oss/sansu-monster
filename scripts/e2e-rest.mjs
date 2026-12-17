@@ -1,0 +1,53 @@
+// やりすぎ防止を、時計を早送りして確かめる。npm run build の後に実行する。
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+
+const PORT = Number(process.env.PORT ?? 4180);
+const server = await preview({ preview: { port: PORT } });
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+await page.clock.install({ time: new Date("2026-12-18T09:00:00+09:00") });
+await page.goto(`http://localhost:${PORT}/`);
+const press = (t) => page.locator("button", { hasText: t }).first().click();
+const answer = async () => {
+  await page.locator(".slot.answer").waitFor();
+  const [a, b] = (await page.locator(".formula").innerText()).match(/\d+/g).map(Number);
+  await page.keyboard.type(String(a * b));
+  await page.keyboard.press("Enter");
+};
+await page.locator(".egg").first().click();
+await press("このたまごにする");
+await press("算数の");
+await page.locator(".five .chip", { hasText: /^50$/ }).click();
+await press("バトルを");
+// 4分ごとに1問。20分をこえた問題のあとで休けいになる
+for (let i = 0; i <= 5; i++) {
+  await answer();
+  if (i < 5) await page.clock.fastForward("04:00");
+}
+// たまごがかえる時は、先にかえるのを見てから休けい
+await page.locator("button", { hasText: "たまごを見る" }).waitFor({ timeout: 8000 });
+await press("たまごを見る");
+await page.locator("button", { hasText: "ホームへ" }).waitFor();
+await page.waitForTimeout(1500);
+await press("ホームへ");
+await page.locator(".rest").waitFor({ timeout: 8000 });
+assert.ok(await page.locator(".rest").innerText().then((t) => t.includes("あと5分")));
+assert.equal(await page.locator("button", { hasText: "つづきから" }).count(), 0);
+await page.screenshot({ path: `${process.env.SHOTS ?? "shots"}/rest-home.png` });
+// 開き直しても休けいのまま
+await page.reload();
+await page.locator(".rest").waitFor();
+await page.clock.fastForward("03:00");
+await page.locator(".rest", { hasText: "あと2分" }).waitFor();
+await page.clock.fastForward("02:05");
+await page.locator("button", { hasText: "つづきから" }).waitFor();
+await press("つづきから");
+await answer();
+assert.deepEqual(errors, []);
+console.log("rest OK");
+await browser.close();
+await server.close();

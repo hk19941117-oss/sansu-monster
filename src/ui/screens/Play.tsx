@@ -17,7 +17,7 @@ const EMPTY: Typed = { v: [], at: 0 };
 type Done = { outcome: Outcome; again: boolean };
 const PRAISE = { first: "{正解|せいかい}！", retry: "もう一度考えて、できたね！", hint: "ヒントを手がかりに、できたね！" } as const;
 
-type Props = { store: Store; session: Session; monster: Monster; onDone: () => void; onError: (e: unknown) => void };
+type Props = { store: Store; session: Session; monster: Monster; onDone: () => void; onRest: () => void; onError: (e: unknown) => void };
 
 /** 途中から再開した時のために、ここまでの解答を読んでからバトルを始める */
 export function Play(p: Props) {
@@ -28,7 +28,7 @@ export function Play(p: Props) {
   return past ? <Battle {...p} past={past} /> : <main className="play" aria-busy="true" />;
 }
 
-function Battle({ store, session, monster, past, onDone, onError }: Props & { past: Done[] }) {
+function Battle({ store, session, monster, past, onDone, onRest, onError }: Props & { past: Done[] }) {
   const [at, setAt] = useState<{ index: number; questions: Question[] }>({ index: session.index, questions: session.questions });
   const [done, setDone] = useState<Done[]>(past);
   const [typed, setTyped] = useState<Typed>(EMPTY);
@@ -89,6 +89,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
     await saving.current;
     const s = await store.session(session.id);
     if (!s || s.endedAt || s.index >= s.questions.length) return onDone();
+    if (await store.restUntil()) return onRest();
     moving.current = false;
     setAt({ index: s.index, questions: s.questions });
     setTyped(EMPTY);
@@ -101,7 +102,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
     rushed.current = false;
     saving.current = null;
     shownAt.current = askedAt.current = performance.now();
-  }, [store, session.id, onDone]);
+  }, [store, session.id, onDone, onRest]);
 
   const submit = useCallback(() => {
     if (phase !== "answer") return;
