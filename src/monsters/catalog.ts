@@ -1,15 +1,15 @@
-import hidamoBaby from "../assets/monsters/hidamo_baby.png";
-import hidamoEgg from "../assets/monsters/hidamo_egg.png";
-import shizumoBaby from "../assets/monsters/shizumo_baby.png";
-import shizumoEgg from "../assets/monsters/shizumo_egg.png";
-import mebumoBaby from "../assets/monsters/mebumo_baby.png";
-import mebumoEgg from "../assets/monsters/mebumo_egg.png";
+import hidamoBaby from "../assets/monsters/hidamo_baby.svg";
+import hidamoEgg from "../assets/monsters/hidamo_egg.svg";
+import shizumoBaby from "../assets/monsters/shizumo_baby.svg";
+import shizumoEgg from "../assets/monsters/shizumo_egg.svg";
+import mebumoBaby from "../assets/monsters/mebumo_baby.svg";
+import mebumoEgg from "../assets/monsters/mebumo_egg.svg";
 import type { Stage } from "../engine/progress";
 
 export type SpeciesId = "hidamo" | "shizumo" | "mebumo";
 export type Form = {
   name: string;
-  /** 48×48マスのPNG。差し替える時は、同じ名前のファイルを上書きする */
+  /** SVGの絵（PNGでもよい）。差し替える時は、同じ名前のファイルを上書きする */
   image: string;
   credit: string;
 };

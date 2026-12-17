@@ -35,7 +35,6 @@ export function Btn({ kind = "plain", children, ...p }: { kind?: "main" | "plain
   );
 }
 
-/** size は48の倍数にすると、マス目がそろってきれいに見える */
 export function MonsterArt({ species, stage, size, idle = false }: { species: SpeciesId; stage: Stage; size: number; idle?: boolean }) {
   const form = SPECIES[species].forms[stage];
   const [missing, setMissing] = useState<string | null>(null);
@@ -65,7 +64,7 @@ export function Dots({ rows, groups, caption }: DotArray & { caption: boolean })
     return (
       <g key={gi} className={gi ? "dots-b" : "dots-a"}>
         {Array.from({ length: n * rows }, (_, i) => (
-          <rect key={i} x={x0 + Math.floor(i / rows) * s + 3} y={(i % rows) * s + 3} width={s - 6} height={s - 6} />
+          <rect key={i} x={x0 + Math.floor(i / rows) * s + 3} y={(i % rows) * s + 3} width={s - 6} height={s - 6} rx={(s - 6) / 2} />
         ))}
         {caption && (
           <text x={x0 + (n * s) / 2} y={rows * s + 20} textAnchor="middle">

@@ -30,11 +30,11 @@ npm run e2e      # 組み立てた版を4種類の画面サイズで操作する
 | `src/engine/progress.ts` | 経験値・レベル・解答状況の判定 |
 | `src/storage/db.ts` | 端末内の保存。データの版番号もここ |
 | `src/monsters/catalog.ts` | モンスターの名前・説明・絵の指定 |
-| `src/assets/monsters/` | モンスターの絵（48×48マスのPNG） |
-| `art/` | 絵を描くプログラム。`cd art && python3 build.py` で作り直せる |
+| `src/assets/monsters/` | モンスターと卵の絵（SVG） |
+| `art/` | 絵を描くプログラム。`node art/build.mjs` で作り直せる |
 | `src/ui/` | 画面 |
 
-**絵を差し替える**：`src/assets/monsters/` の同じ名前のPNGを上書きします。背景は透明にします。
+**絵を差し替える**：`src/assets/monsters/` の同じ名前のSVGを上書きします。PNGを使う時は、`src/monsters/catalog.ts` の読み込み先も変えます。背景は透明にします。
 
 **文言を変えた時**：同梱フォントには、使っている文字だけを入れています。新しい漢字を使ったら `scripts/fonts.sh` でフォントを作り直します。
 
@@ -42,4 +42,4 @@ npm run e2e      # 組み立てた版を4種類の画面サイズで操作する
 
 ## フォント
 
-DotGothic16、BIZ UDPGothic（どちらも SIL Open Font License 1.1）から、使う文字だけを取り出しています。
+M PLUS Rounded 1c（SIL Open Font License 1.1）から、使う文字だけを取り出しています。
