@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { battleOf } from "../../engine/battle";
 import { growthOf } from "../../engine/progress";
 import { UNITS } from "../../engine/units";
+import { ENEMIES } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
 import { Bar, Btn, MonsterArt, T } from "../bits";
 
@@ -14,13 +16,16 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   }, [p.store, p.session.id]);
   if (!list) return <main className="page" aria-busy="true" />;
 
-  const n = list.length;
+  // 解説のあとに出し直した問題は、同じ1問として数える
+  const n = list.filter((a) => !a.again).length;
+  const { end } = battleOf(p.session.setting.count, p.session.myMax, list);
+  const enemy = ENEMIES[p.session.enemy].name;
   const first = list.filter((a) => a.outcome === "first").length;
   const solved = list.filter((a) => a.outcome !== "explained").length;
   const xp = list.reduce((s, a) => s + a.xp, 0);
   const grown = uniq(list.filter((a) => a.selfSolvedLater));
   const thought = uniq(list.filter((a) => a.outcome === "retry" || a.outcome === "hint"));
-  const more = uniq(list.filter((a) => a.outcome === "hint" || a.outcome === "explained"));
+  const more = uniq(list.filter((a) => a.outcome === "hint" || a.outcome === "explained" || a.again));
   const before = growthOf(p.session.xpBefore);
   const after = growthOf(p.monster.xp);
   const hatch = p.monster.seenStage === "egg" && after.stage === "baby";
@@ -37,8 +42,13 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   return (
     <main className="page result">
       <h1>
-        <T>{`${n}{問|もん}に取り組んだよ`}</T>
+        <T>{end === "win" ? `${enemy}をたおしたよ！` : end === "rest" ? "ひと{休|やす}みしよう" : `${n}{問|もん}に取り組んだよ`}</T>
       </h1>
+      {end === "rest" && (
+        <p>
+          <T>{"HPがなくなったので、バトルはここまで。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"}</T>
+        </p>
+      )}
       {grown.length > 0 && (
         <section className="window">
           <h2>できるようになった</h2>

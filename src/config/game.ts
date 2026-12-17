@@ -16,5 +16,13 @@ export const GAME = {
   /** 次のレベルに必要な経験値 */
   needForNext: (level: number) => 50 + 5 * (level - 1),
   growthLevel: 10,
+  battle: {
+    /** 1回のダメージ */
+    hit: 10,
+    baseHp: 50,
+    hpPerLevel: 10,
+    /** 解説を見た問題を、何問あとにもう一度出すか */
+    againAfter: 3,
+  },
   questionCounts: [5, 10, 20, 30, 50],
 } as const;

@@ -28,6 +28,7 @@ npm run e2e      # 組み立てた版を4種類の画面サイズで操作する
 | `src/config/game.ts` | 経験値・レベルの目安値 |
 | `src/engine/units/` | 単元ごとの出題・答え・ヒント・解説。1単元1ファイル |
 | `src/engine/progress.ts` | 経験値・レベル・解答状況の判定 |
+| `src/engine/battle.ts` | バトルのHPと勝ち負けのルール |
 | `src/storage/db.ts` | 端末内の保存。データの版番号もここ |
 | `src/monsters/catalog.ts` | モンスターの名前・説明・絵の指定 |
 | `src/assets/monsters/` | モンスターと卵の絵（SVG） |

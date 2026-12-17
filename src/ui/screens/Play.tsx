@@ -1,22 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GAME } from "../../config/game";
+import { battleOf } from "../../engine/battle";
 import { isCorrect, parseInt10 } from "../../engine/judge";
 import { outcomeOf } from "../../engine/progress";
+import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
+import { ENEMIES, SPECIES } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
-import { Btn, Dots, MonsterArt, T } from "../bits";
+import { Btn, Dots, Fighter, MonsterArt, T } from "../bits";
 
 type Phase = "answer" | "choose" | "right" | "explain";
+type Done = { outcome: Outcome; again: boolean };
 const PRAISE = { first: "{正解|せいかい}！", retry: "もう一度考えて、できたね！", hint: "ヒントを手がかりに、できたね！" } as const;
 
-export function Play({ store, session, monster, onDone, onError }: { store: Store; session: Session; monster: Monster; onDone: () => void; onError: (e: unknown) => void }) {
-  const [index, setIndex] = useState(session.index);
+type Props = { store: Store; session: Session; monster: Monster; onDone: () => void; onError: (e: unknown) => void };
+
+/** 途中から再開した時のために、ここまでの解答を読んでからバトルを始める */
+export function Play(p: Props) {
+  const [past, setPast] = useState<Done[] | null>(null);
+  useEffect(() => {
+    p.store.attemptsOf(p.session.id).then(setPast).catch(p.onError);
+  }, [p.store, p.session.id, p.onError]);
+  return past ? <Battle {...p} past={past} /> : <main className="play" aria-busy="true" />;
+}
+
+function Battle({ store, session, monster, past, onDone, onError }: Props & { past: Done[] }) {
+  const [at, setAt] = useState<{ index: number; questions: Question[] }>({ index: session.index, questions: session.questions });
+  const [done, setDone] = useState<Done[]>(past);
   const [raw, setRaw] = useState("");
   const [phase, setPhase] = useState<Phase>("answer");
   const [inputs, setInputs] = useState<number[]>([]);
   const [hintStep, setHintStep] = useState(0);
   const [slow, setSlow] = useState(false);
-  const [asking, setAsking] = useState(false);
   const shownAt = useRef(performance.now());
   const askedAt = useRef(performance.now());
   const firstMs = useRef<number | null>(null);
@@ -26,11 +41,13 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
   const saving = useRef<Promise<unknown> | null>(null);
   const moving = useRef(false);
 
-  const question = session.questions[index];
+  const { index } = at;
+  const question = at.questions[index];
+  const again = !!question.again;
   const unit = UNITS[question.unit];
   const hints = unit.hints(question);
   const explain = unit.explain(question);
-  const total = session.questions.length;
+  const state = battleOf(session.setting.count, session.myMax, done);
 
   useEffect(() => {
     const f = () => document.hidden && (hidden.current = true);
@@ -40,17 +57,20 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
 
   const finish = useCallback(
     (p: { inputs: number[]; explained: boolean }) => {
-      saving.current ??= store
+      if (saving.current) return;
+      const outcome = outcomeOf({ tries: p.inputs.length, hintSteps: hintStep, explained: p.explained });
+      setDone((d) => [...d, { outcome, again }]);
+      saving.current = store
         .finishQuestion(session.id, index, {
           inputs: p.inputs,
-          outcome: outcomeOf({ tries: p.inputs.length, hintSteps: hintStep, explained: p.explained }),
+          outcome,
           hintSteps: hintStep,
           elapsedMs: hidden.current ? null : firstMs.current,
           rushed: rushed.current,
         })
         .catch(onError);
     },
-    [store, session.id, index, hintStep, onError],
+    [store, session.id, index, hintStep, again, onError],
   );
 
   // 保存が終わってから次へ進む。急いで押しても、最後の1問が消えないようにする
@@ -58,9 +78,10 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
     if (moving.current) return;
     moving.current = true;
     await saving.current;
-    if (index + 1 >= total) return onDone();
+    const s = await store.session(session.id);
+    if (!s || s.endedAt || s.index >= s.questions.length) return onDone();
     moving.current = false;
-    setIndex(index + 1);
+    setAt({ index: s.index, questions: s.questions });
     setRaw("");
     setPhase("answer");
     setInputs([]);
@@ -71,14 +92,7 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
     rushed.current = false;
     saving.current = null;
     shownAt.current = askedAt.current = performance.now();
-  }, [index, total, onDone]);
-
-  const quit = async () => {
-    if (moving.current) return;
-    moving.current = true;
-    await saving.current;
-    onDone();
-  };
+  }, [store, session.id, onDone]);
 
   const submit = useCallback(() => {
     const a = parseInt10(raw);
@@ -108,19 +122,20 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
     setPhase("answer");
   };
 
-  // 正解の時は短く見せて次へ。押せばすぐ進む
+  // 正解の時は、ボタンを押さなくても次の問題へ進む
+  const won = state.end === "win";
   useEffect(() => {
     if (phase !== "right") return;
-    const id = setTimeout(() => void next(), inputs.length > 1 ? 1600 : 800);
+    const id = setTimeout(() => void next(), won ? 1900 : inputs.length > 1 ? 1500 : 850);
     return () => clearTimeout(id);
-  }, [phase, next, inputs.length]);
+  }, [phase, next, inputs.length, won]);
 
   const press = useCallback((k: string) => {
     setRaw((r) => (k === "del" ? r.slice(0, -1) : r.length >= 3 ? r : r + k));
   }, []);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if (asking || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const onButton = e.target instanceof HTMLButtonElement;
       if (phase === "answer") {
         if (/^[0-9]$/.test(e.key)) press(e.key);
@@ -129,28 +144,42 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
           e.preventDefault();
           submit();
         }
-      } else if (phase === "right" && e.key === "Enter") {
+      } else if (phase === "right" && !won && e.key === "Enter") {
         e.preventDefault();
         void next();
       } else if (phase === "explain" && e.key === "Enter" && !onButton) void next();
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
-  }, [phase, raw, press, submit, next, asking]);
+  }, [phase, raw, press, submit, next, won]);
 
   const hint = hintStep > 0 ? hints[hintStep - 1] : null;
   const outcome = outcomeOf({ tries: inputs.length, hintSteps: hintStep, explained: false });
+  // まちがえた時は1問につき1回だけ減り、解けたら元に戻る
+  const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
+  const myHp = Math.max(0, state.myHp - (missed ? GAME.battle.hit : 0));
+  const heal = phase === "right" ? ((inputs.length > 1 ? 1 : 0) + (again ? 1 : 0)) * GAME.battle.hit : 0;
+  const hurt = phase === "choose" && inputs.length === 1;
+  const enemy = ENEMIES[session.enemy];
+  const me = SPECIES[monster.species].forms[monster.seenStage];
 
   return (
     <main className="play">
-      <header>
-        <Btn kind="quiet" onClick={() => setAsking(true)}>
-          <T>{"ここで{終|お}わる"}</T>
-        </Btn>
-        <span className="left">
-          <T>{`${index + 1}{問|もん}目　のこり${total - index - 1}{問|もん}`}</T>
-        </span>
-        <MonsterArt species={monster.species} stage={monster.seenStage} size={48} />
+      <header className="arena">
+        <Fighter
+          side="me"
+          name={me.name}
+          hp={myHp}
+          max={state.myMax}
+          act={phase === "right" ? "attack" : hurt ? "hurt" : ""}
+          pop={heal ? `＋${heal}` : hurt ? `−${GAME.battle.hit}` : ""}
+          good={heal > 0}
+        >
+          <MonsterArt species={monster.species} stage={monster.seenStage} size={120} />
+        </Fighter>
+        <Fighter side="enemy" name={enemy.name} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
+          <img className="monster" src={enemy.image} alt={enemy.name} width={120} height={120} draggable={false} />
+        </Fighter>
       </header>
 
       <div className="board">
@@ -165,7 +194,7 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
           <div className="say" role="status">
             {phase === "right" && (
               <p className="good">
-                <T>{PRAISE[outcome as keyof typeof PRAISE]}</T>
+                <T>{won ? `${enemy.name}をたおした！` : PRAISE[outcome as keyof typeof PRAISE]}</T>
               </p>
             )}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : "もう少し考えてみよう。どうする？"}</p>}
@@ -179,6 +208,11 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
                 <T>{hint.text}</T>
               </p>
             )}
+            {phase === "answer" && !hint && again && inputs.length === 0 && (
+              <p>
+                <T>{"さっきの{問題|もんだい}だよ。今度はできるかな？"}</T>
+              </p>
+            )}
           </div>
           {phase === "answer" && hint?.dots && <Dots {...hint.dots} caption />}
           {phase === "explain" && explain.dots && <Dots {...explain.dots} caption />}
@@ -190,9 +224,7 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
               <Btn autoFocus onClick={() => resume(false)}>
                 もう一度考える
               </Btn>
-              {hintStep < hints.length && (
-                <Btn onClick={() => resume(true)}>{hintStep ? "つぎのヒントを見る" : "ヒントを見る"}</Btn>
-              )}
+              {hintStep < hints.length && <Btn onClick={() => resume(true)}>{hintStep ? "つぎのヒントを見る" : "ヒントを見る"}</Btn>}
               <Btn
                 onClick={() => {
                   setPhase("explain");
@@ -202,44 +234,27 @@ export function Play({ store, session, monster, onDone, onError }: { store: Stor
                 <T>{"{正解|せいかい}と{解説|かいせつ}を見る"}</T>
               </Btn>
             </div>
-          ) : phase === "explain" || phase === "right" ? (
-            <Btn kind="main" className="next" onClick={next}>
-              {index + 1 >= total ? "けっかを見る" : "つぎへ"}
+          ) : phase === "explain" ? (
+            <Btn kind="main" className="next" onClick={() => void next()}>
+              つぎへ
             </Btn>
           ) : (
             <div className="keys">
               {["7", "8", "9", "4", "5", "6", "1", "2", "3", "0"].map((k) => (
-                <button key={k} type="button" className="key" onClick={() => press(k)}>
+                <button key={k} type="button" className="key" onClick={() => phase === "answer" && press(k)}>
                   {k}
                 </button>
               ))}
-              <button type="button" className="key word" onClick={() => press("del")} disabled={!raw}>
+              <button type="button" className="key word" onClick={() => press("del")} disabled={!raw || phase !== "answer"}>
                 <T>{"{消|け}す"}</T>
               </button>
-              <button type="button" className="key word go" onClick={submit} disabled={!raw}>
+              <button type="button" className="key word go" onClick={submit} disabled={!raw || phase !== "answer"}>
                 答える
               </button>
             </div>
           )}
         </section>
       </div>
-
-      {asking && (
-        <div className="veil">
-          <div className="window dialog" role="dialog" aria-modal="true" aria-labelledby="quit">
-            <h2 id="quit">
-              <T>{"ここで{終|お}わる？"}</T>
-            </h2>
-            <p>
-              <T>{"ここまでの{記録|きろく}は、のこっているよ。"}</T>
-            </p>
-            <Btn autoFocus onClick={quit}>
-              <T>{"{終|お}わる"}</T>
-            </Btn>
-            <Btn onClick={() => setAsking(false)}>つづける</Btn>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

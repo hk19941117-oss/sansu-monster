@@ -70,7 +70,7 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
       </fieldset>
       <footer>
         <p className="small" role="status">
-          <T>{few ? "{段|だん}を2つえらぶと、{始|はじ}められるよ。" : "とちゅうでやめても、といた{分|ぶん}はのこるよ。"}</T>
+          <T>{few ? "{段|だん}を2つえらぶと、{始|はじ}められるよ。" : "とちゅうで{閉|と}じても、「つづきから」でまた{始|はじ}められるよ。"}</T>
         </p>
         <Btn
           kind="main"
@@ -80,7 +80,7 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
             onStart({ unit: "kuku", level, dans: level === 3 ? DANS : level === 1 ? [one] : many, count }).catch(() => setBusy(false));
           }}
         >
-          <T>{"{始|はじ}める"}</T>
+          <T>{"バトルを{始|はじ}める"}</T>
         </Btn>
       </footer>
     </main>

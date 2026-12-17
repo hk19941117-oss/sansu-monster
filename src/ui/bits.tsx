@@ -52,6 +52,26 @@ export function Bar({ value, max, label }: { value: number; max: number; label: 
   );
 }
 
+/** バトルの片側。名前・HP・絵をならべる */
+export function Fighter({ side, name, hp, max, act, pop, good = false, children }: { side: "me" | "enemy"; name: string; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
+  return (
+    <div className={`fighter ${side}`}>
+      <div className={`body ${act}`}>{children}</div>
+      <div className="hp">
+        <b>
+          <T>{name}</T>
+        </b>
+        <Bar value={hp} max={max} label={`${plain(name)}のHP`} />
+        <span>
+          HP {hp}
+          <small>／{max}</small>
+        </span>
+      </div>
+      {pop && <i className={good ? "pop good" : "pop"}>{pop}</i>}
+    </div>
+  );
+}
+
 /** かけ算の図。たてが1つ分、横がいくつ分 */
 export function Dots({ rows, groups, caption }: DotArray & { caption: boolean }) {
   const s = 22;

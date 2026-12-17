@@ -1,11 +1,12 @@
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
+import { battleOf, maxHpOf } from "../engine/battle";
 import { growthOf, localDay, xpFor } from "../engine/progress";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
-import type { SpeciesId } from "../monsters/catalog";
+import { ENEMY_IDS, type EnemyId, type SpeciesId } from "../monsters/catalog";
 
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 const PROFILE = "p1"; // 将来の複数利用に備えて、最初から全記録に持たせる
 
 export type Attempt = {
@@ -26,6 +27,8 @@ export type Attempt = {
   selfSolvedLater: boolean;
   elapsedMs: number | null;
   xp: number;
+  /** 解説を見たあとに出し直した問題への解答 */
+  again: boolean;
 };
 export type Session = {
   id: string;
@@ -37,6 +40,8 @@ export type Session = {
   questions: Question[];
   index: number;
   xpBefore: number;
+  enemy: EnemyId;
+  myMax: number;
 };
 export type Monster = {
   id: string;
@@ -76,6 +81,17 @@ export class AppDB extends Dexie {
       evolutions: "id, monsterId",
       settings: "id",
       meta: "key",
+    });
+    // 版2：バトルを追加。それまでの記録には、足りない項目だけを補う
+    this.version(2).upgrade(async (tx) => {
+      await tx.table("attempts").toCollection().modify((a: Partial<Attempt>) => {
+        a.again ??= false;
+      });
+      await tx.table("sessions").toCollection().modify((s: Partial<Session>) => {
+        s.enemy ??= ENEMY_IDS[0];
+        s.myMax ??= maxHpOf(1);
+      });
+      await tx.table("meta").put({ key: "dataVersion", value: 2 });
     });
     this.on("populate", () => {
       this.meta.add({ key: "dataVersion", value: DATA_VERSION });
@@ -126,6 +142,8 @@ export class Store {
       questions: UNITS[setting.unit].generate(setting, rng),
       index: 0,
       xpBefore: monster.xp,
+      enemy: ENEMY_IDS[Math.floor(rng() * ENEMY_IDS.length)],
+      myMax: maxHpOf(growthOf(monster.xp).level),
     };
     await this.db.transaction("rw", this.db.sessions, this.db.settings, async () => {
       const open = await this.db.sessions.filter((x) => !x.endedAt).toArray();
@@ -159,6 +177,9 @@ export class Store {
       const rewardedToday = past.filter((a) => a.day === day && a.xp > 0).length;
       const before = past.filter((a) => a.day < day).sort((x, y) => (x.at < y.at ? -1 : 1));
       const todayEarlier = past.some((a) => a.day === day);
+      const again = !!question.again;
+      // 解説を見てすぐの正解は、はじめからの自力正解とは分けて記録する
+      const outcome: Outcome = again && r.outcome === "first" ? "retry" : r.outcome;
       const a: Attempt = {
         id: `${sessionId}:${index}`,
         profileId: s.profileId,
@@ -171,16 +192,22 @@ export class Store {
         level: s.setting.level,
         question,
         inputs: r.inputs,
-        outcome: r.outcome,
+        outcome,
         hintSteps: r.hintSteps,
         source: "practice",
         // 前の日までの最後がまだ自力正解でなく、今日の1回目で自力正解した時
-        selfSolvedLater: r.outcome === "first" && !todayEarlier && before.length > 0 && before.at(-1)!.outcome !== "first",
+        selfSolvedLater: outcome === "first" && !todayEarlier && before.length > 0 && before.at(-1)!.outcome !== "first",
         elapsedMs: unit.timed ? r.elapsedMs : null,
-        xp: xpFor(unit.xpKind, r.outcome, rewardedToday, r.rushed),
+        xp: xpFor(unit.xpKind, outcome, rewardedToday, r.rushed, again),
+        again,
       };
       await db.attempts.add(a);
-      await db.sessions.update(sessionId, { index: index + 1 });
+      const questions = [...s.questions];
+      const next = index + 1;
+      if (outcome === "explained") questions.splice(again ? questions.length : Math.min(next + GAME.battle.againAfter, questions.length), 0, { ...question, again: true });
+      const done = await db.attempts.where("sessionId").equals(sessionId).toArray();
+      const { end } = battleOf(s.setting.count, s.myMax, done);
+      await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}) });
       const m = await db.monsters.get(s.monsterId);
       if (m) await db.monsters.update(m.id, { xp: m.xp + a.xp });
       return a;
@@ -190,6 +217,10 @@ export class Store {
   async endSession(id: string, now = new Date()) {
     const s = await this.db.sessions.get(id);
     if (s && !s.endedAt) await this.db.sessions.update(id, { endedAt: now.toISOString() });
+  }
+
+  session(id: string) {
+    return this.db.sessions.get(id);
   }
 
   attemptsOf(sessionId: string) {

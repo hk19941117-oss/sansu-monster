@@ -13,9 +13,12 @@ export function growthOf(totalXp: number): Growth {
   return { stage: "baby", level, into: rest, need: GAME.needForNext(level) };
 }
 
-export function xpFor(kind: XpKind, outcome: Outcome, sameSkillToday: number, rushed: boolean): number {
+/** again：解説を見て一度点が入った問題。合わせても、1回で正解した時と同じ点にする */
+export function xpFor(kind: XpKind, outcome: Outcome, sameSkillToday: number, rushed: boolean, again = false): number {
   if (rushed || sameSkillToday >= GAME.sameSkillPerDay) return 0;
-  return GAME.xp[kind][outcome === "explained" ? 1 : 0];
+  const [full, seen] = GAME.xp[kind];
+  if (again) return outcome === "explained" ? 0 : full - seen;
+  return outcome === "explained" ? seen : full;
 }
 
 export function outcomeOf(p: { tries: number; hintSteps: number; explained: boolean }): Outcome {

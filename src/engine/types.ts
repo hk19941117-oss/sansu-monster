@@ -2,7 +2,8 @@ export type UnitId = "kuku";
 export type XpKind = "fact" | "division" | "written";
 export type Level = 1 | 2 | 3;
 
-export type Question = { unit: "kuku"; a: number; b: number };
+/** again は、解説を見たあとに出し直した問題 */
+export type Question = { unit: "kuku"; a: number; b: number; again?: boolean };
 export type Answer = { kind: "int"; value: number };
 
 /** 検算できるように、ヒントや解説に出す式は文と別に持つ */

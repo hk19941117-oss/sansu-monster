@@ -32,7 +32,16 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   };
   const enter = () => (touch ? page.locator(".key.go").tap() : page.keyboard.press("Enter"));
   const slotIs = (c) => page.locator(`.slot.${c}`).waitFor();
-  const moved = (n) => page.locator(".left", { hasText: new RegExp(`^${n}`) }).waitFor();
+  const hp = async (side) => Number((await page.locator(`.${side} .hp span`).innerText()).match(/HP\s*(\d+)/)[1]);
+  // 相手のHPがこの値で、次の問題が出るまで待つ
+  const moved = (n) => page.waitForFunction((n) => document.querySelector(".slot.answer")?.textContent.trim() === "" && document.querySelector(".enemy .hp span")?.textContent.startsWith(`HP ${n}／`), n);
+  const solve = async () => {
+    await type(await answerOf());
+    await enter();
+    await slotIs("right");
+    assert.equal(await page.locator(".next").count(), 0, "正解の時は「つぎへ」を出さない");
+  };
+  const fits = async (w) => touch && assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${name}: ${w}で画面からはみ出す`);
 
   await page.goto(url);
   await page.locator(".egg").first().waitFor();
@@ -50,28 +59,28 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   await noOverflow("prepare");
   await press("める");
 
-  // 1問目：自力
-  await moved(1);
+  // 1問目：自力。ボタンを押さなくても次へ進む
+  await moved(50);
+  assert.equal(await hp("me"), 50);
+  assert.equal(await page.getByText("ここで").count(), 0);
   await shot("4-question");
   await noOverflow("question");
-  if (touch) {
-    const fits = await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1);
-    assert.ok(fits, `${name}: 問題画面が縦に収まらない`);
-  }
-  await type(await answerOf());
-  await enter();
-  await slotIs("right");
-  if (!touch) for (let i = 0; i < 4; i++) await page.keyboard.press("Enter");
-  await moved(2);
-  // 2問目：まちがい → もう一度
+  await fits("問題画面");
+  await solve();
+  await shot("4b-right");
+  await moved(40);
+  // 2問目：まちがい → 自分のHPが減る → もう一度考えて、元に戻る
   await type(99);
   await enter();
   await page.locator(".choices").waitFor();
+  assert.equal(await hp("me"), 40);
+  await page.waitForTimeout(500);
   await shot("5-choose");
+  await fits("選ぶ場面");
   await press("もう一度");
-  await type(await answerOf());
-  await enter();
-  await moved(3);
+  await solve();
+  assert.equal(await hp("me"), 50);
+  await moved(30);
   // 3問目：まちがい → ヒント3段階 → 正解
   // 急いだ誤答と見なされないよう、人と同じくらいの間をあける
   for (let h = 0; h < 3; h++) {
@@ -82,31 +91,41 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
     await page.locator(".say p").waitFor();
     await shot(`6-hint${h + 1}`);
     await noOverflow("hint");
-    if (touch) assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${name}: ヒント${h + 1}で数字ボタンがはみ出す`);
+    await fits(`ヒント${h + 1}`);
   }
   await type(98);
   await enter();
+  assert.equal(await hp("me"), 40, "1問で減るのは1回だけ");
   assert.equal(await page.locator(".choices .btn").count(), 2, "ヒントを使い切ったら、ヒントのボタンは出ない");
   await press("もう一度");
-  await type(await answerOf());
-  await enter();
-  await moved(4);
-  // 4問目の途中で閉じる → 続きから
+  await solve();
+  await moved(20);
+  // 4問目の途中で閉じる → 同じ場面から続ける
   await type(97);
   await page.reload();
   await press("つづきから");
-  await moved(4);
+  await moved(20);
+  const seen = await page.locator(".formula span").innerText();
   await type(97);
   await enter();
   await press("解説");
   await slotIs("explain");
   await shot("7-explain");
   await noOverflow("explain");
+  await fits("解説");
   await press("つぎへ");
-  await moved(5);
-  await type(await answerOf());
-  await enter();
-  if (!touch) await page.keyboard.press("Enter");
+  await moved(20);
+  assert.equal(await hp("me"), 40);
+  await solve();
+  // 解説を見た問題がもう一度出て、解くと勝ち
+  await moved(10);
+  assert.equal(await page.locator(".formula span").innerText(), seen);
+  await shot("7b-again");
+  await solve();
+  assert.equal(await hp("me"), 50);
+  assert.equal(await hp("enemy"), 0);
+  await page.waitForTimeout(500);
+  await shot("7c-win");
   await page.locator(".result").waitFor();
   await shot("8-result");
   await noOverflow("result");
@@ -123,20 +142,9 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
       }),
   );
   const byIndex = data.a.sort((x, y) => (x.id.split(":")[1] < y.id.split(":")[1] ? -1 : 1)).map((x) => x.outcome);
-  assert.deepEqual(byIndex, ["first", "retry", "hint", "explained", "first"]);
-  assert.equal(data.m[0].xp, 45);
+  assert.deepEqual(byIndex, ["first", "retry", "hint", "explained", "first", "retry"]);
+  assert.equal(data.m[0].xp, 50);
 
-  // 45点なので卵はまだ。同じ練習をもう一度して、かえす
-  await press("同じ");
-  await moved(1);
-  await type(await answerOf());
-  await enter();
-  await moved(2);
-  await press("ここで");
-  await page.locator(".dialog").waitFor();
-  await shot("9-quit");
-  await page.locator(".dialog .btn").first().click();
-  await page.locator(".result").waitFor();
   await press("たまごを見る");
   await page.locator(".scene.open").waitFor();
   await page.waitForTimeout(900);
@@ -145,6 +153,24 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   await page.locator(".who b").waitFor();
   await shot("11-home");
   await noOverflow("home");
+  // 解説ばかり見ていると、自分のHPが0になって、ひと休み
+  if (name === "tablet") {
+    await press("算数の");
+    await page.locator(".five .chip", { hasText: /^10$/ }).click();
+    await press("める");
+    await moved(100);
+    for (let i = 0; i < 6; i++) {
+      await page.waitForTimeout(820);
+      await type(96);
+      await enter();
+      await press("解説");
+      await press("つぎへ");
+      if (i < 5) await moved(100);
+    }
+    await page.getByRole("heading", { name: "ひと" }).waitFor();
+    await shot("13-rest");
+    await press("今日は");
+  }
   await press("設定");
   await page.locator(".switch").first().click();
   await shot("12-settings");
