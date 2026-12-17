@@ -1,4 +1,4 @@
-export type UnitId = "kuku" | "gyaku" | "warizan" | "tashizan" | "hikizan" | "tani";
+export type UnitId = "kuku" | "gyaku" | "warizan" | "tashizan" | "hikizan" | "tani" | "amari" | "nanju" | "tokei" | "mix";
 export type XpKind = "fact" | "division" | "written";
 export type Level = 1 | 2 | 3;
 
@@ -6,15 +6,16 @@ export type Level = 1 | 2 | 3;
 /** conv は単位の組（例 "km-m"）。tani の a は大きい単位の数、b は小さい単位のはした。
  *  gyaku の blank は、□がどちら側か。a×b の形で持つ */
 export type Question = { unit: UnitId; a: number; b: number; blank?: "front" | "back"; conv?: string; again?: boolean };
-export type Answer = { kind: "int"; value: number };
+/** pair は、商とあまり、時と分のように、答えの欄が2つあるもの */
+export type Answer = { kind: "int"; value: number } | { kind: "pair"; value: number; second: number };
 
 /** 検算できるように、ヒントや解説に出す式は文と別に持つ */
 export type Fact = { a: number; op: "×" | "+" | "−" | "÷"; b: number; result: number };
 /** plain は、下に式を書かない（答えが見えてしまう時） */
-export type DotArray = { rows: number; groups: number[]; plain?: boolean };
+export type DotArray = { rows: number; groups: number[]; plain?: boolean; extra?: number };
 /** 筆算の図。done は、一の位から何けた分の答えを見せるか */
 export type Column = { a: number; b: number; op: "＋" | "−"; done: number };
-export type Hint = { text: string; facts: Fact[]; dots?: DotArray; column?: Column };
+export type Hint = { text: string; facts: Fact[]; dots?: DotArray; column?: Column; clock?: { h: number; m: number } };
 
 export type Outcome = "first" | "retry" | "hint" | "explained";
 
@@ -38,8 +39,16 @@ export interface UnitModule {
   skillOf(q: Question): string;
   /** 同じ問題かどうかを見分ける名前 */
   itemOf(q: Question): string;
-  /** 式を、答えの欄の前と後ろに分けたもの */
-  parts(q: Question): [string, string];
+  /** 式の上に出す問題文 */
+  lead?(q: Question): string;
+  /** 式を、答えの欄の前後で分けたもの。欄が1つなら2つ、2つなら3つに分かれる */
+  parts(q: Question): string[];
+  /** 答えの欄のはば（文字の大きさの何倍か） */
+  slot?: number;
+  /** 欄ごとの最大のけた数 */
+  maxLength?: number[];
+  /** まちがい方に合わせて、気づきをうながす一言 */
+  notice?(q: Question, given: Answer): string | null;
   /** 答えまで入れた式 */
   full(q: Question): string;
   answer(q: Question): Answer;

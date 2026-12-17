@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Hint, Level, Question, UnitId } from "../src/engine/types";
+import { encode, fieldsOf, isCorrect, parseAll } from "../src/engine/judge";
 import { UNITS } from "../src/engine/units";
 import { CONVS } from "../src/engine/units/tani";
 import { carries, mental } from "../src/engine/units/written";
@@ -132,5 +133,102 @@ describe("単位", () => {
   });
   it("選んだ種類だけが出る", () => {
     for (const topic of [1, 2, 3, 4]) for (const level of [1, 2, 3] as Level[]) for (const q of UNITS.tani.generate({ unit: "tani", level, dans: [topic], count: 30 }, rng)) expect(CONVS[q.conv!].topic).toBe(topic);
+  });
+});
+
+const bare = (t: string) => t.replaceAll("{}", "").replace(/\{([^|]+)\|[^}]+\}/g, "$1");
+const LV = [1, 2, 3] as Level[];
+const noLeak = (q: Question) => {
+  const u = UNITS[q.unit];
+  const hs = u.hints(q);
+  expect(hs.length).toBe(3);
+  for (const x of [...hs, u.explain(q)]) {
+    expect(x.text).not.toMatch(/undefined|NaN|-/);
+    // 「19÷5＝3あまり4」は、上で別に確かめている
+    checkText({ text: bare(x.text).replace(/\d+÷\d+＝\d+あまり\d+/g, ""), facts: x.facts });
+  }
+  for (const x of hs) expect(bare(x.text)).not.toContain(u.full(q));
+};
+
+describe("あまりのあるわり算", () => {
+  it("商とあまりが正しく、わる数・商・あまりが1けたで、あまりはわる数より小さい", () => {
+    for (const level of LV)
+      for (const q of many("amari", level)) {
+        const a = UNITS.amari.answer(q);
+        if (a.kind !== "pair") throw new Error();
+        expect(q.b * a.value + a.second).toBe(q.a);
+        expect(a.second > 0 && a.second < q.b && a.value >= 2 && a.value <= 9 && q.b <= 9).toBe(true);
+        const borrow = q.a % 10 < (q.b * a.value) % 10;
+        expect(borrow).toBe(level === 3);
+        if (level === 1) expect(q.b).toBeLessThanOrEqual(5);
+        if (level === 2) expect(q.b).toBeGreaterThanOrEqual(6);
+        noLeak(q);
+        expect(UNITS.amari.explain(q).text).toContain(`${q.b}×${a.value}＋${a.second}＝${q.a}`);
+      }
+  });
+  it("商だけ、あまりだけが合っていても正解にしない。あまりが大きすぎる時は気づかせる", () => {
+    const q: Question = { unit: "amari", a: 17, b: 5 };
+    const t = (x: string, y: string) => isCorrect(UNITS.amari.answer(q), parseAll([x, y])!);
+    expect([t("3", "2"), t("3", "1"), t("2", "2"), t("2", "7")]).toEqual([true, false, false, false]);
+    expect(parseAll(["3", ""])).toBeNull();
+    expect(UNITS.amari.notice!(q, parseAll(["2", "7"])!)).toContain("あまりが、わる数の5より小さく");
+    expect(UNITS.amari.notice!(q, parseAll(["3", "1"])!)).toBeNull();
+    expect(encode(parseAll(["3", "2"])!)).toBe(302);
+    expect(fieldsOf(UNITS.amari.answer(q))).toEqual(["3", "2"]);
+  });
+});
+
+describe("何十・何百のかけ算", () => {
+  it("答えと説明が正しく、4けたまで", () => {
+    for (const level of LV)
+      for (const q of many("nanju", level)) {
+        expect(value(q)).toBe(q.a * q.b);
+        expect(value(q)).toBeLessThanOrEqual(9999);
+        noLeak(q);
+      }
+  });
+});
+
+describe("時こく", () => {
+  it("答えが正しく、1時から11時台の中でおさまる", () => {
+    for (const level of LV)
+      for (const q of many("tokei", level)) {
+        const a = UNITS.tokei.answer(q);
+        if (a.kind !== "pair") throw new Error();
+        // 問題文から読み取って、別の方法で確かめる
+        const [, h, m, d, dir] = UNITS.tokei.lead!(q).match(/^(\d+)時(?:(\d+)分)?の(\d+)分(前|後)は？$/)!;
+        const t = new Date(2026, 0, 1, +h, +(m ?? 0) + (dir === "後" ? +d : -d));
+        expect([a.value, a.second]).toEqual([t.getHours(), t.getMinutes()]);
+        expect(a.value >= 1 && a.value <= 11 && a.second > 0).toBe(true);
+        const cross = a.value !== +h;
+        expect(cross).toBe(level !== 1);
+        if (level === 2) expect(dir).toBe("後");
+        if (level === 3) expect(dir).toBe("前");
+        noLeak(q);
+        expect(UNITS.tokei.explain(q).text).toContain(`${a.value}時${a.second}分だよ`);
+        expect(UNITS.tokei.explain(q).clock).toEqual({ h: a.value, m: a.second });
+        // 「○分と○分に分けて」の合計が、動かす分と同じ
+        const sp = UNITS.tokei.hints(q)[1].text.match(/^(\d+)分を、(\d+)分と(\d+)分/);
+        if (sp) expect([+sp[1], +sp[2] + +sp[3], +sp[2] > 0 && +sp[3] > 0]).toEqual([+d, +d, true]);
+      }
+  });
+});
+
+describe("まぜこぜ", () => {
+  it("選んだ練習が同じくらいずつ出て、同じ練習は続かない", () => {
+    for (const level of LV) {
+      const qs = gen("mix", level);
+      expect(qs.length).toBe(50);
+      const n = new Map<string, number>();
+      qs.forEach((q, i) => {
+        n.set(q.unit, (n.get(q.unit) ?? 0) + 1);
+        if (i) expect(q.unit).not.toBe(qs[i - 1].unit);
+        expect(UNITS.mix.full(q)).toBe(UNITS[q.unit].full(q));
+      });
+      expect(n.size).toBe(9);
+      expect(Math.max(...n.values()) - Math.min(...n.values())).toBeLessThanOrEqual(1);
+    }
+    const two = UNITS.mix.generate({ unit: "mix", level: 1, dans: [1, 4], count: 20 }, rng);
+    expect(new Set(two.map((q) => q.unit))).toEqual(new Set(["kuku", "amari"]));
   });
 });

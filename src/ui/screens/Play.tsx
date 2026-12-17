@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { GAME } from "../../config/game";
 import { battleOf } from "../../engine/battle";
-import { isCorrect, parseInt10 } from "../../engine/judge";
+import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { outcomeOf } from "../../engine/progress";
 import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import { ENEMIES, SPECIES } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
-import { Btn, Dots, Fighter, Hissan, MonsterArt, plain, T } from "../bits";
+import { Btn, Clock, Dots, Fighter, Hissan, MonsterArt, plain, T } from "../bits";
 import { Backdrop } from "../Scene";
 
 type Phase = "answer" | "choose" | "right" | "explain";
+/** 答えの欄の文字と、今書いている欄 */
+type Typed = { v: string[]; at: number };
+const EMPTY: Typed = { v: [], at: 0 };
 type Done = { outcome: Outcome; again: boolean };
 const PRAISE = { first: "{正解|せいかい}！", retry: "もう一度考えて、できたね！", hint: "ヒントを手がかりに、できたね！" } as const;
 
@@ -28,7 +31,8 @@ export function Play(p: Props) {
 function Battle({ store, session, monster, past, onDone, onError }: Props & { past: Done[] }) {
   const [at, setAt] = useState<{ index: number; questions: Question[] }>({ index: session.index, questions: session.questions });
   const [done, setDone] = useState<Done[]>(past);
-  const [raw, setRaw] = useState("");
+  const [typed, setTyped] = useState<Typed>(EMPTY);
+  const [notice, setNotice] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("answer");
   const [inputs, setInputs] = useState<number[]>([]);
   const [hintStep, setHintStep] = useState(0);
@@ -48,6 +52,10 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
   const unit = UNITS[question.unit];
   const hints = unit.hints(question);
   const explain = unit.explain(question);
+  const parts = unit.parts(question);
+  const count = parts.length - 1;
+  const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
+  const full = raws.every(Boolean);
   const state = battleOf(session.setting.count, session.myMax, done);
 
   useEffect(() => {
@@ -83,7 +91,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
     if (!s || s.endedAt || s.index >= s.questions.length) return onDone();
     moving.current = false;
     setAt({ index: s.index, questions: s.questions });
-    setRaw("");
+    setTyped(EMPTY);
     setPhase("answer");
     setInputs([]);
     setHintStep(0);
@@ -96,11 +104,16 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
   }, [store, session.id, onDone]);
 
   const submit = useCallback(() => {
-    const a = parseInt10(raw);
-    if (!a || phase !== "answer") return;
+    if (phase !== "answer") return;
+    const a = parseAll(raws);
+    if (!a) {
+      // まだ空の欄があれば、そこへ進む
+      if (raws[typed.at]) setTyped((t) => ({ ...t, at: raws.findIndex((r) => !r) }));
+      return;
+    }
     const now = performance.now();
     if (firstMs.current === null) firstMs.current = Math.round(now - shownAt.current);
-    const all = [...inputs, a.value];
+    const all = [...inputs, encode(a)];
     setInputs(all);
     if (isCorrect(unit.answer(question), a)) {
       rushes.current = 0;
@@ -113,12 +126,13 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
       rushed.current = true;
       setSlow(true);
     }
+    setNotice(unit.notice?.(question, a) ?? null);
     setPhase("choose");
-  }, [raw, phase, inputs, unit, question, finish]);
+  }, [raws, typed.at, phase, inputs, unit, question, finish]);
 
   const resume = (withHint: boolean) => {
     if (withHint) setHintStep((h) => Math.min(h + 1, hints.length));
-    setRaw("");
+    setTyped(EMPTY);
     askedAt.current = performance.now();
     setPhase("answer");
   };
@@ -131,9 +145,22 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
     return () => clearTimeout(id);
   }, [phase, next, inputs.length, won]);
 
-  const press = useCallback((k: string) => {
-    setRaw((r) => (k === "del" ? r.slice(0, -1) : r.length >= 4 ? r : r + k));
-  }, []);
+  const press = (k: string) => {
+    const max = (i: number) => unit.maxLength?.[i] ?? 4;
+    setTyped(({ v, at }) => {
+      const next = Array.from({ length: count }, (_, i) => v[i] ?? "");
+      if (k === "del") {
+        // 空の欄で消したら、1つ前の欄にもどる
+        const i = next[at] || at === 0 ? at : at - 1;
+        next[i] = next[i].slice(0, -1);
+        return { v: next, at: i };
+      }
+      if (next[at].length >= max(at)) return { v, at };
+      next[at] += k;
+      const go = next[at].length === max(at) && at < count - 1 && !next[at + 1];
+      return { v: next, at: go ? at + 1 : at };
+    });
+  };
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -141,7 +168,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
       if (phase === "answer") {
         if (/^[0-9]$/.test(e.key)) press(e.key);
         else if (e.key === "Backspace") press("del");
-        else if (e.key === "Enter" && raw) {
+        else if (e.key === "Enter" && raws[typed.at]) {
           e.preventDefault();
           submit();
         }
@@ -152,14 +179,15 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
-  }, [phase, raw, press, submit, next, won]);
+  }, [phase, raws, typed.at, press, submit, next, won]);
 
   const hint = hintStep > 0 ? hints[hintStep - 1] : null;
   const outcome = outcomeOf({ tries: inputs.length, hintSteps: hintStep, explained: false });
   const shown = phase === "explain" ? explain : phase === "answer" ? hint : null;
-  const [before, after] = unit.parts(question);
+  const answer = phase === "explain" ? fieldsOf(unit.answer(question)) : raws;
   // 式が長い時に、はみ出さないよう文字を小さくするための、おおよその横はば（em）
-  const width = [...plain(before + after)].reduce((n, c) => n + (/[\dA-Za-ln-z]/.test(c) ? 0.66 : 1.02), question.unit === "tani" ? 3.1 : 2.5);
+  const slot = unit.slot ?? 2.1;
+  const width = [...plain(parts.join(""))].reduce((n, c) => n + (/[\dA-Za-ln-z]/.test(c) ? 0.66 : 1.02), count * (slot + 0.4));
   // まちがえた時は1問につき1回だけ減り、解けたら元に戻る
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
   const myHp = Math.max(0, state.myHp - (missed ? GAME.battle.hit : 0));
@@ -190,20 +218,37 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
 
       <div className="board">
         <section className="ask">
-          <p className="formula" style={{ "--em": width } as CSSProperties}>
-            {before && (
-              <span>
-                <T>{before}</T>
-              </span>
-            )}
-            <output className={`slot ${phase}`} aria-label="答え">
-              {phase === "explain" ? unit.answer(question).value : raw || "\u00a0"}
-            </output>
-            {after && (
-              <span>
-                <T>{after}</T>
-              </span>
-            )}
+          {unit.lead && (
+            <p className="lead">
+              <T>{unit.lead(question)}</T>
+            </p>
+          )}
+          <p className="formula" style={{ "--em": width, "--slot": `${slot}em` } as CSSProperties}>
+            {parts.map((text, i) => (
+              <Fragment key={i}>
+                {text && (
+                  <span>
+                    <T>{text}</T>
+                  </span>
+                )}
+                {i < count &&
+                  (count === 1 ? (
+                    <output className={`slot ${phase}`} aria-label="答え">
+                      {answer[i] || "\u00a0"}
+                    </output>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`slot ${phase}${phase === "answer" && typed.at === i ? " now" : ""}`}
+                      aria-label={`${i + 1}つ目の答え ${answer[i]}`}
+                      disabled={phase !== "answer"}
+                      onClick={() => setTyped((t) => ({ ...t, at: i }))}
+                    >
+                      {answer[i] || "\u00a0"}
+                    </button>
+                  ))}
+              </Fragment>
+            ))}
           </p>
 
           <div className="say" role="status">
@@ -212,7 +257,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
                 <T>{won ? `${enemy.name}をたおした！` : PRAISE[outcome as keyof typeof PRAISE]}</T>
               </p>
             )}
-            {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : "もう少し考えてみよう。どうする？"}</p>}
+            {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
             {phase === "explain" && (
               <p>
                 <T>{explain.text}</T>
@@ -230,6 +275,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
             )}
           </div>
           {shown?.dots && <Dots {...shown.dots} />}
+          {shown?.clock && <Clock {...shown.clock} />}
           {shown?.column && <Hissan {...shown.column} />}
         </section>
 
@@ -260,11 +306,11 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
                   {k}
                 </button>
               ))}
-              <button type="button" className="key word" onClick={() => press("del")} disabled={!raw || phase !== "answer"}>
+              <button type="button" className="key word" onClick={() => press("del")} disabled={(!raws[typed.at] && typed.at === 0) || phase !== "answer"}>
                 <T>{"{消|け}す"}</T>
               </button>
-              <button type="button" className="key word go" onClick={submit} disabled={!raw || phase !== "answer"}>
-                答える
+              <button type="button" className="key word go" onClick={submit} disabled={(!full && !raws[typed.at]) || phase !== "answer"}>
+                {full || count === 1 ? "答える" : "つぎの□"}
               </button>
             </div>
           )}

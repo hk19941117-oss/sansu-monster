@@ -6,12 +6,14 @@ import assert from "node:assert/strict";
 
 const out = process.env.SHOTS ?? "shots";
 mkdirSync(out, { recursive: true });
-const server = await preview({ preview: { port: 4173 } });
-const url = "http://localhost:4173/";
+const PORT = Number(process.env.PORT ?? 4173);
+const server = await preview({ preview: { port: PORT } });
+const url = `http://localhost:${PORT}/`;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const sizes = { tablet: [1180, 820, true], tabletTall: [820, 1180, true], phone: [375, 667, true], pc: [1366, 768, false] };
 
-for (const [name, [width, height, touch]] of Object.entries(sizes)) {
+const only = process.env.ONLY;
+for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) => !only || n === only)) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch });
   const page = await ctx.newPage();
   const errors = [];
@@ -23,7 +25,16 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   const noOverflow = async (w) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} ${w}: 横にはみ出し`);
   const press = (t) => page.locator("button", { hasText: t }).first()[touch ? "tap" : "click"]();
   const answerOf = async () => {
-    const t = (await page.locator(".formula").evaluate((f) => [...f.children].map((c) => (c.tagName === "OUTPUT" ? "□" : c.textContent)).join("")));
+    const t = (await page.locator(".formula").evaluate((f) => [...f.children].map((c) => (c.classList.contains("slot") ? "□" : c.textContent)).join("")));
+    if (t === "□時□分") {
+      const [, h, m, d, dir] = (await page.locator(".lead").innerText()).match(/(\d+)時(?:(\d+)分)?の(\d+)分(前|後)/);
+      const x = +h * 60 + +(m ?? 0) + (dir === "後" ? +d : -d);
+      return [Math.floor(x / 60), x % 60];
+    }
+    if (t.includes("あまり")) {
+      const [a, b] = t.match(/\d+/g).map(Number);
+      return [Math.floor(a / b), a % b];
+    }
     const SIZE = { km: 1e6, m: 1e3, cm: 10, mm: 1, t: 1e6, kg: 1e3, g: 1, L: 1e3, dL: 100, mL: 1, 時間: 3600, 分: 60, 秒: 1 };
     if (/[a-zA-Z時分秒]/.test(t)) {
       // ふりがなを除いてから、左右の大きさが同じになる数を求める
@@ -37,21 +48,38 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
     return t.endsWith("□") ? n[0] * n[1] : n[1] / n[0];
   };
   const type = async (v) => {
+    if (Array.isArray(v)) {
+      // 欄が2つの問題。1つ目が決まったけた数になれば自動で、ならなければ「つぎの□」で2つ目へ
+      await type(v[0]);
+      if (await page.locator(".slot").first().evaluate((s) => s.classList.contains("now"))) await enter();
+      return type(v[1]);
+    }
     if (touch) for (const c of String(v)) await page.locator(".key", { hasText: new RegExp(`^${c}$`) }).tap();
     else await page.keyboard.type(String(v));
   };
   const enter = () => (touch ? page.locator(".key.go").tap() : page.keyboard.press("Enter"));
-  const slotIs = (c) => page.locator(`.slot.${c}`).waitFor();
+  const slotIs = (c) => page.locator(`.slot.${c}`).first().waitFor();
   const hp = async (side) => Number((await page.locator(`.${side} .hp span`).innerText()).match(/HP\s*(\d+)/)[1]);
   // 相手のHPがこの値で、次の問題が出るまで待つ
   const moved = (n) => page.waitForFunction((n) => document.querySelector(".slot.answer")?.textContent.trim() === "" && document.querySelector(".enemy .hp span")?.textContent.startsWith(`HP ${n}／`), n);
+  // 2つ目の欄だけをまちがえる
+  const wrong = (v) => (Array.isArray(v) ? [v[0], v[1] === 8 ? 7 : 8] : v === 9999 ? 1 : v + 1);
   const solve = async () => {
     await type(await answerOf());
     await enter();
     await slotIs("right");
     assert.equal(await page.locator(".next").count(), 0, "正解の時は「つぎへ」を出さない");
   };
-  const fits = async (w) => touch && assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${name}: ${w}で画面からはみ出す`);
+  // 名前とHPの文字が重なっていないか
+  const apart = async (w) =>
+    assert.ok(
+      await page.evaluate(() => [...document.querySelectorAll(".hp")].every((h) => {
+        const [a, b] = [h.querySelector("b"), h.querySelector("span")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+        return a.right <= b.left || a.bottom <= b.top + 4;
+      })),
+      `${name}: ${w}で名前とHPが重なる`,
+    );
+  const fits = async (w) => (await apart(w), touch && assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${name}: ${w}で画面からはみ出す`));
 
   await page.goto(url);
   await page.locator(".egg").first().waitFor();
@@ -164,11 +192,11 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   await shot("11-home");
   await noOverflow("home");
   // ほかの単元：どの難しさでも、問題・ヒント・解説が画面に収まり、答えられる
-  for (const [i, [u, unit]] of [["逆", "gyaku"], ["わり算", "warizan"], ["たし算", "tashizan"], ["ひき算", "hikizan"], ["単位", "tani"]].entries()) {
+  for (const [i, [u, unit]] of [["逆", "gyaku"], ["わり算", "warizan"], ["たし算", "tashizan"], ["ひき算", "hikizan"], ["単位", "tani"], ["あまり", "amari"], ["何十", "nanju"], ["時こく", "tokei"], ["まぜこぜ", "mix"]].entries()) {
     const lv = (i + Object.keys(sizes).indexOf(name)) % 3;
-    for (const level of unit === "tani" ? [0, 1, 2] : [lv]) {
+    for (const level of ["tani", "tokei", "amari"].includes(unit) ? [0, 1, 2] : [lv]) {
       await press("算数の");
-      await page.locator(".units .chip", { hasText: new RegExp(`^${u}`) }).click();
+      await page.locator(".units").first().locator(".chip", { hasText: new RegExp(`^${u}`) }).click();
       await page.locator(".three .chip").nth(level).click();
       await page.locator(".five:not(.units) .chip", { hasText: /^5$/ }).click();
       await shot(`20-${unit}-prepare`);
@@ -177,7 +205,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
       await moved(50);
       await page.waitForTimeout(850);
       const v = await answerOf();
-      await type(v === 9999 ? 1 : v + 1);
+      await type(wrong(v));
       await enter();
       for (let h = 1; h <= 3; h++) {
         await press("ヒントを見る");
@@ -186,7 +214,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
         await noOverflow(`${unit} ヒント${h}`);
         await fits(`${unit} ヒント${h}`);
         await page.waitForTimeout(850);
-        await type(v === 9999 ? 1 : v + 1);
+        await type(wrong(v));
         await enter();
       }
       await press("解説");
@@ -197,6 +225,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
       await press("つぎへ");
       for (let k = 50; k > 0; k -= 10) {
         await moved(k);
+        if (unit === "mix") await fits("まぜこぜの問題");
         await solve();
       }
       await page.locator(".result").waitFor();
@@ -207,7 +236,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   // 解説ばかり見ていると、自分のHPが0になって、ひと休み
   if (name === "tablet") {
     await press("算数の");
-    await page.locator(".units .chip", { hasText: /^九九$/ }).click();
+    await page.locator(".units").first().locator(".chip", { hasText: /^九九$/ }).click();
     await page.locator(".five .chip", { hasText: /^10$/ }).click();
     await press("める");
     await moved(100);

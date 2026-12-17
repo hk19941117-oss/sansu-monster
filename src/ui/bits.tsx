@@ -10,7 +10,8 @@ export function T({ children }: { children: string }) {
   const on = useContext(RubyOn);
   return (
     <>
-      {children.split(/(\{[^}]+\})/).map((p, i) => {
+      {children.split(/(\{[^}]*\})/).map((p, i) => {
+        if (p === "{}") return <wbr key={i} />;
         const m = /^\{([^|]+)\|([^}]+)\}$/.exec(p);
         if (!m) return <Fragment key={i}>{p}</Fragment>;
         return on ? (
@@ -25,7 +26,8 @@ export function T({ children }: { children: string }) {
     </>
   );
 }
-export const plain = (s: string) => s.replace(/\{([^|]+)\|[^}]+\}/g, "$1");
+/** ふりがなと改行の印を取った文字。{} は、改行してよい場所 */
+export const plain = (s: string) => s.replaceAll("{}", "").replace(/\{([^|]+)\|[^}]+\}/g, "$1");
 
 export function Btn({ kind = "plain", children, ...p }: { kind?: "main" | "plain" | "quiet"; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -73,7 +75,7 @@ export function Fighter({ side, name, hp, max, act, pop, good = false, children 
 }
 
 /** かけ算の図。たてが1つ分、横がいくつ分 */
-export function Dots({ rows, groups, plain }: DotArray) {
+export function Dots({ rows, groups, plain, extra = 0 }: DotArray) {
   const caption = !plain;
   const s = 22;
   const gap = 14;
@@ -95,9 +97,23 @@ export function Dots({ rows, groups, plain }: DotArray) {
       </g>
     );
   });
+  if (extra) {
+    const x0 = x;
+    x += s + gap;
+    parts.push(
+      <g key="extra" className="dots-b">
+        {Array.from({ length: extra }, (_, i) => (
+          <rect key={i} x={x0 + 3} y={i * s + 3} width={s - 6} height={s - 6} rx={(s - 6) / 2} />
+        ))}
+        <text x={x0} y={rows * s + 20}>
+          あまり{extra}
+        </text>
+      </g>,
+    );
+  }
   // 列が少ない時も、下の式が切れない幅をとる
   const last = cols.at(-1)! * s;
-  const w = x - gap + (caption && last < 46 ? (46 - last) / 2 : 0);
+  const w = x - gap + (caption && last < 46 ? (46 - last) / 2 : 0) + (extra ? 44 : 0);
   const h = rows * s + (caption ? 28 : 0);
   const pad = caption && cols[0] * s < 46 ? (46 - cols[0] * s) / 2 : 0;
   return (
@@ -131,5 +147,36 @@ export function Hissan({ a, b, op, done }: Column) {
         {row(open, "sum")}
       </tbody>
     </table>
+  );
+}
+
+/** 時計の図 */
+export function Clock({ h, m }: { h: number; m: number }) {
+  const at = (deg: number, r: number) => [50 + r * Math.sin((deg * Math.PI) / 180), 50 - r * Math.cos((deg * Math.PI) / 180)];
+  const hand = (deg: number, r: number, cls: string) => {
+    const [x, y] = at(deg, r);
+    return <line className={cls} x1="50" y1="50" x2={x} y2={y} />;
+  };
+  return (
+    <svg className="clock" viewBox="0 0 100 100" role="img" aria-label={`${h}時${m}分の時計`}>
+      <circle cx="50" cy="50" r="47" />
+      {Array.from({ length: 60 }, (_, i) => {
+        const [x1, y1] = at(i * 6, 45);
+        const [x2, y2] = at(i * 6, i % 5 ? 43 : 40.5);
+        return <line key={i} className={i % 5 ? "tick" : "tick big"} x1={x1} y1={y1} x2={x2} y2={y2} />;
+      })}
+      {hand((h % 12) * 30 + m / 2, 20, "hour")}
+      {hand(m * 6, 41, "min")}
+      {/* 数字は、はりの上に重ねて、いつも読めるようにする */}
+      {Array.from({ length: 12 }, (_, i) => {
+        const [x, y] = at((i + 1) * 30, 33.5);
+        return (
+          <text key={i} x={x} y={y + 3.6} textAnchor="middle">
+            {i + 1}
+          </text>
+        );
+      })}
+      <circle className="pin" cx="50" cy="50" r="3" />
+    </svg>
   );
 }

@@ -13,7 +13,10 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
   const [one, setOne] = useState(last?.level === 1 ? (last.dans[0] ?? 2) : 2);
   const [many, setMany] = useState<number[]>(last?.level === 2 && last.dans.length > 1 ? last.dans : [2, 5]);
   const [count, setCount] = useState(last?.count ?? 10);
-  const [kinds, setKinds] = useState<number[]>(last?.unit === "tani" && last.dans.length ? last.dans : [1, 2, 3, 4]);
+  // 中の種類は、練習ごとに覚えておく。最初は全部
+  const [picked, setPicked] = useState<Partial<Record<UnitId, number[]>>>(last && UNITS[last.unit].topics && last.dans.length ? { [last.unit]: last.dans } : {});
+  const kinds = picked[unitId] ?? (unit.topics ?? []).map((_, i) => i + 1);
+  const toggle = (n: number) => setPicked({ ...picked, [unitId]: kinds.includes(n) ? kinds.filter((x) => x !== n) : [...kinds, n].sort((a, b) => a - b) });
   const [busy, setBusy] = useState(false);
   const pick = (d: number) =>
     level === 1 ? setOne(d) : setMany((xs) => (xs.includes(d) ? xs.filter((x) => x !== d) : [...xs, d].sort((a, b) => (a || 10) - (b || 10))));
@@ -71,11 +74,11 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
       {unit.topics && (
         <fieldset>
           <legend>
-            <T>{"どの{単位|たんい}にする？（いくつでも）"}</T>
+            <T>{unitId === "mix" ? "どれをまぜる？（いくつでも）" : "どの{単位|たんい}にする？（いくつでも）"}</T>
           </legend>
-          <div className="row four">
+          <div className={unitId === "mix" ? "row units" : "row four"}>
             {unit.topics.map((t, i) => (
-              <button key={t} type="button" className="chip" aria-pressed={kinds.includes(i + 1)} onClick={() => setKinds((xs) => (xs.includes(i + 1) ? xs.filter((x) => x !== i + 1) : [...xs, i + 1].sort()))}>
+              <button key={t} type="button" className="chip" aria-pressed={kinds.includes(i + 1)} onClick={() => toggle(i + 1)}>
                 <T>{t}</T>
               </button>
             ))}

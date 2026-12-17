@@ -60,6 +60,7 @@ export const tani: UnitModule = {
   dans: false,
   topics: ["長さ", "{重|おも}さ", "かさ", "時間"],
   timed: () => true,
+  slot: 2.7,
   skillOf: (q) => `tani:${q.conv}:${q.b > 0 ? "mix" : back(q) ? "up" : "down"}`,
   itemOf: (q) => `tani:${q.conv}:${q.blank ?? ""}:${q.a}:${q.b}`,
   parts: (q) => {
