@@ -23,8 +23,12 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   const noOverflow = async (w) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} ${w}: 横にはみ出し`);
   const press = (t) => page.locator("button", { hasText: t }).first()[touch ? "tap" : "click"]();
   const answerOf = async () => {
-    const [a, b] = (await page.locator(".formula span").innerText()).match(/\d+/g).map(Number);
-    return a * b;
+    const t = (await page.locator(".formula").evaluate((f) => [...f.children].map((c) => (c.tagName === "OUTPUT" ? "□" : c.textContent)).join("")));
+    const n = t.match(/\d+/g).map(Number);
+    if (t.includes("÷")) return n[0] / n[1];
+    if (t.includes("＋")) return n[0] + n[1];
+    if (t.includes("−")) return n[0] - n[1];
+    return t.endsWith("□") ? n[0] * n[1] : n[1] / n[0];
   };
   const type = async (v) => {
     if (touch) for (const c of String(v)) await page.locator(".key", { hasText: new RegExp(`^${c}$`) }).tap();
@@ -153,19 +157,61 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   await page.locator(".who b").waitFor();
   await shot("11-home");
   await noOverflow("home");
+  // ほかの単元：どの難しさでも、問題・ヒント・解説が画面に収まり、答えられる
+  for (const [i, [u, unit]] of [["逆", "gyaku"], ["わり算", "warizan"], ["たし算", "tashizan"], ["ひき算", "hikizan"]].entries()) {
+    const lv = (i + Object.keys(sizes).indexOf(name)) % 3;
+    for (const level of unit === "tashizan" || unit === "hikizan" ? [lv, 2] : [lv]) {
+      await press("算数の");
+      await page.locator(".units .chip", { hasText: u }).click();
+      await page.locator(".three .chip").nth(level).click();
+      await page.locator(".five:not(.units) .chip", { hasText: /^5$/ }).click();
+      await shot(`20-${unit}-prepare`);
+      await fits(`${unit}の準備`);
+      await press("める");
+      await moved(50);
+      await page.waitForTimeout(850);
+      const v = await answerOf();
+      await type(v + 1);
+      await enter();
+      for (let h = 1; h <= 3; h++) {
+        await press("ヒントを見る");
+        await page.locator(".say p").waitFor();
+        await shot(`21-${unit}-${level + 1}-hint${h}`);
+        await noOverflow(`${unit} ヒント${h}`);
+        await fits(`${unit} ヒント${h}`);
+        await page.waitForTimeout(850);
+        await type(v + 1);
+        await enter();
+      }
+      await press("解説");
+      await slotIs("explain");
+      await shot(`22-${unit}-${level + 1}-explain`);
+      await noOverflow(`${unit} 解説`);
+      await fits(`${unit} 解説`);
+      await press("つぎへ");
+      for (let k = 50; k > 0; k -= 10) {
+        await moved(k);
+        await solve();
+      }
+      await page.locator(".result").waitFor();
+      await noOverflow(`${unit} 結果`);
+      await press("今日は");
+    }
+  }
   // 解説ばかり見ていると、自分のHPが0になって、ひと休み
   if (name === "tablet") {
     await press("算数の");
+    await page.locator(".units .chip", { hasText: /^九九$/ }).click();
     await page.locator(".five .chip", { hasText: /^10$/ }).click();
     await press("める");
     await moved(100);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 40 && !(await page.locator(".result").count()); i++) {
       await page.waitForTimeout(820);
       await type(96);
       await enter();
       await press("解説");
       await press("つぎへ");
-      if (i < 5) await moved(100);
+      await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
     }
     await page.getByRole("heading", { name: "ひと" }).waitFor();
     await shot("13-rest");

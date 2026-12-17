@@ -1,24 +1,22 @@
 import { useState } from "react";
 import { GAME } from "../../config/game";
 import { DANS, SPECIAL } from "../../engine/units/kuku";
-import type { Level, PracticeSetting } from "../../engine/types";
+import type { Level, PracticeSetting, UnitId } from "../../engine/types";
+import { UNITS } from "../../engine/units";
 import { Btn, T } from "../bits";
-
-const LEVELS: { v: Level; name: string; note: string }[] = [
-  { v: 1, name: "やさしい", note: "1つの{段|だん}" },
-  { v: 2, name: "ふつう", note: "{段|だん}をまぜる" },
-  { v: 3, name: "むずかしい", note: "九九ぜんぶ" },
-];
+import { LEVEL_NAME } from "./describe";
 
 export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | null; onStart: (s: PracticeSetting) => Promise<void>; onBack: () => void }) {
+  const [unitId, setUnit] = useState<UnitId>(last?.unit ?? "kuku");
+  const unit = UNITS[unitId];
   const [level, setLevel] = useState<Level>(last?.level ?? 1);
-  const [one, setOne] = useState(last?.level === 1 ? last.dans[0] : 2);
-  const [many, setMany] = useState<number[]>(last?.level === 2 ? last.dans : [2, 5]);
+  const [one, setOne] = useState(last?.level === 1 ? (last.dans[0] ?? 2) : 2);
+  const [many, setMany] = useState<number[]>(last?.level === 2 && last.dans.length > 1 ? last.dans : [2, 5]);
   const [count, setCount] = useState(last?.count ?? 10);
   const [busy, setBusy] = useState(false);
   const pick = (d: number) =>
     level === 1 ? setOne(d) : setMany((xs) => (xs.includes(d) ? xs.filter((x) => x !== d) : [...xs, d].sort((a, b) => (a || 10) - (b || 10))));
-  const few = level === 2 && many.length < 2;
+  const few = unit.dans && level === 2 && many.length < 2;
   return (
     <main className="page">
       <header>
@@ -26,23 +24,35 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
           もどる
         </Btn>
         <h1>
-          <T>{"九九の{練習|れんしゅう}"}</T>
+          <T>{"算数の{練習|れんしゅう}"}</T>
         </h1>
       </header>
       <fieldset>
+        <legend>
+          <T>{"何を{練習|れんしゅう}する？"}</T>
+        </legend>
+        <div className="row five units">
+          {Object.values(UNITS).map((u) => (
+            <button key={u.id} type="button" className="chip" aria-pressed={unitId === u.id} onClick={() => setUnit(u.id)}>
+              <T>{u.name}</T>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
         <legend>むずかしさ</legend>
         <div className="row three">
-          {LEVELS.map((l) => (
-            <button key={l.v} type="button" className="chip" aria-pressed={level === l.v} onClick={() => setLevel(l.v)}>
-              {l.name}
+          {([1, 2, 3] as const).map((v) => (
+            <button key={v} type="button" className="chip" aria-pressed={level === v} onClick={() => setLevel(v)}>
+              {LEVEL_NAME[v]}
               <small>
-                <T>{l.note}</T>
+                <T>{unit.levels[v - 1]}</T>
               </small>
             </button>
           ))}
         </div>
       </fieldset>
-      {level !== 3 && (
+      {unit.dans && level !== 3 && (
         <fieldset>
           <legend>
             <T>{level === 1 ? "どの{段|だん}にする？" : "どの{段|だん}をまぜる？（2つより多く）"}</T>
@@ -77,7 +87,7 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
           disabled={few || busy}
           onClick={() => {
             setBusy(true);
-            onStart({ unit: "kuku", level, dans: level === 3 ? DANS : level === 1 ? [one] : many, count }).catch(() => setBusy(false));
+            onStart({ unit: unitId, level, dans: !unit.dans ? [] : level === 3 ? DANS : level === 1 ? [one] : many, count }).catch(() => setBusy(false));
           }}
         >
           <T>{"バトルを{始|はじ}める"}</T>

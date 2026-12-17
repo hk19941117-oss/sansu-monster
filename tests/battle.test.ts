@@ -79,6 +79,18 @@ describe("バトルと保存", () => {
     const a = await store.finishQuestion(s.id, 4, r("first"));
     expect(a).toMatchObject({ outcome: "retry", again: true, xp: 5 });
   });
+  it("同じ相手は続けて出ない", async () => {
+    const store = new Store(new AppDB("b6"));
+    const m = await store.chooseEgg("mebumo", new Date(0));
+    let last = "";
+    const met = new Set<string>();
+    for (let i = 1; i < 60; i++) {
+      const s = await store.startSession(m, { unit: "warizan", level: 1, dans: [], count: 5 }, Math.random, new Date(i * 1000));
+      expect(s.enemy).not.toBe(last);
+      met.add((last = s.enemy));
+    }
+    expect(met.size).toBe(3);
+  });
   it("前の版の記録は、消えずに引き継がれる", async () => {
     const old = new Dexie("b4");
     old.version(1).stores({ attempts: "id, sessionId, monsterId, skill, day, [skill+day]", sessions: "id, startedAt", monsters: "id, startedAt", evolutions: "id, monsterId", settings: "id", meta: "key" });

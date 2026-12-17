@@ -1,7 +1,7 @@
 import { Fragment, createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { SPECIES, type SpeciesId } from "../monsters/catalog";
 import type { Stage } from "../engine/progress";
-import type { DotArray } from "../engine/types";
+import type { Column, DotArray } from "../engine/types";
 
 export const RubyOn = createContext(true);
 
@@ -73,7 +73,8 @@ export function Fighter({ side, name, hp, max, act, pop, good = false, children 
 }
 
 /** かけ算の図。たてが1つ分、横がいくつ分 */
-export function Dots({ rows, groups, caption }: DotArray & { caption: boolean }) {
+export function Dots({ rows, groups, plain }: DotArray) {
+  const caption = !plain;
   const s = 22;
   const gap = 14;
   let x = 0;
@@ -100,8 +101,35 @@ export function Dots({ rows, groups, caption }: DotArray & { caption: boolean })
   const h = rows * s + (caption ? 28 : 0);
   const pad = caption && cols[0] * s < 46 ? (46 - cols[0] * s) / 2 : 0;
   return (
-    <svg className="dots" viewBox={`${-pad} 0 ${w + pad} ${h}`} style={{ maxWidth: w + pad }} role="img" aria-label={cols.map((n) => `${rows}×${n}`).join("と") + "の図"}>
+    <svg className="dots" viewBox={`${-pad} 0 ${w + pad} ${h}`} style={{ maxWidth: w + pad }} role="img" aria-label={caption ? cols.map((n) => `${rows}×${n}`).join("と") + "の図" : `たてに${rows}こずつならべた図`}>
       {parts}
     </svg>
+  );
+}
+
+/** 筆算の図。done けた分だけ、一の位から答えを見せる */
+export function Hissan({ a, b, op, done }: Column) {
+  const all = done > 4;
+  const size = Math.max(String(a).length, String(b).length);
+  const value = String(op === "＋" ? a + b : a - b);
+  const r = all ? value : value.padStart(size, "0").slice(-size);
+  const n = Math.max(size, r.length);
+  const row = (v: string, cls = "") => (
+    <tr className={cls}>
+      <td>{cls === "two" ? op : ""}</td>
+      {[...v.padStart(n, " ")].map((c, i) => (
+        <td key={i}>{c.trim()}</td>
+      ))}
+    </tr>
+  );
+  const open = [...r].map((c, i) => (all || r.length - i <= done ? c : "□")).join("");
+  return (
+    <table className="hissan" role="img" aria-label={`${a}${op}${b}の筆算`}>
+      <tbody>
+        {row(String(a))}
+        {row(String(b), "two")}
+        {row(open, "sum")}
+      </tbody>
+    </table>
   );
 }

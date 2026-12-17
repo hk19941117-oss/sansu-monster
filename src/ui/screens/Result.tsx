@@ -6,8 +6,8 @@ import { ENEMIES } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
 import { Bar, Btn, MonsterArt, T } from "../bits";
 
-const label = (a: Attempt) => `${UNITS[a.unit].text(a.question)}＝${UNITS[a.unit].answer(a.question).value}`;
-const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [a.skill, a])).values()];
+const label = (a: Attempt) => UNITS[a.unit].full(a.question);
+const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(a.question), a])).values()];
 
 export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);

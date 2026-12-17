@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { GAME } from "../../config/game";
 import { battleOf } from "../../engine/battle";
 import { isCorrect, parseInt10 } from "../../engine/judge";
@@ -7,7 +7,7 @@ import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import { ENEMIES, SPECIES } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
-import { Btn, Dots, Fighter, MonsterArt, T } from "../bits";
+import { Btn, Dots, Fighter, Hissan, MonsterArt, T } from "../bits";
 import { Backdrop } from "../Scene";
 
 type Phase = "answer" | "choose" | "right" | "explain";
@@ -132,7 +132,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
   }, [phase, next, inputs.length, won]);
 
   const press = useCallback((k: string) => {
-    setRaw((r) => (k === "del" ? r.slice(0, -1) : r.length >= 3 ? r : r + k));
+    setRaw((r) => (k === "del" ? r.slice(0, -1) : r.length >= 4 ? r : r + k));
   }, []);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -156,6 +156,10 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
 
   const hint = hintStep > 0 ? hints[hintStep - 1] : null;
   const outcome = outcomeOf({ tries: inputs.length, hintSteps: hintStep, explained: false });
+  const shown = phase === "explain" ? explain : phase === "answer" ? hint : null;
+  const [before, after] = unit.parts(question);
+  // 式が長い時に、はみ出さないよう文字を小さくするための、おおよその横はば（em）
+  const width = [...before, ...after].reduce((n, c) => n + (/\d/.test(c) ? 0.66 : 1.02), session.setting.level === 3 && unit.xpKind === "written" ? 3.1 : 2.5);
   // まちがえた時は1問につき1回だけ減り、解けたら元に戻る
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
   const myHp = Math.max(0, state.myHp - (missed ? GAME.battle.hit : 0));
@@ -186,11 +190,12 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
 
       <div className="board">
         <section className="ask">
-          <p className="formula">
-            <span>{unit.text(question)}＝</span>
+          <p className="formula" style={{ "--em": width } as CSSProperties}>
+            {before && <span>{before}</span>}
             <output className={`slot ${phase}`} aria-label="答え">
               {phase === "explain" ? unit.answer(question).value : raw || "\u00a0"}
             </output>
+            {after && <span>{after}</span>}
           </p>
 
           <div className="say" role="status">
@@ -216,8 +221,8 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
               </p>
             )}
           </div>
-          {phase === "answer" && hint?.dots && <Dots {...hint.dots} caption />}
-          {phase === "explain" && explain.dots && <Dots {...explain.dots} caption />}
+          {shown?.dots && <Dots {...shown.dots} />}
+          {shown?.column && <Hissan {...shown.column} />}
         </section>
 
         <section className="hand">

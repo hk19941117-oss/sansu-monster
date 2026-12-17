@@ -32,7 +32,7 @@ export function Hatch({ store, monster, onDone }: { store: Store; monster: Monst
               <T>{`${sp.forms.baby.name}が生まれた！`}</T>
             </h1>
             <p>
-              <T>{evo ? `きみが、九九の{問題|もんだい}に${evo.evidence.questions}{問|もん}取り組んだから、たまごがかえったよ。` : "きみが、九九の{問題|もんだい}に取り組んだから、たまごがかえったよ。"}</T>
+              <T>{evo ? `きみが、算数の{問題|もんだい}に${evo.evidence.questions}{問|もん}取り組んだから、たまごがかえったよ。` : "きみが、算数の{問題|もんだい}に取り組んだから、たまごがかえったよ。"}</T>
             </p>
             <p>
               <T>{"これからの学び方で、{次|つぎ}の{姿|すがた}がかわるみたい。"}</T>

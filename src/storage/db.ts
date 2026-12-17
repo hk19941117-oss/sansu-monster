@@ -132,6 +132,9 @@ export class Store {
   }
 
   async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date()): Promise<Session> {
+    // 前と同じ相手が続けて出ないようにする
+    const prev = (await this.db.sessions.orderBy("startedAt").last())?.enemy;
+    const enemies = ENEMY_IDS.filter((e) => e !== prev);
     const s: Session = {
       id: newId("s", now),
       profileId: PROFILE,
@@ -142,7 +145,7 @@ export class Store {
       questions: UNITS[setting.unit].generate(setting, rng),
       index: 0,
       xpBefore: monster.xp,
-      enemy: ENEMY_IDS[Math.floor(rng() * ENEMY_IDS.length)],
+      enemy: enemies[Math.floor(rng() * enemies.length)],
       myMax: maxHpOf(growthOf(monster.xp).level),
     };
     await this.db.transaction("rw", this.db.sessions, this.db.settings, async () => {
@@ -173,7 +176,9 @@ export class Store {
       const unit = UNITS[question.unit];
       const skill = unit.skillOf(question);
       const day = localDay(now);
-      const past = await db.attempts.where("skill").equals(skill).toArray();
+      // 経験値の回数や「できるようになった」は、まったく同じ問題どうしで比べる
+      const item = unit.itemOf(question);
+      const past = (await db.attempts.where("skill").equals(skill).toArray()).filter((a) => unit.itemOf(a.question) === item);
       const rewardedToday = past.filter((a) => a.day === day && a.xp > 0).length;
       const before = past.filter((a) => a.day < day).sort((x, y) => (x.at < y.at ? -1 : 1));
       const todayEarlier = past.some((a) => a.day === day);
@@ -197,7 +202,7 @@ export class Store {
         source: "practice",
         // 前の日までの最後がまだ自力正解でなく、今日の1回目で自力正解した時
         selfSolvedLater: outcome === "first" && !todayEarlier && before.length > 0 && before.at(-1)!.outcome !== "first",
-        elapsedMs: unit.timed ? r.elapsedMs : null,
+        elapsedMs: unit.timed(question) ? r.elapsedMs : null,
         xp: xpFor(unit.xpKind, outcome, rewardedToday, r.rushed, again),
         again,
       };

@@ -1,4 +1,5 @@
 import type { Fact, Hint, PracticeSetting, Question, UnitModule } from "../types";
+import { rounds } from "./pick";
 
 /** 段の選択肢。SPECIAL は「0と10のかけ算」 */
 export const SPECIAL = 0;
@@ -13,28 +14,12 @@ export function pool(dan: number): Question[] {
   return [...DANS.flatMap((n) => [q(n, 0), q(0, n), q(n, 10), q(10, n)]), q(0, 0), q(10, 10), q(0, 10), q(10, 0)];
 }
 
-function shuffle<T>(xs: T[], rng: () => number): T[] {
-  const r = [...xs];
-  for (let i = r.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [r[i], r[j]] = [r[j], r[i]];
-  }
-  return r;
-}
-const same = (x?: Question, y?: Question) => !!x && !!y && x.a === y.a && x.b === y.b;
-
 /** 選んだ範囲を1周してから次の周に入る。同じ問題は続けて出さない */
 function generate(s: PracticeSetting, rng: () => number): Question[] {
   const dans = s.level === 3 ? DANS : s.level === 1 ? s.dans.slice(0, 1) : s.dans;
   const all = dans.flatMap(pool);
   if (all.length === 0) throw new Error("段が選ばれていません");
-  const out: Question[] = [];
-  while (out.length < s.count) {
-    const round = shuffle(all, rng);
-    if (same(round[0], out.at(-1))) round.push(round.shift()!);
-    out.push(...round);
-  }
-  return out.slice(0, s.count);
+  return rounds(all, s.count, rng);
 }
 
 /** かける数の分け方。5のまとまりを優先する */
@@ -120,9 +105,13 @@ export const kuku: UnitModule = {
   grade: 3,
   name: "九九",
   xpKind: "fact",
-  timed: true,
+  levels: ["1つの{段|だん}", "{段|だん}をまぜる", "九九ぜんぶ"],
+  dans: true,
+  timed: () => true,
   skillOf: ({ a, b }) => `kuku:${a}x${b}`,
-  text: ({ a, b }) => `${a}×${b}`,
+  itemOf: ({ a, b }) => `kuku:${a}x${b}`,
+  parts: ({ a, b }) => [`${a}×${b}＝`, ""],
+  full: ({ a, b }) => `${a}×${b}＝${a * b}`,
   answer: ({ a, b }) => ({ kind: "int", value: a * b }),
   generate,
   hints,
