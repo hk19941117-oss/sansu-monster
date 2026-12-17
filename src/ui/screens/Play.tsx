@@ -8,6 +8,7 @@ import { UNITS } from "../../engine/units";
 import { ENEMIES, SPECIES } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
 import { Btn, Dots, Fighter, MonsterArt, T } from "../bits";
+import { Backdrop } from "../Scene";
 
 type Phase = "answer" | "choose" | "right" | "explain";
 type Done = { outcome: Outcome; again: boolean };
@@ -166,6 +167,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
   return (
     <main className="play">
       <header className="arena">
+        <Backdrop />
         <Fighter
           side="me"
           name={me.name}
@@ -175,10 +177,10 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
           pop={heal ? `＋${heal}` : hurt ? `−${GAME.battle.hit}` : ""}
           good={heal > 0}
         >
-          <MonsterArt species={monster.species} stage={monster.seenStage} size={120} />
+          <MonsterArt species={monster.species} stage={monster.seenStage} size={240} />
         </Fighter>
         <Fighter side="enemy" name={enemy.name} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
-          <img className="monster" src={enemy.image} alt={enemy.name} width={120} height={120} draggable={false} />
+          <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />
         </Fighter>
       </header>
 
