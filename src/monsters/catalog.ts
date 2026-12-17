@@ -39,7 +39,6 @@ export const SPECIES: Record<SpeciesId, Species> = {
     forms: { egg: { name: "草のたまご", image: mebumoEgg, credit: own }, baby: { name: "メブモ", image: mebumoBaby, credit: own } },
   },
 };
-export const STAGE_NAME: Record<Stage, string> = { egg: "たまご", baby: "{幼年期|ようねんき}" };
 
 /** 練習で出会う相手。強さはどれも同じ */
 export type EnemyId = "moyan" | "goturou" | "kinoppe";

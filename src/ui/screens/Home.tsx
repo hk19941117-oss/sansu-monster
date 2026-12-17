@@ -1,6 +1,6 @@
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
-import { SPECIES, STAGE_NAME } from "../../monsters/catalog";
+import { SPECIES } from "../../monsters/catalog";
 import type { Snapshot } from "../../storage/db";
 import { Bar, Btn, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
@@ -26,9 +26,6 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
           <h1>
             <T>{form.name}</T>
           </h1>
-          <span>
-            <T>{STAGE_NAME[m.seenStage]}</T>
-          </span>
           {!egg && <b>レベル {p.growth.level}</b>}
         </div>
         {ready ? (
