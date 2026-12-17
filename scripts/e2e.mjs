@@ -24,6 +24,12 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   const press = (t) => page.locator("button", { hasText: t }).first()[touch ? "tap" : "click"]();
   const answerOf = async () => {
     const t = (await page.locator(".formula").evaluate((f) => [...f.children].map((c) => (c.tagName === "OUTPUT" ? "□" : c.textContent)).join("")));
+    const SIZE = { km: 1e6, m: 1e3, cm: 10, mm: 1, t: 1e6, kg: 1e3, g: 1, L: 1e3, dL: 100, mL: 1, 時間: 3600, 分: 60, 秒: 1 };
+    if (/[a-zA-Z時分秒]/.test(t)) {
+      // ふりがなを除いてから、左右の大きさが同じになる数を求める
+      const [l, r] = t.replaceAll("びょう", "").split("＝");
+      return [...l.matchAll(/(\d+)(\D+)/g)].reduce((k, m) => k + m[1] * SIZE[m[2]], 0) / SIZE[r.replace("□", "")];
+    }
     const n = t.match(/\d+/g).map(Number);
     if (t.includes("÷")) return n[0] / n[1];
     if (t.includes("＋")) return n[0] + n[1];
@@ -158,20 +164,20 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
   await shot("11-home");
   await noOverflow("home");
   // ほかの単元：どの難しさでも、問題・ヒント・解説が画面に収まり、答えられる
-  for (const [i, [u, unit]] of [["逆", "gyaku"], ["わり算", "warizan"], ["たし算", "tashizan"], ["ひき算", "hikizan"]].entries()) {
+  for (const [i, [u, unit]] of [["逆", "gyaku"], ["わり算", "warizan"], ["たし算", "tashizan"], ["ひき算", "hikizan"], ["単位", "tani"]].entries()) {
     const lv = (i + Object.keys(sizes).indexOf(name)) % 3;
-    for (const level of unit === "tashizan" || unit === "hikizan" ? [lv, 2] : [lv]) {
+    for (const level of unit === "tani" ? [0, 1, 2] : [lv]) {
       await press("算数の");
-      await page.locator(".units .chip", { hasText: u }).click();
+      await page.locator(".units .chip", { hasText: new RegExp(`^${u}`) }).click();
       await page.locator(".three .chip").nth(level).click();
       await page.locator(".five:not(.units) .chip", { hasText: /^5$/ }).click();
       await shot(`20-${unit}-prepare`);
-      await fits(`${unit}の準備`);
+      assert.ok(await page.locator("footer .btn").evaluate((b) => b.getBoundingClientRect().bottom <= innerHeight), `${name}: ${unit}の「始める」が見えない`);
       await press("める");
       await moved(50);
       await page.waitForTimeout(850);
       const v = await answerOf();
-      await type(v + 1);
+      await type(v === 9999 ? 1 : v + 1);
       await enter();
       for (let h = 1; h <= 3; h++) {
         await press("ヒントを見る");
@@ -180,7 +186,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes)) {
         await noOverflow(`${unit} ヒント${h}`);
         await fits(`${unit} ヒント${h}`);
         await page.waitForTimeout(850);
-        await type(v + 1);
+        await type(v === 9999 ? 1 : v + 1);
         await enter();
       }
       await press("解説");

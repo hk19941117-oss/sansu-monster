@@ -60,12 +60,12 @@ button:disabled{cursor:default}
 .page header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 legend{font-weight:800;font-size:19px;padding:0 0 4px}
 .row{display:grid;gap:10px}
-.three{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.five{grid-template-columns:repeat(5,minmax(0,1fr))}.dans{grid-template-columns:repeat(6,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr))}.units{grid-template-columns:repeat(6,minmax(0,1fr))}.five{grid-template-columns:repeat(5,minmax(0,1fr))}.dans{grid-template-columns:repeat(6,minmax(0,1fr))}
 .chip{min-height:60px;padding:6px 4px;font-weight:800;font-size:22px;line-height:1.4}
 .chip.wide{grid-column:span 3}
 .chip[aria-pressed=true]{background:var(--ink);--d:#0f1a33;color:#fff}
 .chip[aria-pressed=true] small{color:#fff}
-.page footer{display:grid;gap:8px}
+.page footer{display:grid;gap:8px;position:sticky;bottom:0;background:#fff;padding:6px 0 12px;margin-bottom:-12px}
 .page footer .btn{min-height:72px;font-size:25px;border-radius:22px}
 .switch{display:flex;justify-content:space-between;align-items:center;min-height:62px;padding:8px 18px;text-align:left}
 .switch b{font-weight:800;font-size:18px;padding:2px 18px;border-radius:12px;background:#fff}
@@ -150,7 +150,7 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 @media(max-width:480px){
   .after{grid-template-columns:1fr}
   .score{padding:12px 14px}.score dd{font-size:19px}
-  .page{gap:15px;padding-top:12px}.page .chip{font-size:19px;min-height:52px}.page .chip small{font-size:13px}.page .three .chip,.page .units .chip{font-size:16px}
+  .page{gap:13px;padding-top:12px}.page footer .btn{min-height:60px;font-size:22px}.page footer .small{font-size:13px;line-height:1.4}.page .chip{font-size:19px;min-height:52px}.page .chip small{font-size:13px}.page .three .chip,.page .units .chip{font-size:17px}.units{grid-template-columns:repeat(3,minmax(0,1fr))}.page .units .chip,.page .four .chip{min-height:46px}.page fieldset .row{gap:8px}
   .scene>.monster{width:226px;height:226px}.egg .monster{width:104px;height:104px}
   .arena{border-radius:18px}.fighter{padding:8px 5px 0}.hp{padding:4px 9px 5px;border-radius:12px;column-gap:4px}.hp b{font-size:14px}.hp span{font-size:15px}.hp small{display:none}.hp .bar{height:12px}
   .fighter .monster{width:min(100cqh - 72px,44cqw)}.pop{top:54px}

@@ -13,10 +13,12 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
   const [one, setOne] = useState(last?.level === 1 ? (last.dans[0] ?? 2) : 2);
   const [many, setMany] = useState<number[]>(last?.level === 2 && last.dans.length > 1 ? last.dans : [2, 5]);
   const [count, setCount] = useState(last?.count ?? 10);
+  const [kinds, setKinds] = useState<number[]>(last?.unit === "tani" && last.dans.length ? last.dans : [1, 2, 3, 4]);
   const [busy, setBusy] = useState(false);
   const pick = (d: number) =>
     level === 1 ? setOne(d) : setMany((xs) => (xs.includes(d) ? xs.filter((x) => x !== d) : [...xs, d].sort((a, b) => (a || 10) - (b || 10))));
   const few = unit.dans && level === 2 && many.length < 2;
+  const none = !!unit.topics && kinds.length === 0;
   return (
     <main className="page">
       <header>
@@ -31,7 +33,7 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
         <legend>
           <T>{"何を{練習|れんしゅう}する？"}</T>
         </legend>
-        <div className="row five units">
+        <div className="row units">
           {Object.values(UNITS).map((u) => (
             <button key={u.id} type="button" className="chip" aria-pressed={unitId === u.id} onClick={() => setUnit(u.id)}>
               <T>{u.name}</T>
@@ -66,6 +68,20 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
           </div>
         </fieldset>
       )}
+      {unit.topics && (
+        <fieldset>
+          <legend>
+            <T>{"どの{単位|たんい}にする？（いくつでも）"}</T>
+          </legend>
+          <div className="row four">
+            {unit.topics.map((t, i) => (
+              <button key={t} type="button" className="chip" aria-pressed={kinds.includes(i + 1)} onClick={() => setKinds((xs) => (xs.includes(i + 1) ? xs.filter((x) => x !== i + 1) : [...xs, i + 1].sort()))}>
+                <T>{t}</T>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <fieldset>
         <legend>
           <T>{"{問題|もんだい}の数"}</T>
@@ -80,14 +96,14 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
       </fieldset>
       <footer>
         <p className="small" role="status">
-          <T>{few ? "{段|だん}を2つえらぶと、{始|はじ}められるよ。" : "とちゅうで{閉|と}じても、「つづきから」でまた{始|はじ}められるよ。"}</T>
+          <T>{few ? "{段|だん}を2つえらぶと、{始|はじ}められるよ。" : none ? "1つえらぶと、{始|はじ}められるよ。" : "{閉|と}じても、「つづきから」でまた{始|はじ}められるよ。"}</T>
         </p>
         <Btn
           kind="main"
-          disabled={few || busy}
+          disabled={few || none || busy}
           onClick={() => {
             setBusy(true);
-            onStart({ unit: unitId, level, dans: !unit.dans ? [] : level === 3 ? DANS : level === 1 ? [one] : many, count }).catch(() => setBusy(false));
+            onStart({ unit: unitId, level, dans: unit.topics ? kinds : !unit.dans ? [] : level === 3 ? DANS : level === 1 ? [one] : many, count }).catch(() => setBusy(false));
           }}
         >
           <T>{"バトルを{始|はじ}める"}</T>

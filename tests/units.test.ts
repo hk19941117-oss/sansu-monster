@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Hint, Level, Question, UnitId } from "../src/engine/types";
 import { UNITS } from "../src/engine/units";
-import { carries } from "../src/engine/units/written";
+import { CONVS } from "../src/engine/units/tani";
+import { carries, mental } from "../src/engine/units/written";
 
 let seed = 7;
 const rng = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -56,17 +57,80 @@ describe("3年生の範囲", () => {
     expect(two.every((q) => q.b !== 0 && value(q) <= 9)).toBe(true);
     for (const q of many("warizan", 3)) expect(value(q) >= 10 && Math.floor(q.a / 10) % q.b === 0 && (q.a % 10) % q.b === 0).toBe(true);
   });
-  it.each(["tashizan", "hikizan"] as const)("%s：くり上がり・くり下がりの回数が、難しさに合う", (unit) => {
+  it.each(["tashizan", "hikizan"] as const)("%s：暗算でできる大きさで、くり上がり・くり下がりが多めに出る", (unit) => {
     const n = (q: Question) => carries(q.a, q.b, unit === "tashizan" ? "＋" : "−");
-    expect(many(unit, 1).every((q) => n(q) === 0)).toBe(true);
-    expect(many(unit, 2).every((q) => n(q) === 1)).toBe(true);
-    expect(many(unit, 3).every((q) => n(q) >= 2)).toBe(true);
+    for (const q of many(unit, 1)) expect(q.b <= 9 && (unit === "tashizan" ? q.a <= 9 && value(q) > 10 : q.a <= 18 && value(q) <= 9)).toBe(true);
+    for (const q of many(unit, 2)) expect(q.a >= 12 && q.a <= 99 && q.b <= 9 && value(q) >= 10 && value(q) <= 99).toBe(true);
+    for (const q of many(unit, 3)) expect(q.a <= 99 && q.b >= 11 && q.b <= 89 && value(q) >= 2 && value(q) <= 99).toBe(true);
+    for (const level of [2, 3] as Level[]) {
+      const qs = many(unit, level);
+      const rate = qs.filter((q) => n(q) > 0).length / qs.length;
+      expect(rate).toBeGreaterThan(0.6);
+      expect(rate).toBeLessThan(0.8);
+    }
   });
-  it("ひき算のむずかしい問題には、0をまたぐ問題も出る", () => {
-    expect(many("hikizan", 3).some((q) => Math.floor(q.a / 10) % 10 === 0 && q.a % 10 < q.b % 10)).toBe(true);
+  it("暗算の考え方は、2けたまでのどの組でも正しい", () => {
+    for (let a = 1; a <= 99; a++)
+      for (let b = 1; b <= 99; b++)
+        for (const op of ["＋", "−"] as const) {
+          if ((op === "−" && a <= b) || a % 10 === 0 || b % 10 === 0 || a % 10 === b % 10) continue; // 下の2つは出題しない組
+          const ts = mental(a, b, op);
+          ts.forEach((text, i) => {
+            checkText({ text, facts: [] });
+            expect(text).not.toMatch(/undefined|NaN|-|[＋−と、を]0[^-9]/);
+            const r = op === "＋" ? a + b : a - b;
+            if (i < 3) expect(text).not.toContain(`${a}${op}${b}＝${r}`);
+            else expect(text).toContain(`${a}${op}${b}＝${r}だよ`);
+          });
+        }
   });
   it("筆算の説明の例（0をまたぐくり下がり）", () => {
     const t = UNITS.hikizan.explain({ unit: "hikizan", a: 302, b: 165 }).text.replace(/\{([^|]+)\|[^}]+\}/g, "$1");
     expect(t).toBe("一の位 12−5＝7、十の位 9−6＝3、百の位 2−1＝1。だから、302−165＝137だよ。");
+  });
+});
+
+describe("単位", () => {
+  const strip = (t: string) => t.replace(/\{([^|]+)\|[^}]+\}/g, "$1");
+  // テスト用に、アプリとは別に書いた「1つ分の大きさ」
+  const SIZE: Record<string, [string, number]> = {
+    km: ["長さ", 1_000_000], m: ["長さ", 1000], cm: ["長さ", 10], mm: ["長さ", 1],
+    t: ["重さ", 1_000_000], kg: ["重さ", 1000], g: ["重さ", 1],
+    L: ["かさ", 1000], dL: ["かさ", 100], mL: ["かさ", 1],
+    時間: ["時間", 3600], 分: ["時間", 60], 秒: ["時間", 1],
+  };
+  const size = (t: string) => {
+    const ms = [...t.matchAll(/(\d+)(km|cm|mm|kg|dL|mL|時間|分|秒|m|t|g|L)/g)];
+    expect(ms.map((m) => m[0]).join("")).toBe(t);
+    expect(new Set(ms.map((m) => SIZE[m[2]][0])).size).toBe(1);
+    return ms.reduce((n, m) => n + +m[1] * SIZE[m[2]][1], 0);
+  };
+  const all = ([1, 2, 3] as Level[]).flatMap((l) => many("tani", l));
+  it("全部の組が出て、＝の左右が同じ大きさになる", () => {
+    expect(new Set(all.map((q) => q.conv)).size).toBe(Object.keys(CONVS).length);
+    for (const q of all) {
+      const u = UNITS.tani;
+      const [l, r] = strip(u.full(q)).split("＝");
+      expect(size(l), u.full(q)).toBe(size(r));
+      const [before, after] = u.parts(q);
+      expect(strip(`${before}${value(q)}${after}`)).toBe(`${l}＝${r}`);
+      expect(value(q)).toBeLessThanOrEqual(9999);
+    }
+  });
+  it("ヒントと解説に出る「＝」や「〜で〜だね」も正しい", () => {
+    for (const q of all) {
+      const hs = UNITS.tani.hints(q);
+      expect(hs.length).toBe(3);
+      for (const h of [...hs, UNITS.tani.explain(q)]) {
+        const t = strip(h.text);
+        expect(t).not.toMatch(/undefined|NaN/);
+        checkText({ text: t, facts: [] });
+        for (const m of t.matchAll(/((?:\d+(?:時間|[a-zA-Z分秒]+))+)(?:＝|で)(\d+(?:[a-zA-Z分秒]+))/g)) if (!/^\d+[^\d]*で、/.test(m[0])) expect(size(m[1]), t).toBe(size(m[2]));
+      }
+      for (const h of hs) expect(strip(h.text)).not.toContain(strip(UNITS.tani.full(q)));
+    }
+  });
+  it("選んだ種類だけが出る", () => {
+    for (const topic of [1, 2, 3, 4]) for (const level of [1, 2, 3] as Level[]) for (const q of UNITS.tani.generate({ unit: "tani", level, dans: [topic], count: 30 }, rng)) expect(CONVS[q.conv!].topic).toBe(topic);
   });
 });

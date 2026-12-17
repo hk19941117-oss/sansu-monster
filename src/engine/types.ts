@@ -1,10 +1,11 @@
-export type UnitId = "kuku" | "gyaku" | "warizan" | "tashizan" | "hikizan";
+export type UnitId = "kuku" | "gyaku" | "warizan" | "tashizan" | "hikizan" | "tani";
 export type XpKind = "fact" | "division" | "written";
 export type Level = 1 | 2 | 3;
 
 /** again は、解説を見たあとに出し直した問題 */
-/** gyaku の blank は、□がどちら側か。a×b の形で持つ */
-export type Question = { unit: UnitId; a: number; b: number; blank?: "front" | "back"; again?: boolean };
+/** conv は単位の組（例 "km-m"）。tani の a は大きい単位の数、b は小さい単位のはした。
+ *  gyaku の blank は、□がどちら側か。a×b の形で持つ */
+export type Question = { unit: UnitId; a: number; b: number; blank?: "front" | "back"; conv?: string; again?: boolean };
 export type Answer = { kind: "int"; value: number };
 
 /** 検算できるように、ヒントや解説に出す式は文と別に持つ */
@@ -29,6 +30,8 @@ export interface UnitModule {
   levels: [string, string, string];
   /** 段を選べるか */
   dans: boolean;
+  /** 中で選べる種類。番号は setting.dans に1から入れる */
+  topics?: string[];
   /** 時間を記録するか。筆算には使わない */
   timed(q: Question): boolean;
   /** 習熟度をまとめる単位 */

@@ -1,6 +1,6 @@
 import type { Question } from "../types";
 
-export const key = (q: Question) => `${q.unit}:${q.a}:${q.b}:${q.blank ?? ""}`;
+export const key = (q: Question) => `${q.unit}:${q.a}:${q.b}:${q.blank ?? ""}:${q.conv ?? ""}`;
 
 export function shuffle<T>(xs: T[], rng: () => number): T[] {
   const r = [...xs];

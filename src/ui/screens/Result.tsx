@@ -55,7 +55,9 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           <p>前は自分の力だけではむずかしかったけれど、今日はできたよ。</p>
           <ul className="facts">
             {grown.map((a) => (
-              <li key={a.id}>{label(a)}</li>
+              <li key={a.id}>
+                <T>{label(a)}</T>
+              </li>
             ))}
           </ul>
         </section>
@@ -79,7 +81,9 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           <h2>考えなおして、できた</h2>
           <ul className="facts">
             {thought.map((a) => (
-              <li key={a.id}>{label(a)}</li>
+              <li key={a.id}>
+                <T>{label(a)}</T>
+              </li>
             ))}
           </ul>
         </section>
@@ -91,7 +95,9 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           </h2>
           <ul className="facts soft">
             {more.map((a) => (
-              <li key={a.id}>{label(a)}</li>
+              <li key={a.id}>
+                <T>{label(a)}</T>
+              </li>
             ))}
           </ul>
         </section>

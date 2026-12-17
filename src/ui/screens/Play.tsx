@@ -7,7 +7,7 @@ import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import { ENEMIES, SPECIES } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
-import { Btn, Dots, Fighter, Hissan, MonsterArt, T } from "../bits";
+import { Btn, Dots, Fighter, Hissan, MonsterArt, plain, T } from "../bits";
 import { Backdrop } from "../Scene";
 
 type Phase = "answer" | "choose" | "right" | "explain";
@@ -159,7 +159,7 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
   const shown = phase === "explain" ? explain : phase === "answer" ? hint : null;
   const [before, after] = unit.parts(question);
   // 式が長い時に、はみ出さないよう文字を小さくするための、おおよその横はば（em）
-  const width = [...before, ...after].reduce((n, c) => n + (/\d/.test(c) ? 0.66 : 1.02), session.setting.level === 3 && unit.xpKind === "written" ? 3.1 : 2.5);
+  const width = [...plain(before + after)].reduce((n, c) => n + (/[\dA-Za-ln-z]/.test(c) ? 0.66 : 1.02), question.unit === "tani" ? 3.1 : 2.5);
   // まちがえた時は1問につき1回だけ減り、解けたら元に戻る
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
   const myHp = Math.max(0, state.myHp - (missed ? GAME.battle.hit : 0));
@@ -191,11 +191,19 @@ function Battle({ store, session, monster, past, onDone, onError }: Props & { pa
       <div className="board">
         <section className="ask">
           <p className="formula" style={{ "--em": width } as CSSProperties}>
-            {before && <span>{before}</span>}
+            {before && (
+              <span>
+                <T>{before}</T>
+              </span>
+            )}
             <output className={`slot ${phase}`} aria-label="答え">
               {phase === "explain" ? unit.answer(question).value : raw || "\u00a0"}
             </output>
-            {after && <span>{after}</span>}
+            {after && (
+              <span>
+                <T>{after}</T>
+              </span>
+            )}
           </p>
 
           <div className="say" role="status">
