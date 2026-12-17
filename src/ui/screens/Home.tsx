@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
 import { SPECIES } from "../../monsters/catalog";
+import { linesOf } from "../../monsters/talk";
 import type { Snapshot } from "../../storage/db";
 import { Bar, Btn, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
@@ -13,13 +15,22 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
   const form = SPECIES[m.species].forms[m.seenStage];
   const egg = m.seenStage === "egg";
   const left = open ? open.questions.length - open.index : 0;
+  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, open: !!open, playedToday: p.snap.playedToday }));
+  const [said, setSaid] = useState(0);
   return (
     <main className="home">
       <Scene>
         <button type="button" className="gear" onClick={p.onSettings}>
           <T>{"{設定|せってい}"}</T>
         </button>
-        <MonsterArt species={m.species} stage={m.seenStage} size={240} idle />
+        <button type="button" className="buddy" onClick={() => setSaid(said + 1)}>
+          <span key={said} className="bubble" aria-live="polite">
+            <T>{lines[said % lines.length]}</T>
+          </span>
+          <span key={`hop${said}`} className={said ? "hop" : undefined}>
+            <MonsterArt species={m.species} stage={m.seenStage} size={240} idle />
+          </span>
+        </button>
       </Scene>
       <section className="window status">
         <div className="who">

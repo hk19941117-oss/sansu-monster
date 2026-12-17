@@ -103,12 +103,12 @@ export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true
 let seq = 0;
 const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings };
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
 
-  async load(): Promise<Snapshot> {
+  async load(now = new Date()): Promise<Snapshot> {
     const [monster, latest, settings] = await Promise.all([
       this.db.monsters.orderBy("startedAt").last(),
       this.db.sessions.orderBy("startedAt").last(),
@@ -118,6 +118,7 @@ export class Store {
       monster: monster ?? null,
       open: latest && !latest.endedAt && latest.index < latest.questions.length ? latest : null,
       settings: { ...DEFAULT_SETTINGS, ...settings },
+      playedToday: !!latest?.endedAt && localDay(new Date(latest.endedAt)) === localDay(now),
     };
   }
 

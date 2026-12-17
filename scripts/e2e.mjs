@@ -190,6 +190,23 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await press("ホームへ");
   await page.locator(".who b").waitFor();
   await shot("11-home");
+  // さわると、ちがう言葉をしゃべる。ふきだしは場面からも「設定」からも、はみ出さない
+  const heard = new Set();
+  for (let i = 0; i < 12; i++) {
+    heard.add(await page.locator(".bubble").innerText());
+    await page.waitForTimeout(320);
+    const bad = await page.evaluate(() => {
+      const [b, g, s] = [".bubble", ".gear", ".scene"].map((q) => document.querySelector(q).getBoundingClientRect());
+      const over = b.left < g.right && g.left < b.right && b.top < g.bottom && g.top < b.bottom;
+      return over || b.top < s.top || b.left < 0 || b.right > innerWidth ? document.querySelector(".bubble").textContent : null;
+    });
+    if (bad) await shot("11x-bubble");
+    assert.equal(bad, null, `${name}: ふきだしがはみ出す`);
+    await page.locator(".buddy").click();
+  }
+  assert.ok(heard.size >= 8, `しゃべる言葉が少ない: ${heard.size}`);
+  await page.waitForTimeout(500);
+  await shot("11b-home");
   await noOverflow("home");
   // ほかの単元：どの難しさでも、問題・ヒント・解説が画面に収まり、答えられる
   for (const [i, [u, unit]] of [["逆", "gyaku"], ["わり算", "warizan"], ["たし算", "tashizan"], ["ひき算", "hikizan"], ["単位", "tani"], ["あまり", "amari"], ["何十", "nanju"], ["時こく", "tokei"], ["まぜこぜ", "mix"]].entries()) {

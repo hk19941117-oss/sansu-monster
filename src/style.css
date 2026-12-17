@@ -35,14 +35,28 @@ button:disabled{cursor:default}
 
 .scene{position:relative;height:56dvh;min-height:270px;display:flex;justify-content:center;align-items:flex-end}
 .sky{position:absolute;inset:0;width:100%;height:calc(100% + 1px);background:var(--grass)}
-.scene>.monster{position:relative;margin-bottom:max(4%,30px);filter:drop-shadow(0 10px 0 rgb(40 120 60/.22))}
+.scene>.monster,.buddy .monster{position:relative;margin-bottom:max(4%,30px);filter:drop-shadow(0 10px 0 rgb(40 120 60/.22))}
 .home>.window,.home>.menu,.choose>.window{position:relative;max-width:680px;margin-inline:auto;width:calc(100% - 32px)}
 .home>.window,.choose>.window{margin-top:-14px;box-shadow:0 5px 0 var(--grass-d)}
 .home .btn,.choose .btn{--d:var(--grass-d)}
 .home .btn.main,.choose .btn.main:not(:disabled){--d:var(--sun-d)}
 .home .btn.plain{background:#fff}
 .choose .btn:disabled{--d:#d6deea}
-.gear{position:absolute;top:14px;right:14px;min-height:48px;padding:4px 18px;background:#fff;border:0;border-radius:16px;font-weight:800;font-size:17px}
+/* メニュー画面でしゃべるモンスター */
+.buddy{position:relative;background:none;border:0;padding:0;display:grid;justify-items:center;align-content:end;max-width:100%}
+.buddy>span{display:block}
+.buddy .monster{margin-bottom:max(4cqh,30px)}
+.bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:8px 20px 9px;margin-bottom:16px;font-weight:800;font-size:22px;line-height:1.5;text-align:center;word-break:keep-all;max-width:min(300px,62vw);animation:talk .28s ease-out;transform-origin:50% 120%}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;margin-left:-8px;background:#fff;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.hop{animation:hop .42s ease-out}
+@keyframes talk{from{transform:scale(.6);opacity:0}}
+@keyframes hop{40%{transform:translateY(-22px)}}
+/* 横長の画面では、上があかないので、ふきだしを横に出す */
+@media(min-width:800px) and (max-height:900px){
+  .bubble{position:absolute;left:calc(100% + 18px);top:26%;margin:0;width:max-content;max-width:280px;transform-origin:-10% 50%}
+  .bubble::after{left:-11px;bottom:auto;top:50%;margin:-8px 0 0;border-width:0 0 3px 3px}
+}
+.gear{z-index:1;position:absolute;top:14px;right:14px;min-height:48px;padding:4px 18px;background:#fff;border:0;border-radius:16px;font-weight:800;font-size:17px}
 .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
 .who b{font-weight:800;font-size:22px;margin-left:auto}
 .status .bar{margin:6px 0 4px}
@@ -153,13 +167,13 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
   .hand{max-width:480px}
   .ask{padding:0}
 }
-@media(min-width:768px) and (min-height:760px){.scene>.monster{width:344px;height:344px}}
-@media(max-height:560px) and (min-width:800px){.key{min-height:54px}.scene>.monster{width:200px;height:200px}}
+@media(min-width:768px) and (min-height:760px){.scene>.monster,.buddy .monster{width:344px;height:344px}}
+@media(max-height:560px) and (min-width:800px){.key{min-height:54px}.scene>.monster,.buddy .monster{width:200px;height:200px}}
 @media(max-width:480px){
   .after{grid-template-columns:1fr}
   .score{padding:12px 14px}.score dd{font-size:19px}
   .page{gap:13px;padding-top:12px}.page footer .btn{min-height:60px;font-size:22px}.page footer .small{font-size:13px;line-height:1.4}.page .chip{font-size:19px;min-height:52px}.page .chip small{font-size:13px}.page .three .chip,.page .units .chip{font-size:16px;line-height:1.25}.units{grid-template-columns:repeat(3,minmax(0,1fr))}.page .units .chip,.page .four .chip{min-height:46px}.page fieldset .row{gap:8px}
-  .scene>.monster{width:226px;height:226px}.egg .monster{width:104px;height:104px}
+  .scene>.monster,.buddy .monster{width:226px;height:226px}.egg .monster{width:104px;height:104px}
   .arena{border-radius:18px}.fighter{padding:8px 5px 0}.hp{padding:4px 9px 5px;border-radius:12px;column-gap:4px}.hp b{font-size:14px}.hp span{font-size:15px}.hp small{display:none}.hp .bar{height:12px}
   .fighter .monster{width:min(100cqh - 72px,44cqw)}.pop{top:54px}
   .egg span{font-size:14px;padding:1px 8px}
@@ -176,4 +190,9 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 /* スマホで場面が小さい時は、名前とHPを2だんに分ける */
 @container (max-height:150px) and (max-width:480px){
   .hp{grid-template-columns:1fr}.hp span{grid-row:2}.hp .bar{grid-column:1;grid-row:3}
+}
+/* スマホでは「設定」に重ならないように、ふきだしもモンスターも少し小さくする */
+@media(max-width:480px){
+  .bubble{font-size:17px;padding:6px 13px 7px;border-radius:18px;margin-bottom:6px;max-width:196px}
+  .buddy .monster{width:206px;height:206px}
 }
