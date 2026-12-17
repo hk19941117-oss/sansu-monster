@@ -30,10 +30,11 @@ npm run e2e      # 組み立てた版を4種類の画面サイズで操作する
 | `src/engine/progress.ts` | 経験値・レベル・解答状況の判定 |
 | `src/storage/db.ts` | 端末内の保存。データの版番号もここ |
 | `src/monsters/catalog.ts` | モンスターの名前・説明・絵の指定 |
-| `src/monsters/sprites.ts` | ドット絵のデータ |
+| `src/assets/monsters/` | モンスターの絵（48×48マスのPNG） |
+| `art/` | 絵を描くプログラム。`cd art && python3 build.py` で作り直せる |
 | `src/ui/` | 画面 |
 
-**絵を差し替える**：PNG を `public/` に置き、`catalog.ts` のその姿に `image: "./ファイル名.png"` を足します。
+**絵を差し替える**：`src/assets/monsters/` の同じ名前のPNGを上書きします。背景は透明にします。
 
 **文言を変えた時**：同梱フォントには、使っている文字だけを入れています。新しい漢字を使ったら `scripts/fonts.sh` でフォントを作り直します。
 

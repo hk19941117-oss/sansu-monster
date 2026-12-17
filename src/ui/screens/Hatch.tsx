@@ -23,7 +23,7 @@ export function Hatch({ store, monster, onDone }: { store: Store; monster: Monst
   return (
     <main className="home hatch" onClick={() => setOpen(true)}>
       <Scene className={open ? "open" : "shaking"}>
-        <MonsterArt species={monster.species} stage={open ? "baby" : "egg"} size={208} idle={open} />
+        <MonsterArt species={monster.species} stage={open ? "baby" : "egg"} size={240} idle={open} />
       </Scene>
       <section className="window talk" role="status">
         {open ? (

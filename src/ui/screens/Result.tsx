@@ -87,7 +87,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
         </section>
       )}
       <section className="window gain">
-        <MonsterArt species={p.monster.species} stage={p.monster.seenStage} size={80} idle={hatch} />
+        <MonsterArt species={p.monster.species} stage={p.monster.seenStage} size={96} idle={hatch} />
         <div>
           <p>
             <T>{hatch ? "あれ、たまごのようすが…" : after.level > before.level && before.stage === "baby" ? `{経験値|けいけんち} ＋${xp}　レベル${before.level}から${after.level}になった！` : `{経験値|けいけんち} ＋${xp}`}</T>

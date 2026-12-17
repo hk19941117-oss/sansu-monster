@@ -12,7 +12,7 @@ export function ChooseEgg({ onChoose }: { onChoose: (id: SpeciesId) => void }) {
         <div className="eggs" role="radiogroup" aria-label="たまごをえらぶ">
           {Object.values(SPECIES).map((s) => (
             <button key={s.id} type="button" role="radio" aria-checked={id === s.id} className="egg" onClick={() => setId(s.id)}>
-              <MonsterArt species={s.id} stage="egg" size={112} idle={id === s.id} />
+              <MonsterArt species={s.id} stage="egg" size={144} idle={id === s.id} />
               <span>
                 <T>{s.forms.egg.name}</T>
               </span>

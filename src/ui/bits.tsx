@@ -1,5 +1,4 @@
-import { Fragment, createContext, useContext, useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { SPRITES } from "../monsters/sprites";
+import { Fragment, createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { SPECIES, type SpeciesId } from "../monsters/catalog";
 import type { Stage } from "../engine/progress";
 import type { DotArray } from "../engine/types";
@@ -36,35 +35,14 @@ export function Btn({ kind = "plain", children, ...p }: { kind?: "main" | "plain
   );
 }
 
+/** size は48の倍数にすると、マス目がそろってきれいに見える */
 export function MonsterArt({ species, stage, size, idle = false }: { species: SpeciesId; stage: Stage; size: number; idle?: boolean }) {
   const form = SPECIES[species].forms[stage];
-  const ref = useRef<HTMLCanvasElement>(null);
-  const sprite = SPRITES[form.sprite];
-  useEffect(() => {
-    const c = ref.current?.getContext("2d");
-    if (!c) return;
-    c.clearRect(0, 0, 16, 16);
-    if (!sprite) {
-      // 絵が見つからない時は影絵を出して、アプリは止めない
-      c.fillStyle = "#1d2747";
-      c.fillRect(3, 3, 10, 11);
-      return;
-    }
-    sprite.half.forEach((row, y) =>
-      [...row, ...[...row].reverse()].forEach((ch, x) => {
-        if (ch === ".") return;
-        c.fillStyle = sprite.colors[ch] ?? "#1d2747";
-        c.fillRect(x, y, 1, 1);
-      }),
-    );
-  }, [sprite]);
-  const name = plain(form.name);
+  const [missing, setMissing] = useState<string | null>(null);
   const cls = `monster${idle ? " idle" : ""}`;
-  return form.image ? (
-    <img className={cls} src={form.image} alt={name} width={size} height={size} />
-  ) : (
-    <canvas ref={ref} className={cls} width={16} height={16} role="img" aria-label={name} style={{ width: size, height: size }} />
-  );
+  // 絵が見つからない時は影絵を出して、アプリは止めない
+  if (missing === form.image) return <span className={`${cls} shadow`} role="img" aria-label={plain(form.name)} style={{ width: size, height: size }} />;
+  return <img className={cls} src={form.image} alt={plain(form.name)} width={size} height={size} draggable={false} onError={() => setMissing(form.image)} />;
 }
 
 export function Bar({ value, max, label }: { value: number; max: number; label: string }) {

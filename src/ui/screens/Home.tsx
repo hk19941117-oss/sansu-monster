@@ -19,7 +19,7 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
         <button type="button" className="gear" onClick={p.onSettings}>
           <T>{"{設定|せってい}"}</T>
         </button>
-        <MonsterArt species={m.species} stage={m.seenStage} size={208} idle />
+        <MonsterArt species={m.species} stage={m.seenStage} size={240} idle />
       </Scene>
       <section className="window status">
         <div className="who">
