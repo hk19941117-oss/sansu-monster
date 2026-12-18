@@ -8,7 +8,7 @@ import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
 import { describe } from "./describe";
 
-export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onWeak: () => void; onRefresh: () => void }) {
+export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onWeak: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
@@ -123,7 +123,15 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
             </small>
           </Btn>
           {!egg && (
-            <div className="row two subs">
+            <Btn kind="adv" onClick={p.onAdventure}>
+              <T>{"{冒険|ぼうけん}"}</T>
+              <small>
+                <T>{"ダンジョンの5{階|かい}で、ボスが{待|ま}っている"}</T>
+              </small>
+            </Btn>
+          )}
+          {!egg && (
+            <div className="row three subs">
               <Btn onClick={p.onWeak} disabled={p.snap.weak === 0}>
                 <T>{"{苦手|にがて}{克服|こくふく}"}</T>
                 <small>
@@ -134,6 +142,12 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
                 <T>{"{学習|がくしゅう}の{記録|きろく}"}</T>
                 <small>
                   <T>{"できること・学び方"}</T>
+                </small>
+              </Btn>
+              <Btn onClick={p.onZukan}>
+                ずかん
+                <small>
+                  <T>{"モンスターとメダル"}</T>
                 </small>
               </Btn>
             </div>

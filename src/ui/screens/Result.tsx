@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { battleOf } from "../../engine/battle";
 import { bondOf } from "../../engine/bond";
 import { growthOf } from "../../engine/progress";
+import { dungeonOf, FLOORS, type FloorResult } from "../../engine/adventure";
 import { UNITS } from "../../engine/units";
 import { enemyOf } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
-import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
+import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
 
 const label = (a: Attempt) => UNITS[a.unit].full(a.question);
 const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(a.question), a])).values()];
 
-export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void }) {
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; onFloor: () => void; onAdventure: () => void; onZukan: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const [bondUp, setBondUp] = useState<number | null>(null);
   // 前回（同じ練習・同じむずかしさ）との比べ。よい・わるいは言わず、数だけ並べる
@@ -40,7 +41,9 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
 
   // 解説のあとに出し直した問題は、同じ1問として数える
   const n = list.filter((a) => !a.again).length;
-  const { end } = battleOf(p.session.setting.count, p.session.myMax, list);
+  const fl = p.floor;
+  const dun = p.session.setting.mode === "adventure" ? dungeonOf(p.session.setting.dungeon ?? "") : null;
+  const { end } = battleOf(p.session.setting.count, p.session.myMax, list, { start: p.session.myStart, boss: p.session.boss });
   const enemy = enemyOf(p.session.enemy).name;
   const first = list.filter((a) => a.outcome === "first").length;
   const solved = list.filter((a) => a.outcome !== "explained").length;
@@ -64,9 +67,37 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   return (
     <main className="page result">
       <h1>
-        <T>{end === "win" ? `${enemy}をたおしたよ！` : end === "rest" ? "ひと{休|やす}みしよう" : `${n}{問|もん}に取り組んだよ`}</T>
+        <T>
+          {fl?.kind === "medal"
+            ? "ボスをたおした！"
+            : fl?.kind === "next"
+              ? `${fl.floor}{階|かい}をクリア！`
+              : fl?.kind === "fail"
+                ? "HPがなくなった…"
+                : end === "win"
+                  ? `${enemy}をたおしたよ！`
+                  : end === "rest"
+                    ? "ひと{休|やす}みしよう"
+                    : `${n}{問|もん}に取り組んだよ`}
+        </T>
       </h1>
-      {end === "rest" && (
+      {fl && (
+        <section className={`window floor-result ${fl.kind}`}>
+          {fl.kind === "medal" && <Medal size={96} />}
+          <p>
+            <T>
+              {fl.kind === "medal"
+                ? `${dun!.name}のメダルをゲット！ ずかんにのったよ。`
+                : fl.kind === "next"
+                  ? `HPが${fl.healed}回{復|ふく}した（のこり${fl.hp}）。{次|つぎ}は${fl.floor + 1}{階|かい}${fl.floor + 1 === FLOORS ? "、ボスだよ！" : "。"}`
+                  : fl.kind === "fail"
+                    ? "1{階|かい}から、もう一度ちょうせんしよう。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"
+                    : `のこりHP ${fl.hp}。${fl.floor}{階|かい}のつづきから、またちょうせんできるよ。`}
+            </T>
+          </p>
+        </section>
+      )}
+      {end === "rest" && !fl && (
         <p>
           <T>{"HPがなくなったので、バトルはここまで。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"}</T>
         </p>
@@ -160,6 +191,24 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
         <Btn kind="main" onClick={hatch ? p.onHatch : p.onGrow}>
           {hatch ? "たまごを見る" : "ようすを見る"}
         </Btn>
+      ) : fl ? (
+        <nav className="row three after">
+          {fl.kind === "medal" ? (
+            <Btn kind="main" onClick={p.onZukan}>
+              ずかんを見る
+            </Btn>
+          ) : (
+            <Btn kind="main" onClick={p.onFloor}>
+              <T>{fl.kind === "next" ? `${fl.floor + 1}{階|かい}へすすむ` : fl.kind === "fail" ? "1{階|かい}からちょうせん" : `${fl.floor}{階|かい}にちょうせん`}</T>
+            </Btn>
+          )}
+          <Btn onClick={p.onAdventure}>
+            <T>{"ダンジョンをえらぶ"}</T>
+          </Btn>
+          <Btn onClick={p.onHome}>
+            <T>{"今日は{終|お}わる"}</T>
+          </Btn>
+        </nav>
       ) : (
         <nav className="row three after">
           <Btn onClick={p.onAgain}>

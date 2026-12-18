@@ -7,11 +7,13 @@ import { restUntil } from "../engine/rest";
 import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
+import { afterFloor, dungeonOf, floorSetting, FLOORS, newRun, type FloorResult, type Run } from "../engine/adventure";
+import { THINGS } from "../monsters/things";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
 import { ENEMY_IDS, type EnemyId, type SpeciesId } from "../monsters/catalog";
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 const PROFILE = "p1"; // 将来の複数利用に備えて、最初から全記録に持たせる
 
 export type Attempt = {
@@ -51,6 +53,10 @@ export type Session = {
   xpBefore: number;
   enemy: EnemyId;
   myMax: number;
+  /** 冒険で、前の階から持ちこしたHP */
+  myStart?: number;
+  /** 冒険の5階（ボス） */
+  boss?: boolean;
 };
 export type Monster = {
   id: string;
@@ -83,6 +89,7 @@ export class AppDB extends Dexie {
   evolutions!: EntityTable<Evolution, "id">;
   settings!: EntityTable<Settings, "id">;
   meta!: EntityTable<Meta, "key">;
+  adventure!: EntityTable<Run, "id">;
   constructor(name = "sansu-monster.main") {
     super(name);
     // 版を上げる時は、この下に version(2).stores().upgrade() を足す。既存の行は消さない
@@ -105,6 +112,12 @@ export class AppDB extends Dexie {
       });
       await tx.table("meta").put({ key: "dataVersion", value: 2 });
     });
+    // 版3：冒険の進み具合を足す。今までの記録はそのまま
+    this.version(3)
+      .stores({ adventure: "id" })
+      .upgrade(async (tx) => {
+        await tx.table("meta").put({ key: "dataVersion", value: 3 });
+      });
     this.on("populate", () => {
       this.meta.add({ key: "dataVersion", value: DATA_VERSION });
     });
@@ -155,7 +168,7 @@ export class Store {
     return m;
   }
 
-  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date(), given?: Question[]): Promise<Session> {
+  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date(), given?: Question[], extra: { enemy?: EnemyId; myStart?: number; boss?: boolean } = {}): Promise<Session> {
     // 前と同じ相手が続けて出ないようにする
     const prev = (await this.db.sessions.orderBy("startedAt").last())?.enemy;
     const enemies = ENEMY_IDS.filter((e) => e !== prev);
@@ -169,8 +182,10 @@ export class Store {
       questions: given ?? UNITS[setting.unit].generate(setting, rng),
       index: 0,
       xpBefore: monster.xp,
-      enemy: enemies[Math.floor(rng() * enemies.length)],
+      enemy: extra.enemy ?? enemies[Math.floor(rng() * enemies.length)],
       myMax: maxHpOf(growthOf(monster.xp).level),
+      ...(extra.myStart !== undefined ? { myStart: extra.myStart } : {}),
+      ...(extra.boss ? { boss: true } : {}),
     };
     await this.db.transaction("rw", this.db.sessions, this.db.settings, async () => {
       const open = await this.db.sessions.filter((x) => !x.endedAt).toArray();
@@ -236,8 +251,8 @@ export class Store {
       const questions = [...s.questions];
       const next = index + 1;
       if (outcome === "explained") questions.splice(again ? questions.length : Math.min(next + GAME.battle.againAfter, questions.length), 0, { ...question, again: true });
-      const done = await db.attempts.where("sessionId").equals(sessionId).toArray();
-      const { end } = battleOf(s.setting.count, s.myMax, done);
+      const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
+      const { end } = battleOf(s.setting.count, s.myMax, done, { start: s.myStart, boss: s.boss });
       await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}) });
       const m = await db.monsters.get(s.monsterId);
       if (m) await db.monsters.update(m.id, { xp: m.xp + a.xp });
@@ -256,6 +271,53 @@ export class Store {
 
   attemptsOf(sessionId: string) {
     return this.db.attempts.where("sessionId").equals(sessionId).toArray().then((xs) => xs.sort((a, b) => Number(a.id.split(":")[1]) - Number(b.id.split(":")[1])));
+  }
+
+  /** 冒険の進み具合（まだ入っていないダンジョンは、はじめの状態） */
+  async runs(): Promise<Record<string, Run>> {
+    const xs = await this.db.adventure.toArray();
+    return Object.fromEntries(xs.map((r) => [r.id, r]));
+  }
+
+  /** 冒険の階を始める。ボスの階は、そのダンジョンの練習で苦手な問題もまぜる */
+  async startFloor(monster: Monster, dungeonId: string, rng = Math.random, now = new Date()): Promise<Session> {
+    const d = dungeonOf(dungeonId);
+    const run = (await this.db.adventure.get(d.id)) ?? newRun(d.id);
+    const setting = floorSetting(d, run.floor);
+    const boss = run.floor === FLOORS;
+    let questions = UNITS[setting.unit].generate(setting, rng);
+    if (boss) {
+      const weak = weakOf(await this.mastery(now), 99).filter((w) => d.unit === "mix" || w.unit === d.unit).slice(0, GAME.adventure.bossWeak);
+      questions = [...weak.map((w) => ({ ...w.last, again: undefined })), ...questions].slice(0, setting.count);
+      questions = questions.map((q) => [rng(), q] as const).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
+    }
+    const pool = THINGS.filter((t) => (d.element ? t.element === d.element : true) && t.id !== d.boss).map((t) => t.id);
+    const enemy = boss ? d.boss : pool[Math.floor(rng() * pool.length)];
+    return this.startSession(monster, setting, rng, now, questions, { enemy, myStart: run.hp ?? undefined, boss });
+  }
+
+  /** 冒険の階が終わったら、進み具合を決めて残す。同じバトルで2回呼んでも、1回分だけ */
+  async finishFloor(sessionId: string): Promise<{ result: FloorResult; run: Run } | null> {
+    const { db } = this;
+    return db.transaction("rw", db.sessions, db.attempts, db.adventure, async () => {
+      const s = await db.sessions.get(sessionId);
+      if (!s || s.setting.mode !== "adventure" || !s.setting.dungeon || !s.setting.floor) return null;
+      const run = (await db.adventure.get(s.setting.dungeon)) ?? newRun(s.setting.dungeon);
+      const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
+      const b = battleOf(s.setting.count, s.myMax, done, { start: s.myStart, boss: s.boss });
+      const next = afterFloor(run, s.setting.floor, b.end, b.myHp, s.myMax);
+      if (run.last === sessionId) return { result: next.result, run };
+      const saved = { ...next.run, last: sessionId, clearedAt: next.result.kind === "medal" ? new Date().toISOString() : run.clearedAt };
+      await db.adventure.put(saved);
+      return { result: next.result, run: saved };
+    });
+  }
+
+  /** 図鑑：バトルで出会ったモンスター */
+  async seen(): Promise<Set<string>> {
+    const xs = await this.db.sessions.toArray();
+    const done = new Set((await this.db.attempts.toArray()).map((a) => a.sessionId));
+    return new Set(xs.filter((s) => done.has(s.id)).map((s) => s.enemy));
   }
 
   /** 習熟度。すべての記録から（モンスターが変わっても、できるようになったことは子どものもの） */
@@ -344,16 +406,16 @@ export class Store {
 
   async exportAll(now = new Date()) {
     const { db } = this;
-    const [attempts, sessions, monsters, evolutions, settings] = await Promise.all([
-      db.attempts.toArray(), db.sessions.toArray(), db.monsters.toArray(), db.evolutions.toArray(), db.settings.toArray(),
+    const [attempts, sessions, monsters, evolutions, settings, adventure] = await Promise.all([
+      db.attempts.toArray(), db.sessions.toArray(), db.monsters.toArray(), db.evolutions.toArray(), db.settings.toArray(), db.adventure.toArray(),
     ]);
-    return { app: "sansu-monster", dataVersion: DATA_VERSION, exportedAt: now.toISOString(), learning: { attempts, sessions }, raising: { monsters, evolutions }, settings };
+    return { app: "sansu-monster", dataVersion: DATA_VERSION, exportedAt: now.toISOString(), learning: { attempts, sessions }, raising: { monsters, evolutions }, adventure, settings };
   }
 
   async wipe() {
     const { db } = this;
-    await db.transaction("rw", [db.attempts, db.sessions, db.monsters, db.evolutions, db.settings], async () => {
-      await Promise.all([db.attempts.clear(), db.sessions.clear(), db.monsters.clear(), db.evolutions.clear(), db.settings.clear()]);
+    await db.transaction("rw", [db.attempts, db.sessions, db.monsters, db.evolutions, db.settings, db.adventure], async () => {
+      await Promise.all([db.attempts.clear(), db.sessions.clear(), db.monsters.clear(), db.evolutions.clear(), db.settings.clear(), db.adventure.clear()]);
     });
   }
 }

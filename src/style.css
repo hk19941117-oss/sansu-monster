@@ -276,3 +276,39 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 }
 .was{display:block;color:var(--soft);font-size:12px}
 .menu .subs{grid-column:1/-1}
+/* 冒険 */
+.btn.adv{grid-column:1/-1;background:linear-gradient(135deg,#7d6be0,#4e8fe8);color:#fff;--d:#3a3aa0;min-height:84px;font-size:24px;font-weight:800}
+.btn.adv small{color:#e8ecff}
+.menu .subs.three{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.adventure .top,.zukan .top{display:flex;align-items:center;gap:14px}.adventure h1,.zukan h1{margin:0}
+.dungeons{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+.dungeon{display:grid;justify-items:center;gap:4px;padding:12px 8px;border:0;border-radius:20px;background:#fff;color:var(--ink);font:inherit;box-shadow:0 5px 0 var(--el),inset 0 6px 0 var(--el);text-align:center}
+.dungeon b{font-size:18px;line-height:1.3}.dungeon small{color:var(--soft)}
+.dungeon.sel{outline:4px solid #1668d8}
+.dungeon .mark{display:grid;place-items:center;height:60px}
+.floors{border-top:8px solid var(--el)}
+.tower{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+.tower li{display:flex;gap:14px;align-items:center;padding:8px 14px;border-radius:12px;background:#eef1f6}
+.tower li.done{background:#c9efc8}.tower li.now{background:#fff3c4;outline:3px solid #f2b632}
+.tower li:first-child{background:#ffe0e0}.tower li:first-child.now{background:#ffd2bd}
+.floor-tag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:2;background:rgb(255 255 255/.92);border-radius:12px;padding:3px 14px;font-weight:800;font-size:15px;white-space:nowrap}
+.floor-tag.boss{background:#3a2a5a;color:#fff}.floor-tag.boss rt{color:#fff}
+.fighter.boss .monster{scale:1.22;transform-origin:50% 90%}
+.fighter.boss .body{isolation:isolate}
+.fighter.boss .body::before{content:"";position:absolute;inset:6% 6% 0;border-radius:50%;background:radial-gradient(#ffcf3a88,transparent 65%);z-index:-1}
+.fighter.angry .body::before{background:radial-gradient(#ff5a5a99,transparent 65%);animation:pulse .8s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+.floor-result{display:grid;justify-items:center;text-align:center}.floor-result.medal{background:#fff8dc}
+.medal-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.medal-row figure{margin:0;display:grid;justify-items:center;gap:2px;font-size:12px;text-align:center}.medal-row figure:not(.got){color:var(--soft)}
+.zukan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.entry{display:grid;justify-items:center;gap:2px;border:0;border-radius:14px;background:#fff;padding:6px 4px;font:600 13px/1.3 inherit;color:var(--ink);box-shadow:0 3px 0 #d6dce5}
+.entry small{color:var(--soft);font-size:11px}.entry.unknown{background:#f2f4f8;color:var(--soft)}.entry.sel{outline:3px solid #1668d8}
+.zukan-detail{display:flex;gap:16px;align-items:center}
+@media(max-width:480px){
+  .dungeons{grid-template-columns:repeat(2,1fr)}.dungeon b{font-size:15px}
+  .medal-row{grid-template-columns:repeat(5,1fr)}.medal-row figcaption{font-size:9px}
+  .zukan-grid{grid-template-columns:repeat(4,1fr)}.entry img{width:56px;height:56px}
+  .floor-tag{font-size:12px;bottom:4px}
+  .menu .subs.three .btn{font-size:15px}.menu .subs.three small{font-size:10px}
+}

@@ -31,7 +31,7 @@ export function T({ children }: { children: string }) {
 /** ふりがなと改行の印を取った文字。{} は、改行してよい場所 */
 export const plain = (s: string) => s.replaceAll("{}", "").replace(/\{([^|]+)\|[^}]+\}/g, "$1");
 
-export function Btn({ kind = "plain", children, ...p }: { kind?: "main" | "plain" | "quiet"; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Btn({ kind = "plain", children, ...p }: { kind?: "main" | "plain" | "quiet" | "adv"; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" {...p} className={`btn ${kind} ${p.className ?? ""}`}>
       {children}
@@ -57,9 +57,9 @@ export function Bar({ value, max, label }: { value: number; max: number; label: 
 }
 
 /** バトルの片側。名前・HP・絵をならべる */
-export function Fighter({ side, name, type, hp, max, act, pop, good = false, children }: { side: "me" | "enemy"; name: string; type?: ElementId; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
+export function Fighter({ side, name, type, hp, max, act, pop, good = false, cls = "", children }: { side: "me" | "enemy"; name: string; type?: ElementId; cls?: string; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
   return (
-    <div className={`fighter ${side}`}>
+    <div className={`fighter ${side} ${cls}`}>
       <div className={`body ${act}`}>
         {children}
         {(act === "hurt" || act === "beaten") && <i className="burst" aria-hidden />}
@@ -196,6 +196,17 @@ export function Heart({ on }: { on: boolean }) {
   return (
     <svg className={on ? "heart on" : "heart"} viewBox="0 0 24 22" aria-hidden>
       <path d="M12 21C5 15.5 1 11.6 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 3.9 1.1 5.2 3 1.3-1.9 3.1-3 5.2-3 3.2 0 5.8 2.6 5.8 6 0 4.4-4 8.3-11 13.8Z" />
+    </svg>
+  );
+}
+
+/** 冒険のメダル */
+export function Medal({ size, off = false }: { size: number; off?: boolean }) {
+  return (
+    <svg className={off ? "medal off" : "medal"} width={size} height={size} viewBox="0 0 48 48" aria-hidden>
+      <path d="M14 2h8l4 12h-8zM34 2h-8l-4 12h8z" fill={off ? "#d6dce5" : "#e05a5a"} />
+      <circle cx="24" cy="30" r="15" fill={off ? "#e3e8ef" : "#ffcf3a"} stroke={off ? "#c4ccd8" : "#c98a12"} strokeWidth="3" />
+      <path d="M24 21l2.8 5.6 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z" fill={off ? "#d6dce5" : "#fff6c8"} />
     </svg>
   );
 }

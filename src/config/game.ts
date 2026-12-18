@@ -44,6 +44,8 @@ export const GAME = {
     base: { 1: 30, 2: 20, 3: 15 } as Record<number, number>,
     pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1 } as Record<string, number>,
   },
+  /** 冒険：1〜5階のむずかしさ、問題の数、次の階へ進む時に回復するHP、ボスにまぜる苦手な問題の数 */
+  adventure: { levels: [1, 1, 2, 2, 3], floorCount: 5, bossCount: 15, heal: 20, bossWeak: 5 },
   /** 苦手克服で、1回に出す問題の数（多くても） */
   weakMax: 10,
   /** 仲良し度：答えている時間だけを数える。1日の上限（分）と、レベルごとに必要な合計（分） */

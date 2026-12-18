@@ -100,7 +100,7 @@ describe("保存", () => {
     const s = await store.startSession(monster, setting, Math.random, at(1));
     await store.finishQuestion(s.id, 0, r("first"), at(1));
     const out = JSON.parse(JSON.stringify(await store.exportAll()));
-    expect(out).toMatchObject({ app: "sansu-monster", dataVersion: 2 });
+    expect(out).toMatchObject({ app: "sansu-monster", dataVersion: 3 });
     expect([out.learning.attempts.length, out.learning.sessions.length, out.raising.monsters.length]).toEqual([1, 1, 1]);
     await store.wipe();
     expect((await store.load()).monster).toBeNull();

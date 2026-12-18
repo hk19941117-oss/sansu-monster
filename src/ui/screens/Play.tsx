@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { GAME } from "../../config/game";
+import { dungeonOf } from "../../engine/adventure";
 import { battleOf } from "../../engine/battle";
 import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { outcomeOf } from "../../engine/progress";
@@ -61,7 +62,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const count = parts.length - 1;
   const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
   const full = raws.every(Boolean);
-  const state = battleOf(session.setting.count, session.myMax, done);
+  const state = battleOf(session.setting.count, session.myMax, done, { start: session.myStart, boss: session.boss });
   const limit = (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * 1000;
 
   useEffect(() => {
@@ -227,7 +228,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const width = [...plain(parts.join(""))].reduce((n, c) => n + (/[\dA-Za-ln-z]/.test(c) ? 0.66 : 1.02), count * (slot + 0.4));
   // まちがえた時は1問につき1回だけ減り、解けたら元に戻る
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
-  const myHp = Math.max(0, state.myHp - (missed ? GAME.battle.hit : 0));
+  // ボスがおこっている時は、まちがいのダメージが2倍
+  const dmg = GAME.battle.hit * (state.angry ? 2 : 1);
+  const myHp = Math.max(0, state.myHp - (missed ? dmg : 0));
   const heal = phase === "right" ? ((inputs.length > 1 ? 1 : 0) + (again ? 1 : 0)) * GAME.battle.hit : 0;
   const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && inputs.length === 0);
   const enemy = enemyOf(session.enemy);
@@ -237,6 +240,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     <main className="play">
       <header className="arena">
         <Backdrop />
+        {session.setting.mode === "adventure" && (
+          <div className={`floor-tag${session.boss ? " boss" : ""}`}>
+            <T>{`${dungeonOf(session.setting.dungeon ?? "").name}　${session.setting.floor}{階|かい}${session.boss ? (state.angry ? "　ボスがおこった！" : "　ボス") : ""}`}</T>
+          </div>
+        )}
         <Fighter
           side="me"
           name={me.name}
@@ -244,12 +252,12 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           hp={myHp}
           max={state.myMax}
           act={phase === "right" ? "attack" : hurt ? "hurt" : ""}
-          pop={heal ? `＋${heal}` : hurt ? `−${GAME.battle.hit}` : ""}
+          pop={heal ? `＋${heal}` : hurt ? `−${dmg}` : ""}
           good={heal > 0}
         >
           <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={240} />
         </Fighter>
-        <Fighter side="enemy" name={enemy.name} type={enemy.element} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
+        <Fighter side="enemy" cls={session.boss ? (state.angry ? "boss angry" : "boss") : ""} name={enemy.name} type={enemy.element} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
           <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />
         </Fighter>
       </header>
