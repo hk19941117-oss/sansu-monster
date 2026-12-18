@@ -4,12 +4,14 @@ import { dungeonOf } from "../../engine/adventure";
 import { towerLimitMs } from "../../engine/tower";
 import { battleOf } from "../../engine/battle";
 import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
-import { outcomeOf } from "../../engine/progress";
+import { growthOf, outcomeOf } from "../../engine/progress";
 import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import { ENEMIES, ENEMY_IDS, enemyOf, formOf, SPECIES } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
-import { Btn, Clock, Dots, Fighter, Hissan, MonsterArt, plain, T } from "../bits";
+import { Bar, Btn, Clock, Dots, Hissan, MonsterArt, plain, T } from "../bits";
+import { Typed } from "../Typed";
+import { ELEMENTS } from "../../monsters/elements";
 import { Backdrop } from "../Scene";
 
 type Phase = "answer" | "choose" | "right" | "explain" | "timeout";
@@ -250,36 +252,98 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // タワーでは、階ごとにちがう相手が出る
   const enemy = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
   const me = formOf(monster.species, monster.seenStage, monster.branch);
+  const level = growthOf(monster.xp).level;
+  // 戦いのメッセージ（昔ながらのRPGのように）
+  const meName = plain(me.name);
+  const en = plain(enemy.name);
+  const fresh = phase === "answer" && inputs.length === 0 && hintStep === 0;
+  const message =
+    phase === "right"
+      ? won
+        ? `${en}を たおした！`
+        : `${meName}の こうげき！ ${en}に ${GAME.battle.hit}の ダメージ！`
+      : phase === "choose"
+        ? inputs.length === 1
+          ? `${en}の こうげき！ ${meName}は ${dmg}の ダメージを うけた！`
+          : `${meName}は いきを ととのえている…`
+        : phase === "timeout"
+          ? `${miss === "time" ? "じかんぎれ！ " : ""}${en}の こうげき！ ${meName}は ${GAME.battle.hit}の ダメージを うけた！`
+          : phase === "explain"
+            ? `${meName}は こたえを たしかめている…`
+            : tower && fresh
+              ? `${floor}かい： ${en}が あらわれた！`
+              : fresh && done.length === 0
+                ? session.boss
+                  ? `ボスの ${en}が あらわれた！`
+                  : `${en}が あらわれた！`
+                : state.angry
+                  ? `${en}は いかりくるっている！`
+                  : `こたえて こうげきだ！`;
+  const tag = tower
+    ? `{無限|むげん}タワー　${floor}{階|かい}`
+    : session.setting.mode === "adventure"
+      ? `${dungeonOf(session.setting.dungeon ?? "").name}　${session.setting.floor}{階|かい}${session.boss ? "　ボス" : ""}`
+      : "";
 
   return (
     <main className="play">
-      <header className="arena">
+      <header key={session.id} className={`arena rpg${session.boss ? " boss" : ""}${state.angry ? " angry" : ""}${hurt ? " shake" : ""}`}>
         <Backdrop />
-        {tower && (
-          <div className="floor-tag tower">
-            <T>{`{無限|むげん}タワー　${floor}{階|かい}`}</T>
+        <div className="veil" aria-hidden />
+        <div className={`fighter me${hurt ? " hurt" : ""}`}>
+          <div className={`body ${phase === "right" ? "attack" : hurt ? "hurt" : ""}`}>
+            <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={64} />
           </div>
-        )}
-        {session.setting.mode === "adventure" && (
-          <div className={`floor-tag${session.boss ? " boss" : ""}`}>
-            <T>{`${dungeonOf(session.setting.dungeon ?? "").name}　${session.setting.floor}{階|かい}${session.boss ? (state.angry ? "　ボスがおこった！" : "　ボス") : ""}`}</T>
+          <div className="hp">
+            <b>
+              <em className="type" style={{ background: ELEMENTS[SPECIES[monster.species].type].color }}>
+                <T>{ELEMENTS[SPECIES[monster.species].type].name}</T>
+              </em>
+              <T>{me.name}</T>
+              {monster.seenStage !== "egg" && <small className="lv">Lv{level}</small>}
+            </b>
+            <Bar value={myHp} max={state.myMax} label={`${plain(me.name)}のHP`} />
+            <span>
+              HP {myHp}
+              <small>／{state.myMax}</small>
+            </span>
           </div>
-        )}
-        <Fighter
-          side="me"
-          name={me.name}
-          type={SPECIES[monster.species].type}
-          hp={myHp}
-          max={state.myMax}
-          act={phase === "right" ? "attack" : hurt ? "hurt" : ""}
-          pop={heal ? `＋${heal}` : hurt ? `−${dmg}` : ""}
-          good={heal > 0}
-        >
-          <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={240} />
-        </Fighter>
-        <Fighter side="enemy" noHp={tower} cls={session.boss ? (state.angry ? "boss angry" : "boss") : ""} name={enemy.name} type={enemy.element} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
-          <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />
-        </Fighter>
+          {(heal > 0 || hurt) && <i className={heal ? "pop good" : "pop"}>{heal ? `＋${heal}` : `−${dmg}`}</i>}
+        </div>
+        <div className={`fighter enemy${session.boss ? (state.angry ? " boss angry" : " boss") : ""}`}>
+          <div className="hp">
+            <b>
+              <em className="type" style={{ background: ELEMENTS[enemy.element].color }}>
+                <T>{ELEMENTS[enemy.element].name}</T>
+              </em>
+              <T>{enemy.name}</T>
+            </b>
+            {!tower && (
+              <>
+                <Bar value={state.enemyHp} max={state.enemyMax} label={`${plain(enemy.name)}のHP`} />
+                <span>
+                  HP {state.enemyHp}
+                  <small>／{state.enemyMax}</small>
+                </span>
+              </>
+            )}
+          </div>
+          <div key={tower ? floor : "one"} className="appear">
+            <div className={`body ${phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""}`}>
+              <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />
+              {phase === "right" && <i className="slash" aria-hidden />}
+            </div>
+          </div>
+          {phase === "right" && <i className="pop">−{GAME.battle.hit}</i>}
+        </div>
+        <div className="msg" role="status">
+          {tag && (
+            <em className={`floor-tag${tower ? " tower" : ""}${session.boss ? " boss" : ""}`}>
+              <T>{tag}</T>
+            </em>
+          )}
+          <Typed text={message} />
+        </div>
       </header>
 
       <div className="board">
