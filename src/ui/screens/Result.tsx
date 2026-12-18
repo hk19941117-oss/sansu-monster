@@ -3,7 +3,7 @@ import { battleOf } from "../../engine/battle";
 import { bondOf } from "../../engine/bond";
 import { growthOf } from "../../engine/progress";
 import { UNITS } from "../../engine/units";
-import { ENEMIES } from "../../monsters/catalog";
+import { enemyOf } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
 import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 
@@ -27,7 +27,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   // 解説のあとに出し直した問題は、同じ1問として数える
   const n = list.filter((a) => !a.again).length;
   const { end } = battleOf(p.session.setting.count, p.session.myMax, list);
-  const enemy = ENEMIES[p.session.enemy].name;
+  const enemy = enemyOf(p.session.enemy).name;
   const first = list.filter((a) => a.outcome === "first").length;
   const solved = list.filter((a) => a.outcome !== "explained").length;
   const xp = list.reduce((s, a) => s + a.xp, 0);

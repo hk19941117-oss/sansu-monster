@@ -1,6 +1,7 @@
 import { Fragment, createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { formOf, type SpeciesId } from "../monsters/catalog";
 import type { Branch } from "../engine/evolve";
+import { ELEMENTS, type ElementId } from "../monsters/elements";
 import type { Stage } from "../engine/progress";
 import type { Column, DotArray } from "../engine/types";
 
@@ -56,7 +57,7 @@ export function Bar({ value, max, label }: { value: number; max: number; label: 
 }
 
 /** バトルの片側。名前・HP・絵をならべる */
-export function Fighter({ side, name, hp, max, act, pop, good = false, children }: { side: "me" | "enemy"; name: string; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
+export function Fighter({ side, name, type, hp, max, act, pop, good = false, children }: { side: "me" | "enemy"; name: string; type?: ElementId; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
   return (
     <div className={`fighter ${side}`}>
       <div className={`body ${act}`}>
@@ -65,6 +66,11 @@ export function Fighter({ side, name, hp, max, act, pop, good = false, children 
       </div>
       <div className="hp">
         <b>
+          {type && (
+            <em className="type" style={{ background: ELEMENTS[type].color }}>
+              <T>{ELEMENTS[type].name}</T>
+            </em>
+          )}
           <T>{name}</T>
         </b>
         <Bar value={hp} max={max} label={`${plain(name)}のHP`} />

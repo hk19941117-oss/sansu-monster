@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { ENEMY_IDS } from "../src/monsters/catalog";
 import Dexie from "dexie";
 import { describe, expect, it } from "vitest";
 import { GAME } from "../src/config/game";
@@ -84,12 +85,13 @@ describe("バトルと保存", () => {
     const m = await store.chooseEgg("mebumo", new Date(0));
     let last = "";
     const met = new Set<string>();
-    for (let i = 1; i < 60; i++) {
+    for (let i = 1; i < 400; i++) {
       const s = await store.startSession(m, { unit: "warizan", level: 1, dans: [], count: 5 }, Math.random, new Date(i * 1000));
       expect(s.enemy).not.toBe(last);
       met.add((last = s.enemy));
     }
-    expect(met.size).toBe(3);
+    expect(met.size).toBeGreaterThan(ENEMY_IDS.length * 0.8);
+    for (const id of met) expect(ENEMY_IDS).toContain(id);
   });
   it("前の版の記録は、消えずに引き継がれる", async () => {
     const old = new Dexie("b4");
