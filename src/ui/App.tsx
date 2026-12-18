@@ -6,6 +6,7 @@ import { Store, type Session, type Snapshot } from "../storage/db";
 import { RubyOn } from "./bits";
 import { Grow } from "./screens/Grow";
 import { Hatch } from "./screens/Hatch";
+import { Title } from "./screens/Title";
 import { Home } from "./screens/Home";
 import { ChooseEgg } from "./screens/ChooseEgg";
 import { Play } from "./screens/Play";
@@ -26,6 +27,8 @@ export function App() {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [broken, setBroken] = useState(false);
   const [view, setView] = useState<View>({ at: "home" });
+  // 開いた時のスタート画面。テストなどで ?title=0 の時は出さない
+  const [started, setStarted] = useState(() => new URLSearchParams(location.search).get("title") === "0");
   const refresh = useCallback(async () => setSnap(await store.load()), [store]);
   const fail = useCallback((e: unknown) => {
     console.error(e);
@@ -83,6 +86,14 @@ export function App() {
         <h1>記ろくを読みこめませんでした</h1>
         <p>このブラウザでは、記ろくをほぞんできないようです。プライベートウィンドウを使っている時は、ふつうのウィンドウで開いてください。</p>
       </main>
+    );
+  if (!started)
+    return (
+      <RubyOn.Provider value={snap?.settings.ruby ?? true}>
+        <div className={snap?.settings.motion === false ? "app still" : "app"}>
+          <Title monster={snap?.monster} onStart={() => setStarted(true)} />
+        </div>
+      </RubyOn.Provider>
     );
   if (!snap) return <main className="notice" aria-busy="true" />;
 

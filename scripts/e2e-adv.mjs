@@ -11,7 +11,7 @@ const errors = [];
 for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 820 }, phone: { width: 375, height: 667 } })) {
   const page = await browser.newPage({ viewport });
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/?title=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
   // 九九「7×8＝□」、逆九九「□×7＝56」「3×□＝12」、わり算「56÷7＝□」
@@ -101,7 +101,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".after .btn.main").click();
   await page.locator(".floor-tag", { hasText: "1階" }).waitFor();
   // 無限タワー：3階までのぼって、あとはまちがえる。まちがいは答えを見せて次へ
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/?title=0`);
   await page.locator(".btn.adv").click();
   await page.locator(".tower-banner").click();
   await page.locator(".floor-tag.tower", { hasText: "1階" }).waitFor();

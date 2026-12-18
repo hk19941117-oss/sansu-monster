@@ -10,7 +10,7 @@ const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.clock.install({ time: new Date("2026-12-18T09:00:00+09:00") });
-await page.goto(`http://localhost:${PORT}/`);
+await page.goto(`http://localhost:${PORT}/?title=0`);
 const press = (t) => page.locator("button", { hasText: t }).first().click();
 const answer = async () => {
   await page.locator(".slot.answer").waitFor();

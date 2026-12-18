@@ -81,7 +81,14 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
     );
   const fits = async (w) => (await apart(w), touch && assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${name}: ${w}で画面からはみ出す`));
 
+  // スタート画面：ロゴとモンスターが出て、押すと始まる
   await page.goto(url);
+  await page.locator(".title .start").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(900);
+  await shot("0-title");
+  await noOverflow("title");
+  await page.locator(".title .start").click({ force: true });
   await page.locator(".egg").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   await shot("1-egg");
@@ -141,6 +148,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   // 4問目の途中で閉じる → 同じ場面から続ける
   await type(97);
   await page.reload();
+  await page.locator(".title .start").click({ force: true });
   await press("つづきから");
   await moved(20);
   const seen = await page.locator(".formula span").innerText();

@@ -13,7 +13,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   const page = await browser.newPage({ viewport });
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.clock.install({ time: new Date("2026-12-18T09:00:00+09:00") });
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/?title=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
   let n = 0;
