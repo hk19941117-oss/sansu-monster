@@ -223,3 +223,13 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
   .way .monster{width:84px;height:84px;grid-row:span 2}
   .way b{font-size:18px;align-self:end}.way span{font-size:14px;align-self:start}
 }
+/* 仲良し度 */
+.bond{display:flex;align-items:center;gap:3px;margin:2px 0 6px}
+.bond small{font-weight:800;font-size:13px;color:var(--soft);margin-right:6px;white-space:nowrap}
+.heart{width:18px;height:17px;flex:none}.heart path{fill:#e7ebf2}.heart.on path{fill:#ff6f91}
+.hearts-up{position:absolute;left:50%;bottom:58%;display:flex;gap:10px;transform:translateX(-50%);pointer-events:none;z-index:1}
+.hearts-up .heart{width:26px;height:24px;animation:float .9s ease-out forwards;opacity:0}
+.hearts-up .heart:nth-child(2){animation-delay:.12s;margin-top:-14px}.hearts-up .heart:nth-child(3){animation-delay:.24s}
+@keyframes float{0%{opacity:0;transform:translateY(16px) scale(.5)}30%{opacity:1}to{opacity:0;transform:translateY(-46px) scale(1.1)}}
+@media(max-width:480px){.heart{width:15px;height:14px}.bond{gap:2px}}
+.bond-up{display:flex;align-items:center;gap:6px;font-weight:800;color:#d64b72;margin-top:6px}.bond-up .heart{width:22px;height:20px}

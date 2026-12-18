@@ -184,3 +184,12 @@ export function Clock({ h, m }: { h: number; m: number }) {
     </svg>
   );
 }
+
+/** ハート（仲良し度）。文字の絵にたよらず、どの端末でも同じ形にする */
+export function Heart({ on }: { on: boolean }) {
+  return (
+    <svg className={on ? "heart on" : "heart"} viewBox="0 0 24 22" aria-hidden>
+      <path d="M12 21C5 15.5 1 11.6 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 3.9 1.1 5.2 3 1.3-1.9 3.1-3 5.2-3 3.2 0 5.8 2.6 5.8 6 0 4.4-4 8.3-11 13.8Z" />
+    </svg>
+  );
+}

@@ -44,6 +44,8 @@ export const GAME = {
     base: { 1: 30, 2: 20, 3: 15 } as Record<number, number>,
     pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1 } as Record<string, number>,
   },
+  /** 仲良し度：答えている時間だけを数える。1日の上限（分）と、レベルごとに必要な合計（分） */
+  bond: { perDayMin: 20, oldPerQuestionSec: 8, levels: [0, 10, 30, 60, 100, 150, 210, 280, 360, 450] },
   /** やりすぎ防止：続けてこの分数練習したら、この分数休む */
   rest: { playMin: 20, breakMin: 5 },
   questionCounts: [5, 10, 20, 30, 50],

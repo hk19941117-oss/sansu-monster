@@ -1,19 +1,27 @@
 import { useEffect, useState } from "react";
 import { battleOf } from "../../engine/battle";
+import { bondOf } from "../../engine/bond";
 import { growthOf } from "../../engine/progress";
 import { UNITS } from "../../engine/units";
 import { ENEMIES } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
-import { Bar, Btn, MonsterArt, T } from "../bits";
+import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 
 const label = (a: Attempt) => UNITS[a.unit].full(a.question);
 const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(a.question), a])).values()];
 
 export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
+  const [bondUp, setBondUp] = useState<number | null>(null);
   useEffect(() => {
     void p.store.attemptsOf(p.session.id).then(setList);
-  }, [p.store, p.session.id]);
+    // 仲良し度が上がったか。この回の記録を除いた時と比べる
+    void p.store.db.attempts.where("monsterId").equals(p.monster.id).toArray().then((all) => {
+      const before = bondOf(all.filter((a) => a.sessionId !== p.session.id)).level;
+      const after = bondOf(all).level;
+      setBondUp(after > before && p.monster.seenStage !== "egg" ? after : null);
+    });
+  }, [p.store, p.session.id, p.monster.id, p.monster.seenStage]);
   if (!list) return <main className="page" aria-busy="true" />;
 
   // 解説のあとに出し直した問題は、同じ1問として数える
@@ -109,6 +117,12 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             <T>{hatch ? "あれ、たまごのようすが…" : p.grow ? "あれ、ようすが…" : after.level > before.level && before.stage === "baby" ? `{経験値|けいけんち} ＋${xp}　レベル${before.level}から${after.level}になった！` : `{経験値|けいけんち} ＋${xp}`}</T>
           </p>
           {!hatch && <Bar value={after.into} max={after.need} label="けいけんち" />}
+          {bondUp && (
+            <p className="bond-up">
+              <Heart on />
+              <T>{`なかよし{度|ど}が${bondUp}になった！`}</T>
+            </p>
+          )}
         </div>
       </section>
       {hatch || p.grow ? (

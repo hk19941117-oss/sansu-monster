@@ -4,7 +4,7 @@ import { GAME } from "../../config/game";
 import { formOf } from "../../monsters/catalog";
 import { linesOf } from "../../monsters/talk";
 import type { Snapshot } from "../../storage/db";
-import { Bar, Btn, MonsterArt, T } from "../bits";
+import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
 import { describe } from "./describe";
 
@@ -30,7 +30,7 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
   const resting = !!until && now < until;
   // 時計がずれても、休けいの長さより長くは待たせない
   const leftMin = until ? Math.min(GAME.rest.breakMin, Math.max(1, Math.ceil((until - now) / 60_000))) : 0;
-  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, grow, open: !!open, playedToday: p.snap.playedToday, resting }));
+  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, grow, open: !!open, playedToday: p.snap.playedToday, resting, bond: p.snap.bond.level }));
   const [said, setSaid] = useState(0);
   return (
     <main className="home">
@@ -39,6 +39,13 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
           <T>{"{設定|せってい}"}</T>
         </button>
         <button type="button" className="buddy" onClick={() => setSaid(said + 1)}>
+          {said > 0 && p.snap.bond.level >= 4 && (
+            <span key={`h${said}`} className="hearts-up" aria-hidden>
+              <Heart on />
+              <Heart on />
+              <Heart on />
+            </span>
+          )}
           <span key={said} className="bubble" aria-live="polite">
             <T>{lines[said % lines.length]}</T>
           </span>
@@ -54,6 +61,14 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
           </h1>
           {!egg && <b>レベル {p.growth.level}</b>}
         </div>
+        {!egg && (
+          <div className="bond" role="img" aria-label={`なかよし度 ${p.snap.bond.level}／${p.snap.bond.max}`}>
+            <small>なかよし</small>
+            {Array.from({ length: p.snap.bond.max }, (_, i) => (
+              <Heart key={i} on={i < p.snap.bond.level} />
+            ))}
+          </div>
+        )}
         {ready ? (
           <p>たまごが、ことこと動いているよ。</p>
         ) : (

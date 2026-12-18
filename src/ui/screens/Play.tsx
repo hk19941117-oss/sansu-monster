@@ -48,6 +48,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const rushed = useRef(false);
   const saving = useRef<Promise<unknown> | null>(null);
   const moving = useRef(false);
+  /** この問題で、答えている時間の合計（仲良し度に使う。1回ごとに制限時間まで） */
+  const active = useRef(0);
 
   const { index } = at;
   const question = at.questions[index];
@@ -60,6 +62,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
   const full = raws.every(Boolean);
   const state = battleOf(session.setting.count, session.myMax, done);
+  const limit = (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * 1000;
 
   useEffect(() => {
     const f = () => document.hidden && (hidden.current = true);
@@ -80,6 +83,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           elapsedMs: hidden.current ? null : firstMs.current,
           rushed: rushed.current,
           timedOut: p.timedOut,
+          activeMs: Math.round(active.current),
         })
         .catch(onError);
     },
@@ -98,6 +102,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     setAt({ index: s.index, questions: s.questions });
     setTyped(EMPTY);
     setUsed(0);
+    active.current = 0;
     setPhase("answer");
     setInputs([]);
     setHintStep(0);
@@ -121,6 +126,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     if (firstMs.current === null) firstMs.current = Math.round(now - shownAt.current);
     const all = [...inputs, encode(a)];
     setInputs(all);
+    active.current += Math.min(used, limit);
     if (isCorrect(unit.answer(question), a)) {
       rushes.current = 0;
       setPhase("right");
@@ -134,10 +140,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     }
     setNotice(unit.notice?.(question, a) ?? null);
     setPhase("choose");
-  }, [raws, typed.at, phase, inputs, unit, question, finish]);
+  }, [raws, typed.at, phase, inputs, unit, question, finish, used, limit]);
 
   // 制限時間。答える時だけ進み、ヒントのあとや「もう一度」では、また最初から。画面が隠れている間は止める
-  const limit = (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * 1000;
   useEffect(() => {
     if (phase !== "answer") return;
     let last = performance.now();
@@ -151,6 +156,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   useEffect(() => {
     if (phase !== "answer" || used < limit) return;
     setPhase("timeout");
+    active.current += limit;
     finish({ inputs, explained: true, timedOut: true });
   }, [used, limit, phase, inputs, finish]);
   useEffect(() => {

@@ -16,6 +16,16 @@ export const TALK = {
     "自分に合う{}むずかしさを、{}えらんでみて！",
   ],
   rest: "ちょっと休むのも、{}だいじだよ。",
+  /** 仲良し度で増える言葉。[必要なレベル, 言葉] */
+  bond: [
+    [2, "いっしょにいると、{}たのしいな！"],
+    [3, "きみの{}考えるところ、{}見てるよ！"],
+    [4, "きみといると、{}元気が出るよ！"],
+    [5, "なでてくれて、{}ありがとう！"],
+    [6, "きみは、ぼくの{}だいじな{}なかまだよ！"],
+    [8, "ずっと、{}いっしょに{}がんばろうね！"],
+    [10, "きみと出会えて、{}よかった！"],
+  ] as [number, string][],
   own: { hidamo: "もえてきた！", shizumo: "おちついて{}いこう。", mebumo: "ぐんぐん{}のびるよ！" } satisfies Record<SpeciesId, string>,
   egg: ["がんばろう！", "早く{}会いたいな！", "中で{}{待|ま}ってるよ！"],
   eggPlayed: ["いい{調子|ちょうし}！", "もうすぐ{}会えるよ！"],
@@ -29,12 +39,12 @@ export const TALK = {
 const shuffle = (xs: string[], rng: () => number) => xs.map((x) => [rng(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
 /** しゃべる順。1つ目は今のようすに合う言葉、2つ目からは、さわるたびに順に出す */
-export function linesOf(p: { species: SpeciesId; stage: Stage; ready: boolean; open: boolean; playedToday: boolean; resting?: boolean; grow?: boolean }, rng: () => number = Math.random): string[] {
+export function linesOf(p: { species: SpeciesId; stage: Stage; ready: boolean; open: boolean; playedToday: boolean; resting?: boolean; grow?: boolean; bond?: number }, rng: () => number = Math.random): string[] {
   if (p.ready) return TALK.ready;
   if (p.grow) return TALK.grow;
   if (p.resting) return p.stage === "egg" ? TALK.eggResting : TALK.resting;
   const now = p.open ? TALK.open : p.stage === "egg" ? (p.playedToday ? TALK.eggPlayed : TALK.egg) : p.playedToday ? TALK.played : TALK.start;
   const [first, ...others] = shuffle(now, rng);
   if (p.stage === "egg") return [first, ...others];
-  return [first, ...shuffle([...others, ...TALK.always, TALK.own[p.species], ...(p.playedToday ? [TALK.rest] : [])], rng)];
+  return [first, ...shuffle([...others, ...TALK.always, ...TALK.bond.filter(([lv]) => (p.bond ?? 1) >= lv).map(([, t]) => t), TALK.own[p.species], ...(p.playedToday ? [TALK.rest] : [])], rng)];
 }

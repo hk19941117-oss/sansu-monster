@@ -4,6 +4,7 @@ import { battleOf, maxHpOf } from "../engine/battle";
 import { canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
 import { growthOf, localDay, xpFor, type Stage } from "../engine/progress";
 import { restUntil } from "../engine/rest";
+import { bondOf, type Bond } from "../engine/bond";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
 import { ENEMY_IDS, type EnemyId, type SpeciesId } from "../monsters/catalog";
@@ -33,6 +34,8 @@ export type Attempt = {
   again: boolean;
   /** 時間切れで終わった問題（解説を見たのと同じあつかい） */
   timedOut?: boolean;
+  /** 答えている時間の合計（ミリ秒）。仲良し度に使う */
+  activeMs?: number;
 };
 export type Session = {
   id: string;
@@ -110,7 +113,7 @@ export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true
 let seq = 0;
 const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean };
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean; bond: Bond };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
@@ -128,6 +131,7 @@ export class Store {
       playedToday: !!latest?.endedAt && localDay(new Date(latest.endedAt)) === localDay(now),
       restUntil: await this.restUntil(now),
       growReady: monster ? await this.growReady(monster) : false,
+      bond: bondOf(monster ? await this.db.attempts.where("monsterId").equals(monster.id).toArray() : []),
     };
   }
 
@@ -182,7 +186,7 @@ export class Store {
   async finishQuestion(
     sessionId: string,
     index: number,
-    r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean; timedOut?: boolean },
+    r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean; timedOut?: boolean; activeMs?: number },
     now = new Date(),
   ): Promise<Attempt | null> {
     const { db } = this;
@@ -223,6 +227,7 @@ export class Store {
         xp: xpFor(unit.xpKind, outcome, rewardedToday, r.rushed, again),
         again,
         ...(r.timedOut ? { timedOut: true } : {}),
+        ...(r.activeMs !== undefined ? { activeMs: r.activeMs } : {}),
       };
       await db.attempts.add(a);
       const questions = [...s.questions];
