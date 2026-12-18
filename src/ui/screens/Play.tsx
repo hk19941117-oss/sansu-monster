@@ -253,6 +253,12 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const enemy = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
   const me = formOf(monster.species, monster.seenStage, monster.branch);
   const level = growthOf(monster.xp).level;
+  // カプセルが開いたら「いけっ」と出す（最初の1回だけ）
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setOut(true), document.querySelector(".app.still") ? 0 : 1550);
+    return () => clearTimeout(id);
+  }, [session.id]);
   // 戦いのメッセージ（昔ながらのRPGのように）
   const meName = plain(me.name);
   const en = plain(enemy.name);
@@ -271,11 +277,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           : phase === "explain"
             ? `${meName}は こたえを たしかめている…`
             : tower && fresh
-              ? `${floor}かい： ${en}が あらわれた！`
+              ? `${floor}かい： ${en}が あらわれた！` + (out && floor === 1 ? ` いけっ、${meName}！` : "")
               : fresh && done.length === 0
-                ? session.boss
-                  ? `ボスの ${en}が あらわれた！`
-                  : `${en}が あらわれた！`
+                ? (session.boss ? `ボスの ${en}が あらわれた！` : `${en}が あらわれた！`) + (out ? ` いけっ、${meName}！` : "")
                 : state.angry
                   ? `${en}は いかりくるっている！`
                   : `こたえて こうげきだ！`;
@@ -290,9 +294,34 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
       <header key={session.id} className={`arena rpg${session.boss ? " boss" : ""}${state.angry ? " angry" : ""}${hurt ? " shake" : ""}`}>
         <Backdrop />
         <div className="veil" aria-hidden />
+        {/* 始めに、カプセルが飛んできて開き、自分のモンスターが出てくる */}
+        <div className="ball-intro" aria-hidden style={{ "--el": ELEMENTS[SPECIES[monster.species].type].color } as CSSProperties}>
+          <div className="capsule">
+            <svg viewBox="0 0 100 100" width="100%" height="100%">
+              <g className="cap-left">
+                <path d="M50 8 A42 42 0 0 0 50 92 Z" fill="var(--el)" stroke="#1e2638" strokeWidth="4" strokeLinejoin="round" />
+                <ellipse cx="30" cy="30" rx="8" ry="5" fill="#fff" fillOpacity=".8" transform="rotate(-40 30 30)" />
+                <circle cx="24" cy="62" r="5" fill="#fff" fillOpacity=".35" />
+              </g>
+              <g className="cap-right">
+                <path d="M50 8 A42 42 0 0 1 50 92 Z" fill="var(--el)" stroke="#1e2638" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M50 8 A42 42 0 0 1 50 92 Z" fill="#000" fillOpacity=".12" />
+                <circle cx="74" cy="34" r="4" fill="#fff" fillOpacity=".35" />
+                <circle cx="70" cy="72" r="6" fill="#fff" fillOpacity=".3" />
+              </g>
+              <path className="cap-star" d="M50 33 L55 45 L68 46 L58 54 L61 67 L50 60 L39 67 L42 54 L32 46 L45 45 Z" fill="#ffe27a" stroke="#1e2638" strokeWidth="3" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <i className="flash" />
+          <div className="out">
+            <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={200} />
+          </div>
+        </div>
         <div className={`fighter me${hurt ? " hurt" : ""}`}>
           <div className={`body ${phase === "right" ? "attack" : hurt ? "hurt" : ""}`}>
-            <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={64} />
+            <span className="in">
+              <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={64} />
+            </span>
           </div>
           <div className="hp">
             <b>

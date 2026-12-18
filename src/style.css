@@ -420,3 +420,24 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 }
 
 .rpg .msg:has(.floor-tag){padding-top:14px}
+/* ===== はじめに、カプセルから自分のモンスターが出てくる ===== */
+.ball-intro{position:absolute;inset:0;z-index:5;pointer-events:none}
+.ball-intro .capsule{position:absolute;left:18cqw;top:58cqh;width:min(88px,26cqh);aspect-ratio:1;translate:-50% -50%;opacity:0;animation:throw .75s .5s cubic-bezier(.3,0,.6,1) both,land .3s 1.25s ease-out}
+.ball-intro .cap-left{transform-origin:100% 100%;transform-box:fill-box;animation:openL .45s 1.55s ease-out forwards}
+.ball-intro .cap-right{transform-origin:0 100%;transform-box:fill-box;animation:openR .45s 1.55s ease-out forwards}
+.ball-intro .cap-star{transform-origin:50% 50%;transform-box:fill-box;animation:starOut .45s 1.55s ease-out forwards}
+@keyframes throw{0%{opacity:1;transform:translate(-30cqw,40cqh) rotate(-540deg) scale(.6)}55%{transform:translate(-12cqw,-24cqh) rotate(-200deg) scale(1)}100%{opacity:1;transform:none}}
+@keyframes land{0%,100%{opacity:1;transform:none}35%{opacity:1;transform:translateY(-14px) rotate(12deg)}65%{opacity:1;transform:rotate(-12deg)}}
+@keyframes openL{to{transform:translateX(-14px) rotate(-50deg);opacity:0}}
+@keyframes openR{to{transform:translateX(14px) rotate(50deg);opacity:0}}
+@keyframes starOut{40%{transform:scale(1.6)}to{transform:translateY(-30px) scale(.4) rotate(180deg);opacity:0}}
+.ball-intro .flash{position:absolute;left:18cqw;top:58cqh;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 30px 18px #fff,0 0 60px 30px var(--el);opacity:0;animation:flash .7s 1.55s ease-out both}
+@keyframes flash{0%{opacity:1;transform:scale(.3)}40%{opacity:1;transform:scale(5)}100%{opacity:0;transform:scale(9)}}
+.ball-intro .out{position:absolute;left:18cqw;top:58cqh;width:min(200px,52cqh);aspect-ratio:1;translate:-50% -60%;opacity:0;animation:outpop 1.5s 1.65s both}
+.ball-intro .out .monster{width:100%;height:auto;filter:drop-shadow(0 6px 0 rgb(0 0 0/.25))}
+@keyframes outpop{0%{opacity:1;transform:scale(0);filter:brightness(3)}22%{opacity:1;transform:scale(1.1);filter:brightness(1.4)}32%,62%{opacity:1;transform:scale(1);filter:none}100%{opacity:0;left:42px;top:42px;transform:scale(.3)}}
+.rpg .fighter.me .in{display:block;animation:meIn .35s 2.95s ease-out both}
+@keyframes meIn{from{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.25)}}
+/* 動きを止める設定の時は、出てくる場面をとばす */
+.still .ball-intro{display:none}
+@media(prefers-reduced-motion:reduce){.ball-intro{display:none}.rpg .fighter.me .in{animation:none}}
