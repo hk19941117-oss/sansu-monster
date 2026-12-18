@@ -14,11 +14,12 @@ import { Record } from "./screens/Record";
 import { Adventure } from "./screens/Adventure";
 import { Zukan } from "./screens/Zukan";
 import type { FloorResult } from "../engine/adventure";
+import type { TowerResult } from "./screens/Result";
 import { maxHpOf } from "../engine/battle";
 import { Result } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
 
-type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session; floor?: FloorResult | null } | { at: "hatch" } | { at: "grow" } | { at: "record" } | { at: "adventure" } | { at: "zukan" };
+type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session; floor?: FloorResult | null; tower?: TowerResult | null } | { at: "hatch" } | { at: "grow" } | { at: "record" } | { at: "adventure" } | { at: "zukan" };
 
 export function App() {
   const store = useMemo(() => new Store(), []);
@@ -62,6 +63,15 @@ export function App() {
     if (!m) return;
     if (await store.restUntil()) return home();
     const session = await store.startFloor(m, dungeon);
+    await refresh();
+    setView({ at: "play", session });
+  };
+  // 無限タワーを始める
+  const climb = async () => {
+    const m = snap?.monster;
+    if (!m) return;
+    if (await store.restUntil()) return home();
+    const session = await store.startTower(m);
     await refresh();
     setView({ at: "play", session });
   };
@@ -114,8 +124,9 @@ export function App() {
         onDone={async () => {
           await store.endSession(view.session.id);
           const floor = (await store.finishFloor(view.session.id))?.result ?? null;
+          const tower = await store.finishTower(view.session.id);
           await refresh();
-          setView({ at: "result", session: view.session, floor });
+          setView({ at: "result", session: view.session, floor, tower });
         }}
       />
     );
@@ -134,12 +145,14 @@ export function App() {
         onWeak={() => void weak().catch(fail)}
         onGrow={() => setView({ at: "grow" })}
         floor={view.floor ?? null}
+        tower={view.tower ?? null}
+        onTower={() => void climb().catch(fail)}
         onFloor={() => void go(view.session.setting.dungeon ?? "kuku").catch(fail)}
         onAdventure={() => setView({ at: "adventure" })}
         onZukan={() => setView({ at: "zukan" })}
       />
     );
-  else if (view.at === "adventure") body = <Adventure store={store} myMax={maxHpOf(growthOf(monster.xp).level)} onBack={home} onGo={(d) => void go(d).catch(fail)} />;
+  else if (view.at === "adventure") body = <Adventure store={store} monster={monster} myMax={maxHpOf(growthOf(monster.xp).level)} onBack={home} onGo={(d) => void go(d).catch(fail)} onTower={() => void climb().catch(fail)} />;
   else if (view.at === "zukan") body = <Zukan store={store} onBack={home} />;
   else if (view.at === "hatch") body = <Hatch store={store} monster={monster} onDone={home} />;
   else if (view.at === "record") body = <Record store={store} monster={monster} onBack={home} onPractice={(s) => void start(s).catch(fail)} onWeak={() => void weak().catch(fail)} />;

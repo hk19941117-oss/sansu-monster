@@ -1,12 +1,13 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { GAME } from "../../config/game";
 import { dungeonOf } from "../../engine/adventure";
+import { towerLimitMs } from "../../engine/tower";
 import { battleOf } from "../../engine/battle";
 import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { outcomeOf } from "../../engine/progress";
 import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
-import { enemyOf, formOf, SPECIES } from "../../monsters/catalog";
+import { ENEMIES, ENEMY_IDS, enemyOf, formOf, SPECIES } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
 import { Btn, Clock, Dots, Fighter, Hissan, MonsterArt, plain, T } from "../bits";
 import { Backdrop } from "../Scene";
@@ -40,6 +41,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const [slow, setSlow] = useState(false);
   /** 制限時間のうち使った時間（ミリ秒）と、数え直した回数 */
   const [used, setUsed] = useState(0);
+  /** timeout の場面が、時間切れか（time）、タワーでのまちがいか（wrong） */
+  const [miss, setMiss] = useState<"time" | "wrong">("time");
   const [round, setRound] = useState(0);
   const shownAt = useRef(performance.now());
   const askedAt = useRef(performance.now());
@@ -63,7 +66,10 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
   const full = raws.every(Boolean);
   const state = battleOf(session.setting.count, session.myMax, done, { start: session.myStart, boss: session.boss });
-  const limit = (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * 1000;
+  const tower = session.setting.mode === "tower";
+  /** 無限タワーで、今いる階（正解した数＋1） */
+  const floor = done.filter((d) => d.outcome === "first").length + 1;
+  const limit = tower ? towerLimitMs(floor, question.unit) : (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * 1000;
 
   useEffect(() => {
     const f = () => document.hidden && (hidden.current = true);
@@ -134,6 +140,13 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
       finish({ inputs: all, explained: false });
       return;
     }
+    // 無限タワー：まちがえたら、答えを見せて次の問題へ
+    if (tower) {
+      setMiss("wrong");
+      setPhase("timeout");
+      finish({ inputs: all, explained: true });
+      return;
+    }
     rushes.current = now - askedAt.current < GAME.rushMs ? rushes.current + 1 : 0;
     if (rushes.current >= GAME.rushCount) {
       rushed.current = true;
@@ -141,7 +154,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     }
     setNotice(unit.notice?.(question, a) ?? null);
     setPhase("choose");
-  }, [raws, typed.at, phase, inputs, unit, question, finish, used, limit]);
+  }, [raws, typed.at, phase, inputs, unit, question, finish, used, limit, tower]);
 
   // 制限時間。答える時だけ進み、ヒントのあとや「もう一度」では、また最初から。画面が隠れている間は止める
   useEffect(() => {
@@ -156,6 +169,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   }, [phase, round, index]);
   useEffect(() => {
     if (phase !== "answer" || used < limit) return;
+    setMiss("time");
     setPhase("timeout");
     active.current += limit;
     finish({ inputs, explained: true, timedOut: true });
@@ -232,14 +246,20 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const dmg = GAME.battle.hit * (state.angry ? 2 : 1);
   const myHp = Math.max(0, state.myHp - (missed ? dmg : 0));
   const heal = phase === "right" ? ((inputs.length > 1 ? 1 : 0) + (again ? 1 : 0)) * GAME.battle.hit : 0;
-  const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && inputs.length === 0);
-  const enemy = enemyOf(session.enemy);
+  const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
+  // タワーでは、階ごとにちがう相手が出る
+  const enemy = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
   const me = formOf(monster.species, monster.seenStage, monster.branch);
 
   return (
     <main className="play">
       <header className="arena">
         <Backdrop />
+        {tower && (
+          <div className="floor-tag tower">
+            <T>{`{無限|むげん}タワー　${floor}{階|かい}`}</T>
+          </div>
+        )}
         {session.setting.mode === "adventure" && (
           <div className={`floor-tag${session.boss ? " boss" : ""}`}>
             <T>{`${dungeonOf(session.setting.dungeon ?? "").name}　${session.setting.floor}{階|かい}${session.boss ? (state.angry ? "　ボスがおこった！" : "　ボス") : ""}`}</T>
@@ -257,7 +277,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
         >
           <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={240} />
         </Fighter>
-        <Fighter side="enemy" cls={session.boss ? (state.angry ? "boss angry" : "boss") : ""} name={enemy.name} type={enemy.element} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
+        <Fighter side="enemy" noHp={tower} cls={session.boss ? (state.angry ? "boss angry" : "boss") : ""} name={enemy.name} type={enemy.element} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
           <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />
         </Fighter>
       </header>
@@ -314,8 +334,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
             )}
             {phase === "timeout" && (
               <p>
-                <b>時間切れ！</b>
-                <T>{`　答えは、${unit.full(question)}。あとで、もう一度出るよ。`}</T>
+                <b>{miss === "wrong" ? "ざんねん！" : "時間切れ！"}</b>
+                <T>{`　答えは、${unit.full(question)}。${tower ? "" : "あとで、もう一度出るよ。"}`}</T>
               </p>
             )}
             {phase === "answer" && hint && (

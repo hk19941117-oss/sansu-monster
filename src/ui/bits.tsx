@@ -57,7 +57,7 @@ export function Bar({ value, max, label }: { value: number; max: number; label: 
 }
 
 /** バトルの片側。名前・HP・絵をならべる */
-export function Fighter({ side, name, type, hp, max, act, pop, good = false, cls = "", children }: { side: "me" | "enemy"; name: string; type?: ElementId; cls?: string; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
+export function Fighter({ side, name, type, hp, max, act, pop, good = false, cls = "", noHp = false, children }: { side: "me" | "enemy"; name: string; type?: ElementId; cls?: string; noHp?: boolean; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
   return (
     <div className={`fighter ${side} ${cls}`}>
       <div className={`body ${act}`}>
@@ -73,11 +73,15 @@ export function Fighter({ side, name, type, hp, max, act, pop, good = false, cls
           )}
           <T>{name}</T>
         </b>
-        <Bar value={hp} max={max} label={`${plain(name)}のHP`} />
-        <span>
-          HP {hp}
-          <small>／{max}</small>
-        </span>
+        {!noHp && (
+          <>
+            <Bar value={hp} max={max} label={`${plain(name)}のHP`} />
+            <span>
+              HP {hp}
+              <small>／{max}</small>
+            </span>
+          </>
+        )}
       </div>
       {pop && <i className={good ? "pop good" : "pop"}>{pop}</i>}
     </div>

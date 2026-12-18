@@ -33,6 +33,13 @@ export function floorSetting(d: Dungeon, floor: number): PracticeSetting {
 export type Run = { id: string; floor: number; hp: number | null; medal: boolean; clears: number; clearedAt: string | null; best: number; last: string | null };
 export const newRun = (id: string): Run => ({ id, floor: 1, hp: null, medal: false, clears: 0, clearedAt: null, best: 0, last: null });
 
+/** そのダンジョンに入れるか。1つ目と、前のボスをたおしたあと。一度入ったところは、ずっと入れる */
+export function isOpen(runs: Record<string, Run>, i: number): boolean {
+  const d = DUNGEONS[i];
+  const r = runs[d.id];
+  return i === 0 || !!runs[DUNGEONS[i - 1].id]?.medal || !!r?.medal || (r?.floor ?? 1) > 1;
+}
+
 export type FloorResult = { kind: "next" | "medal" | "fail" | "stay"; floor: number; hp: number | null; healed: number };
 
 /**

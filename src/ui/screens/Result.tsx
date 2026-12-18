@@ -11,7 +11,9 @@ import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
 const label = (a: Attempt) => UNITS[a.unit].full(a.question);
 const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(a.question), a])).values()];
 
-export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; onFloor: () => void; onAdventure: () => void; onZukan: () => void }) {
+export type TowerResult = { floor: number; best: number; record: boolean };
+
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onAdventure: () => void; onZukan: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const [bondUp, setBondUp] = useState<number | null>(null);
   // 前回（同じ練習・同じむずかしさ）との比べ。よい・わるいは言わず、数だけ並べる
@@ -68,7 +70,9 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
     <main className="page result">
       <h1>
         <T>
-          {fl?.kind === "medal"
+          {p.tower
+            ? `${p.tower.floor}{階|かい}までのぼった！`
+            : fl?.kind === "medal"
             ? "ボスをたおした！"
             : fl?.kind === "next"
               ? `${fl.floor}{階|かい}をクリア！`
@@ -97,7 +101,14 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           </p>
         </section>
       )}
-      {end === "rest" && !fl && (
+      {p.tower && (
+        <section className={`window floor-result${p.tower.record ? " medal" : ""}`}>
+          <p>
+            <T>{p.tower.record ? `{新記録|しんきろく}！ これまでの{最高|さいこう}は${p.tower.best}{階|かい}。` : `これまでの{最高|さいこう}は${p.tower.best}{階|かい}。`}</T>
+          </p>
+        </section>
+      )}
+      {end === "rest" && !fl && !p.tower && (
         <p>
           <T>{"HPがなくなったので、バトルはここまで。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"}</T>
         </p>
@@ -191,6 +202,18 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
         <Btn kind="main" onClick={hatch ? p.onHatch : p.onGrow}>
           {hatch ? "たまごを見る" : "ようすを見る"}
         </Btn>
+      ) : p.tower ? (
+        <nav className="row three after">
+          <Btn kind="main" onClick={p.onTower}>
+            <T>{"もう一度のぼる"}</T>
+          </Btn>
+          <Btn onClick={p.onAdventure}>
+            <T>{"マップへ"}</T>
+          </Btn>
+          <Btn onClick={p.onHome}>
+            <T>{"今日は{終|お}わる"}</T>
+          </Btn>
+        </nav>
       ) : fl ? (
         <nav className="row three after">
           {fl.kind === "medal" ? (
@@ -203,7 +226,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             </Btn>
           )}
           <Btn onClick={p.onAdventure}>
-            <T>{"ダンジョンをえらぶ"}</T>
+            <T>{"マップへ"}</T>
           </Btn>
           <Btn onClick={p.onHome}>
             <T>{"今日は{終|お}わる"}</T>

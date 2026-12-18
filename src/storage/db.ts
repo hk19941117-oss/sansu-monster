@@ -7,6 +7,7 @@ import { restUntil } from "../engine/rest";
 import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
+import { towerQuestions } from "../engine/tower";
 import { afterFloor, dungeonOf, floorSetting, FLOORS, newRun, type FloorResult, type Run } from "../engine/adventure";
 import { THINGS } from "../monsters/things";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
@@ -250,7 +251,8 @@ export class Store {
       await db.attempts.add(a);
       const questions = [...s.questions];
       const next = index + 1;
-      if (outcome === "explained") questions.splice(again ? questions.length : Math.min(next + GAME.battle.againAfter, questions.length), 0, { ...question, again: true });
+      // 無限タワーは、まちがえた問題を出し直さずに次へ
+      if (outcome === "explained" && s.setting.mode !== "tower") questions.splice(again ? questions.length : Math.min(next + GAME.battle.againAfter, questions.length), 0, { ...question, again: true });
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
       const { end } = battleOf(s.setting.count, s.myMax, done, { start: s.myStart, boss: s.boss });
       await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}) });
@@ -310,6 +312,27 @@ export class Store {
       const saved = { ...next.run, last: sessionId, clearedAt: next.result.kind === "medal" ? new Date().toISOString() : run.clearedAt };
       await db.adventure.put(saved);
       return { result: next.result, run: saved };
+    });
+  }
+
+  /** 無限タワーを始める。問題は上の階ほどむずかしく、先に用意しておく */
+  async startTower(monster: Monster, rng = Math.random, now = new Date()): Promise<Session> {
+    const questions = towerQuestions(rng);
+    return this.startSession(monster, { unit: "mix", level: 1, dans: [], count: questions.length, mode: "tower" }, rng, now, questions);
+  }
+
+  /** 無限タワーが終わったら、のぼった階と最高記録を残す。同じ回を2回数えない */
+  async finishTower(sessionId: string): Promise<{ floor: number; best: number; record: boolean } | null> {
+    const { db } = this;
+    return db.transaction("rw", db.sessions, db.attempts, db.adventure, async () => {
+      const s = await db.sessions.get(sessionId);
+      if (!s || s.setting.mode !== "tower") return null;
+      const floor = (await db.attempts.where("sessionId").equals(sessionId).toArray()).filter((a) => a.outcome === "first").length;
+      const run = (await db.adventure.get("tower")) ?? newRun("tower");
+      if (run.last === sessionId) return { floor, best: run.best, record: false };
+      const record = floor > run.best;
+      await db.adventure.put({ ...run, best: Math.max(run.best, floor), clears: run.clears + 1, last: sessionId });
+      return { floor, best: Math.max(run.best, floor), record };
     });
   }
 

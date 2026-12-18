@@ -14,10 +14,14 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.goto(`http://localhost:${PORT}/`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
-  const answer = async (wrong = false) => {
-    const t = await page.locator(".formula").innerText();
+  // 九九「7×8＝□」、逆九九「□×7＝56」「3×□＝12」、わり算「56÷7＝□」
+  const solve = async () => {
+    const t = (await page.locator(".formula").innerText()).trim();
     const [a, b] = t.match(/\d+/g).map(Number);
-    await page.keyboard.type(String((t.includes("÷") ? a / b : a * b) + (wrong ? 1 : 0)));
+    return /＝$/.test(t) ? (t.includes("÷") ? a / b : a * b) : b / a;
+  };
+  const answer = async (wrong = false) => {
+    await page.keyboard.type(String((await solve()) + (wrong ? 1 : 0)));
     await page.keyboard.press("Enter");
     if (wrong) {
       await press("解説");
@@ -40,12 +44,13 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await press("ホームへ");
   // 冒険
   await page.locator(".btn.adv").click();
-  await page.locator(".dungeon").first().waitFor();
-  assert.equal(await page.locator(".dungeon").count(), 10);
-  await page.screenshot({ path: `${SHOTS}/${name}-adv-list.png`, fullPage: true });
-  await page.locator(".dungeon").first().click();
-  await page.locator(".tower").waitFor();
-  await page.screenshot({ path: `${SHOTS}/${name}-adv-floors.png` });
+  await page.locator(".area").first().waitFor();
+  assert.equal(await page.locator(".area").count(), 10);
+  assert.equal(await page.locator(".area.locked").count(), 9);
+  await page.screenshot({ path: `${SHOTS}/${name}-adv-map.png` });
+  await page.locator(".stage.now").click({ force: true });
+  await page.locator(".go-sheet").waitFor();
+  await page.screenshot({ path: `${SHOTS}/${name}-adv-go.png` });
   await press("すすむ");
   for (let f = 1; f <= 4; f++) {
     await page.locator(".floor-tag", { hasText: `${f}階` }).waitFor();
@@ -78,26 +83,44 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.ok((await page.locator(".entry:not(.unknown)", { hasText: "ランタンタ" }).count()) === 1);
   await page.screenshot({ path: `${SHOTS}/${name}-zukan.png`, fullPage: true });
   await press("もどる");
-  // わり算の森：まちがえて解説を見つづけると、HPが0になって1階から
+  // 次のダンジョン（逆九九の洞くつ）が開いている。2階でまちがえて解説を見つづけると、HPが0になって1階から
   await page.locator(".btn.adv").click();
-  await page.locator(".dungeon").nth(2).click();
+  await page.locator(".area").first().waitFor();
+  assert.equal(await page.locator(".area.locked").count(), 8);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/${name}-adv-map2.png` });
+  await page.locator(".area").nth(1).locator(".stage.now").click({ force: true });
   await press("すすむ");
   await page.locator(".floor-tag", { hasText: "1階" }).waitFor();
   await clear();
   await page.locator(".after .btn.main").click();
   await page.locator(".floor-tag", { hasText: "2階" }).waitFor();
-  while (!(await page.locator(".result").count())) {
-    const n = (await page.locator(".formula").innerText()).match(/\d+/g).map(Number);
-    await page.keyboard.type(String(n[0] / n[1] + 1));
-    await page.keyboard.press("Enter");
-    await press("解説");
-    await press("つぎへ");
-    await settle();
-  }
+  while (!(await page.locator(".result").count())) await answer(true);
   await page.locator(".floor-result.fail").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-fail.png` });
   await page.locator(".after .btn.main").click();
   await page.locator(".floor-tag", { hasText: "1階" }).waitFor();
+  // 無限タワー：3階までのぼって、あとはまちがえる。まちがいは答えを見せて次へ
+  await page.goto(`http://localhost:${PORT}/`);
+  await page.locator(".btn.adv").click();
+  await page.locator(".tower-banner").click();
+  await page.locator(".floor-tag.tower", { hasText: "1階" }).waitFor();
+  for (let i = 0; i < 3; i++) await answer();
+  await page.locator(".floor-tag.tower", { hasText: "4階" }).waitFor();
+  await page.screenshot({ path: `${SHOTS}/${name}-tower.png` });
+  let misses = 0;
+  while (!(await page.locator(".result").count())) {
+    await page.keyboard.type(String((await solve()) + 1));
+    await page.keyboard.press("Enter");
+    await page.locator(".say", { hasText: "ざんねん" }).waitFor();
+    if (!misses++) await page.screenshot({ path: `${SHOTS}/${name}-tower-miss.png` });
+    await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "", null, { timeout: 8000 });
+  }
+  assert.ok((await page.locator("h1").innerText()).includes("3"), "のぼった階");
+  assert.ok((await page.locator(".floor-result").innerText()).includes("新記録"));
+  await page.screenshot({ path: `${SHOTS}/${name}-tower-result.png` });
+  await press("もう一度のぼる");
+  await page.locator(".floor-tag.tower", { hasText: "1階" }).waitFor();
   console.log(name, "adventure OK");
   await page.close();
 }

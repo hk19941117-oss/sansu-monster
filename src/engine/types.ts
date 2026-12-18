@@ -21,7 +21,7 @@ export type Outcome = "first" | "retry" | "hint" | "explained";
 
 /** mode が nigate の時は苦手克服。問題は習熟度から選び、「つづきから」には残さない */
 /** adventure の時は冒険。dungeon と floor（1〜5）を持つ */
-export type PracticeSetting = { unit: UnitId; level: Level; dans: number[]; count: number; mode?: "nigate" | "adventure"; dungeon?: string; floor?: number };
+export type PracticeSetting = { unit: UnitId; level: Level; dans: number[]; count: number; mode?: "nigate" | "adventure" | "tower"; dungeon?: string; floor?: number };
 
 /** 単元1つ分の部品。他の単元・学年もこの形で追加する */
 export interface UnitModule {
