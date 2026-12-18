@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CoolBackdrop, CuteBackdrop, type Theme } from "./Skins";
 
 /** 空と草原の背景 */
 export function Backdrop() {
@@ -23,10 +24,10 @@ export function Backdrop() {
   );
 }
 
-export function Scene({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Scene({ children, className = "", theme = "standard" }: { children: ReactNode; className?: string; theme?: Theme }) {
   return (
     <div className={`scene ${className}`}>
-      <Backdrop />
+      {theme === "cool" ? <CoolBackdrop /> : theme === "cute" ? <CuteBackdrop /> : <Backdrop />}
       {children}
     </div>
   );

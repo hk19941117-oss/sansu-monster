@@ -6,9 +6,10 @@ import { linesOf } from "../../monsters/talk";
 import type { Snapshot } from "../../storage/db";
 import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
+import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
 
-export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onWeak: () => void; onRefresh: () => void }) {
+export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onWeak: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
@@ -32,9 +33,14 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
   const leftMin = until ? Math.min(GAME.rest.breakMin, Math.max(1, Math.ceil((until - now) / 60_000))) : 0;
   const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, grow, open: !!open, playedToday: p.snap.playedToday, resting, bond: p.snap.bond.level }));
   const [said, setSaid] = useState(0);
+  const [dress, setDress] = useState(false);
+  const theme = settings.theme ?? "standard";
   return (
-    <main className="home">
-      <Scene>
+    <main className={`home theme-${theme}`}>
+      <Scene theme={theme}>
+        <button type="button" className="dress-btn" onClick={() => setDress(true)}>
+          きせかえ
+        </button>
         <button type="button" className="gear" onClick={p.onSettings}>
           <T>{"{設定|せってい}"}</T>
         </button>
@@ -126,7 +132,7 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
             <Btn kind="adv" onClick={p.onAdventure}>
               <T>{"{冒険|ぼうけん}"}</T>
               <small>
-                <T>{"ダンジョンの5{階|かい}で、ボスが{待|ま}っている"}</T>
+                <T>{"すごろくのゴールで、ボスが{待|ま}っている"}</T>
               </small>
             </Btn>
           )}
@@ -153,6 +159,33 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
             </div>
           )}
         </nav>
+      )}
+      {dress && (
+        <div className="dress" role="dialog" aria-label="きせかえ" onClick={() => setDress(false)}>
+          <section className="window" onClick={(e) => e.stopPropagation()}>
+            <h2>きせかえ</h2>
+            <div className="looks">
+              {THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`look look-${t.id}`}
+                  aria-pressed={theme === t.id}
+                  onClick={() => {
+                    p.onTheme(t.id);
+                    setDress(false);
+                  }}
+                >
+                  <span className="swatch" aria-hidden />
+                  <b>{t.name}</b>
+                </button>
+              ))}
+            </div>
+            <Btn kind="quiet" onClick={() => setDress(false)}>
+              とじる
+            </Btn>
+          </section>
+        </div>
       )}
     </main>
   );

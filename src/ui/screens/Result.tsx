@@ -199,9 +199,14 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
         </section>
       )}
       {hatch || p.grow ? (
-        <Btn kind="main" onClick={hatch ? p.onHatch : p.onGrow}>
-          {hatch ? "たまごを見る" : "ようすを見る"}
-        </Btn>
+        <nav className="row two after">
+          <Btn kind="main" onClick={hatch ? p.onHatch : p.onGrow}>
+            {hatch ? "たまごを見る" : "ようすを見る"}
+          </Btn>
+          <Btn onClick={p.onHome}>
+            <T>{"今日は{終|お}わる"}</T>
+          </Btn>
+        </nav>
       ) : p.tower ? (
         <nav className="row three after">
           <Btn kind="main" onClick={p.onTower}>

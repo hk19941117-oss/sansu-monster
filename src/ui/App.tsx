@@ -174,6 +174,7 @@ export function App() {
   else
     body = (
       <Home
+        onTheme={(theme) => void store.saveSettings({ ...settings, theme }).then(refresh).catch(fail)}
         snap={snap}
         growth={growthOf(monster.xp)}
         onContinue={() => (snap.open ? setView({ at: "play", session: snap.open }) : settings.last ? start(settings.last) : setView({ at: "prepare" }))}

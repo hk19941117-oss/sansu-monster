@@ -483,3 +483,57 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
   .dock .msg{font-size:15px}.die{width:56px;height:56px;padding:7px}.die i{width:9px;height:9px}.die i.one{width:13px;height:13px}
 }
 @media(max-height:560px) and (min-width:641px){.board{width:min(100%,calc((100dvh - 250px) * var(--cols) / var(--rows)))}.dock .btn{min-height:52px}}
+/* ===== ホームのきせかえ ===== */
+.dress-btn{z-index:1;position:absolute;top:14px;left:14px;min-height:48px;padding:4px 18px;background:#fff;border:0;border-radius:16px;font-weight:800;font-size:17px;color:var(--ink)}
+.twinkle{animation:twinkle 2.4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.25}}
+.dress{position:fixed;inset:0;z-index:20;background:rgb(16 22 38/.55);display:grid;place-items:center;padding:16px}
+.dress .window{width:min(560px,100%);display:grid;gap:14px;justify-items:center;text-align:center;color:var(--ink);background:#fff;border-radius:24px}
+.dress h2{margin:0;font-size:24px}
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.look{display:grid;gap:6px;padding:8px;background:var(--pale);border:4px solid transparent;border-radius:20px;font:inherit;color:inherit}
+.look[aria-pressed=true]{border-color:var(--ink);background:#fff}
+.look b{font-size:18px;white-space:nowrap}
+.swatch{display:block;aspect-ratio:4/3;border-radius:12px}
+.look-standard .swatch{background:linear-gradient(#6cc8f5 0 56%,#8ad57b 56%)}
+.look-cool .swatch{background:radial-gradient(ellipse 34% 12% at 50% 84%,#4fe0ff 0 40%,transparent 75%),radial-gradient(circle at 78% 22%,#fff6cf 0 8%,transparent 9%),linear-gradient(#070b22,#3a2f86 56%,#161b45 56%)}
+.look-cute .swatch{background:radial-gradient(circle at 25% 28%,#ff8fb8 0 5%,transparent 6%),radial-gradient(circle at 70% 18%,#ffc94a 0 4%,transparent 5%),linear-gradient(#ffc9e3 0 56%,#ffb6d3 56%)}
+@media(max-width:480px){.look b{font-size:14px}.looks{gap:6px}.look{padding:6px}}
+
+/* かっこいい：夜の岩場。暗いガラスのまど、光るふち */
+.home.theme-cool{background:#0d1130;min-height:100dvh;color:#eef2ff;--soft:#aab4e8}
+.theme-cool .sky{background:#0d1130}
+.theme-cool .buddy .monster{filter:drop-shadow(0 0 18px rgb(79 224 255/.45)) drop-shadow(0 8px 0 rgb(0 0 0/.35))}
+.home.theme-cool>.window{background:linear-gradient(160deg,#1e2660,#131941);border:2px solid rgb(79 224 255/.55);box-shadow:0 0 0 4px rgb(79 224 255/.08),0 0 24px rgb(79 224 255/.18);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+.theme-cool .who h1{letter-spacing:.06em}.theme-cool .who b{color:#ffd84a}
+.theme-cool .bar{background:#2a3270}.theme-cool .bar i{background:linear-gradient(90deg,#4fe0ff,#b57bff)}
+.theme-cool .heart path{fill:#2f3880}.theme-cool .heart.on path{fill:#ff5f9e}
+.theme-cool .menu .btn{background:#1d2459;color:#eef2ff;--d:#070a22;outline:2px solid #34408f;outline-offset:-2px;border-radius:10px 22px}
+.theme-cool .menu .btn small{color:#aab4e8}
+.theme-cool .menu .btn.main{background:linear-gradient(135deg,#ffe066,#ffb21a);color:#1b1f3a;--d:#a86d00;outline:0}
+.theme-cool .menu .btn.main small{color:#3a2f10}
+.theme-cool .menu .btn.adv{background:linear-gradient(135deg,#8f5bff,#2f6dff);--d:#1d1f6e;outline:2px solid rgb(79 224 255/.6)}
+.theme-cool .menu .btn.adv small{color:#e3e8ff}
+.theme-cool .menu .btn:disabled{background:#1a1f45;color:#7b84b8;outline-color:#262d63}
+.theme-cool .bubble{background:#131941;color:#fff;border-color:#4fe0ff;box-shadow:0 0 16px rgb(79 224 255/.35)}
+.theme-cool .bubble::after{background:#131941;border-color:#4fe0ff}
+.theme-cool .gear,.theme-cool .dress-btn{background:rgb(19 25 65/.85);color:#fff;outline:2px solid rgb(79 224 255/.5)}
+.theme-cool .rest h2{color:#fff}
+
+/* かわいい：おかしの丘。ピンクのふち、まあるいまど */
+.home.theme-cute{background:#f79cc2;min-height:100dvh;--soft:#8a5476}
+.theme-cute .sky{background:#f79cc2}
+.theme-cute .buddy .monster{filter:drop-shadow(0 10px 0 rgb(214 80 140/.25))}
+.home.theme-cute>.window{border:4px solid #ffc1da;border-radius:32px;box-shadow:0 6px 0 #e2709f}
+.theme-cute .who h1{color:#b2457c}.theme-cute .who b{color:#e0588f}
+.theme-cute .bar{background:#ffe3ef}.theme-cute .bar i{background:linear-gradient(90deg,#ff8fb8,#ffb86b)}
+.theme-cute .heart path{fill:#ffe0ec}.theme-cute .heart.on path{fill:#ff5f9e}
+.theme-cute .menu .btn{background:#fff;--d:#e2709f;border-radius:28px;color:#5a2a4a}
+.theme-cute .menu .btn small{color:#8a5476}
+.theme-cute .menu .btn.main{background:#ff9ec4;--d:#d9558b;color:#4a1a38}.theme-cute .menu .btn.main small{color:#5a2346}
+.theme-cute .menu .btn.adv{background:linear-gradient(135deg,#c7b1ff,#ffa9cc);color:#3b2350;--d:#b07ad0}
+.theme-cute .menu .btn.adv small{color:#4e2f63}
+.theme-cute .menu .btn:disabled{background:#fbe6ef;color:#b08aa0;--d:#efc6d7}
+.theme-cute .bubble{border-color:#ff8fb8;color:#9c3a6c;border-radius:30px}
+.theme-cute .bubble::after{border-color:#ff8fb8}
+.theme-cute .gear,.theme-cute .dress-btn{color:#b2457c;box-shadow:0 3px 0 #f3a9c8}

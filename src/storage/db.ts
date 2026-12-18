@@ -1,3 +1,4 @@
+import type { Theme } from "../ui/Skins";
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
 import { battleOf, maxHpOf } from "../engine/battle";
@@ -80,7 +81,7 @@ export type Evolution = {
   /** judge：判定に使った数・点・目安値をそのまま残す。あとで目安値を変えても、過去の理由は変わらない。picked：児童が選んだ時の学び方 */
   evidence: { questions: number; days: number; judge?: Judgement; picked?: Branch };
 };
-export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null };
+export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null; theme?: Theme };
 type Meta = { key: string; value: string | number };
 
 export class AppDB extends Dexie {
@@ -125,7 +126,7 @@ export class AppDB extends Dexie {
   }
 }
 
-export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true, last: null };
+export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true, last: null, theme: "standard" };
 let seq = 0;
 const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
