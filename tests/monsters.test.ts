@@ -20,6 +20,10 @@ it("どの種類・段階にも、外部を読みに行かない絵がある", (
   expect(readdirSync("src/assets/things").sort()).toEqual(THINGS.map((t) => `${t.id}.svg`).sort());
   expect(new Set(THINGS.map((t) => t.name)).size).toBe(THINGS.length);
   for (const t of THINGS) {
+    // 図鑑の説明は短く、たかさとおもさには単位がつく
+    expect(t.desc.replace(/\{([^|}]+)\|[^}]+\}/g, "$1").length).toBeLessThanOrEqual(50);
+    expect(t.height).toMatch(/^[\d.]+(cm|m)$/);
+    expect(t.weight).toMatch(/(g|kg)/);
     expect(Object.keys(ELEMENTS)).toContain(t.element);
     expect(readFileSync(`src/assets/things/${t.id}.svg`, "utf8")).not.toMatch(/NaN|undefined|href=/);
     if (t.next) expect(THINGS.map((x) => x.id)).toContain(t.next);

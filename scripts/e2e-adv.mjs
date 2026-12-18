@@ -82,6 +82,12 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".medal-row figure.got").waitFor();
   assert.ok((await page.locator(".entry:not(.unknown)", { hasText: "ランタンタ" }).count()) === 1);
   await page.screenshot({ path: `${SHOTS}/${name}-zukan.png`, fullPage: true });
+  // 図鑑でモンスターを押すと、説明・たかさ・おもさ・進化が出る
+  await page.locator(".entry", { hasText: "ランタンタ" }).click();
+  await page.locator(".zukan-detail .desc").waitFor();
+  assert.ok((await page.locator(".zukan-detail").innerText()).includes("ガラス"));
+  assert.ok((await page.locator(".zukan-detail .evo").innerText()).includes("したすがた"));
+  await page.screenshot({ path: `${SHOTS}/${name}-zukan-detail.png` });
   await press("もどる");
   // 次のダンジョン（逆九九の洞くつ）が開いている。2階でまちがえて解説を見つづけると、HPが0になって1階から
   await page.locator(".btn.adv").click();

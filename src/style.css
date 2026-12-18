@@ -312,12 +312,18 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 .zukan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .entry{display:grid;justify-items:center;gap:2px;border:0;border-radius:14px;background:#fff;padding:6px 4px;font:600 13px/1.3 inherit;color:var(--ink);box-shadow:0 3px 0 #d6dce5}
 .entry small{color:var(--soft);font-size:11px}.entry.unknown{background:#f2f4f8;color:var(--soft)}.entry.sel{outline:3px solid #1668d8}
-.zukan-detail{display:flex;gap:16px;align-items:center}
+.zukan-detail{display:flex;gap:18px;align-items:flex-start;position:sticky;top:8px;z-index:3;border:3px solid #1668d8}
+.zukan-detail img{flex:none}
+.zukan-detail h2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 4px}.zukan-detail h2 small{color:var(--soft);font-size:13px}
+.zukan-detail .desc{margin:0 0 6px;line-height:1.8}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:0 12px;margin:0;font-size:15px}.spec dt{color:var(--soft);font-weight:800}.spec dd{margin:0}
+.evo{margin:6px 0 0;font-weight:800;color:#5a4ad0}
 @media(max-width:480px){
   .stages{height:220px;margin-top:34px}.stage{width:48px;height:48px;font-size:18px}.stage.boss{width:80px;height:80px}
   .tower-banner{grid-template-columns:1fr auto}.tower-banner span{grid-column:1/-1;grid-row:2}
   .medal-row{grid-template-columns:repeat(5,1fr)}.medal-row figcaption{font-size:9px}
   .zukan-grid{grid-template-columns:repeat(4,1fr)}.entry img{width:56px;height:56px}
+  .zukan-detail{flex-direction:column;align-items:center;gap:6px}.zukan-detail img{width:110px;height:110px}.zukan-detail .desc{font-size:15px}
   .floor-tag{font-size:12px;bottom:4px}
   .menu .subs.three .btn{font-size:15px}.menu .subs.three small{font-size:10px}
 }

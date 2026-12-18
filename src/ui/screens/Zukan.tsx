@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import { DUNGEONS, type Run } from "../../engine/adventure";
 import { ENEMIES, ENEMY_IDS } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
-import { THINGS } from "../../monsters/things";
+import { FIRST_THREE, THINGS } from "../../monsters/things";
 import type { Store } from "../../storage/db";
 import { Btn, Medal, T } from "../bits";
 
-const FROM: Record<string, string> = { moyan: "もや", goturou: "いわ", kinoppe: "きのこ", ...Object.fromEntries(THINGS.map((t) => [t.id, t.from])) };
+/** 図鑑にのせる中身。はじめの3体と、身近なもののモンスター */
+const INFO: Record<string, { from: string; desc: string; height: string; weight: string; next?: string }> = { ...FIRST_THREE, ...Object.fromEntries(THINGS.map((t) => [t.id, t])) };
+/** 進化する前のすがた */
+const PREV: Record<string, string> = Object.fromEntries(THINGS.filter((t) => t.next).map((t) => [t.next!, t.id]));
 
 /** 図鑑：バトルで出会ったモンスターと、冒険のメダル。まだ出会っていないものは影だけ */
 export function Zukan({ store, onBack }: { store: Store; onBack: () => void }) {
@@ -19,6 +22,8 @@ export function Zukan({ store, onBack }: { store: Store; onBack: () => void }) {
   }, [store]);
   if (!seen) return <main className="page" aria-busy="true" />;
   const s = sel ? ENEMIES[sel] : null;
+  const info = sel ? INFO[sel] : null;
+  const name = (id: string) => (seen.has(id) ? ENEMIES[id].name : "？？？");
   return (
     <main className="page zukan">
       <header className="top">
@@ -40,19 +45,38 @@ export function Zukan({ store, onBack }: { store: Store; onBack: () => void }) {
           ))}
         </div>
       </section>
-      {s && sel && (
-        <section className="window zukan-detail">
-          <img src={s.image} alt={s.name} width={140} height={140} />
+      {s && sel && info && (
+        <section className="window zukan-detail" aria-live="polite">
+          <img src={s.image} alt={s.name} width={150} height={150} />
           <div>
             <h2>
+              <small>No.{String(ENEMY_IDS.indexOf(sel) + 1).padStart(3, "0")}</small>
               <em className="type" style={{ background: ELEMENTS[s.element].color }}>
                 <T>{ELEMENTS[s.element].name}</T>
               </em>
               {s.name}
             </h2>
-            <p>
-              <T>{`もとになったもの：${FROM[sel] ?? "？"}`}</T>
+            <p className="desc">
+              <T>{info.desc}</T>
             </p>
+            <dl className="spec">
+              <dt>もとになったもの</dt>
+              <dd>
+                <T>{info.from}</T>
+              </dd>
+              <dt>たかさ</dt>
+              <dd>{info.height}</dd>
+              <dt>おもさ</dt>
+              <dd>
+                <T>{info.weight}</T>
+              </dd>
+            </dl>
+            {(info.next || PREV[sel]) && (
+              <p className="evo">
+                <T>{PREV[sel] ? `${name(PREV[sel])}が{進化|しんか}したすがた。` : ""}</T>
+                <T>{info.next ? `{進化|しんか}すると → ${name(info.next)}` : ""}</T>
+              </p>
+            )}
           </div>
         </section>
       )}
