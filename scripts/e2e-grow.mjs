@@ -1,4 +1,4 @@
-// 成長期への進化を、時計を早送りして3日に分けて確かめる。npm run build の後に実行する。
+// 成長期への進化を、時計を早送りして何日かに分けて確かめる（進化の条件はレベル10だけ）。npm run build の後に実行する。
 // 3問に1問まちがえて、すぐ解説を見る子：どの学び方の点も低いので、3つから選ぶ画面になる。
 import { chromium } from "playwright";
 import { preview } from "vite";

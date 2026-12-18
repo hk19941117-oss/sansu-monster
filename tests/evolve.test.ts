@@ -121,10 +121,11 @@ describe("成長期への進化の記録", () => {
     await store.hatchIfReady(m.id);
     return { store, m: (await store.db.monsters.get(m.id))! };
   };
-  it("レベル10でも、取り組んだ日が3日に足りなければ進化しない", async () => {
-    const { store, m } = await setup(2, 50);
-    expect(m.xp).toBeGreaterThanOrEqual(600);
-    expect(await store.growReady(m)).toBe(false);
+  it("レベル10に足りなければ進化しない。日数の条件はなく、1日目でもレベル10なら進化できる", async () => {
+    expect(await (async () => { const { store, m } = await setup(1, 30); return store.growReady(m); })()).toBe(false);
+    const { store, m } = await setup(1, 75);
+    expect(m.xp).toBeGreaterThanOrEqual(680);
+    expect(await store.growReady(m)).toBe(true);
   });
   it("レベル10・3日で進化し、判定に使った数と目安値を残す。2回目は同じ記録を返す", async () => {
     const { store, m } = await setup(3, 25);
