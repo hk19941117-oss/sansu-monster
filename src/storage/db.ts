@@ -5,6 +5,8 @@ import { canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
 import { growthOf, localDay, xpFor, type Stage } from "../engine/progress";
 import { restUntil } from "../engine/rest";
 import { bondOf, type Bond } from "../engine/bond";
+import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
+import { trendOf, type TrendBar } from "../engine/trend";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
 import { ENEMY_IDS, type EnemyId, type SpeciesId } from "../monsters/catalog";
@@ -113,7 +115,7 @@ export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true
 let seq = 0;
 const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean; bond: Bond };
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean; bond: Bond; weak: number };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
@@ -132,6 +134,7 @@ export class Store {
       restUntil: await this.restUntil(now),
       growReady: monster ? await this.growReady(monster) : false,
       bond: bondOf(monster ? await this.db.attempts.where("monsterId").equals(monster.id).toArray() : []),
+      weak: weakOf(masteryOf(await this.db.attempts.toArray(), localDay(now)), GAME.weakMax).length,
     };
   }
 
@@ -152,7 +155,7 @@ export class Store {
     return m;
   }
 
-  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date()): Promise<Session> {
+  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date(), given?: Question[]): Promise<Session> {
     // 前と同じ相手が続けて出ないようにする
     const prev = (await this.db.sessions.orderBy("startedAt").last())?.enemy;
     const enemies = ENEMY_IDS.filter((e) => e !== prev);
@@ -163,7 +166,7 @@ export class Store {
       startedAt: now.toISOString(),
       endedAt: null,
       setting,
-      questions: UNITS[setting.unit].generate(setting, rng),
+      questions: given ?? UNITS[setting.unit].generate(setting, rng),
       index: 0,
       xpBefore: monster.xp,
       enemy: enemies[Math.floor(rng() * enemies.length)],
@@ -174,7 +177,7 @@ export class Store {
       for (const o of open) await this.db.sessions.update(o.id, { endedAt: now.toISOString() });
       await this.db.sessions.add(s);
       const cur = { ...DEFAULT_SETTINGS, ...(await this.db.settings.get("main")) };
-      await this.db.settings.put({ ...cur, last: setting });
+      if (!setting.mode) await this.db.settings.put({ ...cur, last: setting });
     });
     return s;
   }
@@ -253,6 +256,29 @@ export class Store {
 
   attemptsOf(sessionId: string) {
     return this.db.attempts.where("sessionId").equals(sessionId).toArray().then((xs) => xs.sort((a, b) => Number(a.id.split(":")[1]) - Number(b.id.split(":")[1])));
+  }
+
+  /** 習熟度。すべての記録から（モンスターが変わっても、できるようになったことは子どものもの） */
+  async mastery(now = new Date()): Promise<Map<string, Mastery>> {
+    return masteryOf(await this.db.attempts.toArray(), localDay(now));
+  }
+
+  /** 苦手克服を始める。出す問題がなければ null */
+  async startWeak(monster: Monster, rng = Math.random, now = new Date()): Promise<Session | null> {
+    const weak = weakOf(await this.mastery(now), GAME.weakMax);
+    if (!weak.length) return null;
+    const questions = weak.map((w) => ({ ...w.last, again: undefined }));
+    return this.startSession(monster, { unit: "mix", level: 1, dans: [], count: questions.length, mode: "nigate" }, rng, now, questions);
+  }
+
+  /** 学び方のグラフ。今の育成期間と、その前の期間（成長期になる前） */
+  async trend(m: Monster, now = new Date()): Promise<{ now: TrendBar[]; before: TrendBar[] | null }> {
+    const own = await this.db.attempts.where("monsterId").equals(m.id).toArray();
+    const today = localDay(now);
+    const grew = m.seenStage === "growth" ? (await this.db.evolutions.get(`${m.id}:growth`))?.at : undefined;
+    if (!grew) return { now: trendOf(own, today), before: null };
+    const before = own.filter((a) => a.at < grew);
+    return { now: trendOf(own.filter((a) => a.at >= grew), today), before: trendOf(before, before.at(-1)?.day ?? today) };
   }
 
   /** 成長期へ進化できるか。幼年期で、レベルと取り組んだ日数がそろった時 */

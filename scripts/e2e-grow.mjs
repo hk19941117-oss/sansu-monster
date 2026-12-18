@@ -64,6 +64,35 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // 開き直しても成長期のまま
   await page.reload();
   await page.getByRole("heading", { name: "ヒダガル" }).waitFor();
+  // 学習の記録：できること・学び方・これまで
+  await page.locator("button", { hasText: "できること・学び方" }).click();
+  await page.locator(".kuku-map").waitFor();
+  assert.ok((await page.locator(".kuku-map .cell.mastered, .kuku-map .cell.practice, .kuku-map .cell.review").count()) > 10);
+  await page.screenshot({ path: `${SHOTS}/${name}-rec-map.png`, fullPage: true });
+  await page.locator(".kuku-map .cell:not([disabled])").first().click();
+  await page.locator(".detail").waitFor();
+  await page.screenshot({ path: `${SHOTS}/${name}-rec-detail.png` });
+  await page.locator(".tabs .chip", { hasText: "学び方" }).click();
+  await page.locator(".trend").first().waitFor();
+  assert.equal(await page.locator(".trend").count(), 6);
+  await page.screenshot({ path: `${SHOTS}/${name}-rec-ways.png`, fullPage: true });
+  await page.locator(".tabs .chip", { hasText: "これまで" }).click();
+  await page.locator(".past li").first().waitFor();
+  await page.screenshot({ path: `${SHOTS}/${name}-rec-past.png` });
+  await press("もどる");
+  // 苦手克服：まちがえた問題から出る。ぜんぶ自分の力で解く
+  await page.locator("button", { hasText: "苦手" }).first().click();
+  await page.locator(".formula").waitFor();
+  const asked = [];
+  while (!(await page.locator(".result").count())) {
+    asked.push(await page.locator(".formula").innerText());
+    const [a, b] = (await page.locator(".formula").innerText()).match(/\d+/g).map(Number);
+    await page.keyboard.type(String(a * b));
+    await page.keyboard.press("Enter");
+    await settle();
+  }
+  assert.ok(asked.length >= 1 && asked.length <= 10, `苦手克服の問題数 ${asked.length}`);
+  await page.screenshot({ path: `${SHOTS}/${name}-weak-result.png`, fullPage: true });
   console.log(name, "grow OK", n, "問");
   await page.close();
 }

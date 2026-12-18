@@ -239,3 +239,40 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 @media(max-width:480px){.type{font-size:0;width:11px;height:11px;padding:0;border-radius:50%;margin-right:4px;vertical-align:1px}.type *{display:none}}
 /* スマホでは、名前とHPを2だんにする（長い名前でも重ならない） */
 @media(max-width:480px),(max-height:480px){.hp{grid-template-columns:1fr}.hp b{overflow:hidden;text-overflow:clip}.hp span{grid-row:2}.hp .bar{grid-column:1;grid-row:3}}
+/* ホームの小さいボタン */
+.subs .btn{min-height:64px;font-size:18px}.subs small{font-size:12px}
+.compare p,.suggest p{margin:0 0 8px}.suggest{display:grid;gap:4px}
+/* 学習の記録 */
+.record .top{display:flex;align-items:center;gap:14px}.record h1{margin:0}
+.tabs{display:flex;gap:8px;margin:12px 0}.tabs .chip{flex:1;min-height:52px;font-weight:800;font-size:18px}
+.tabs .chip[aria-selected=true]{background:var(--ink);color:#fff;--d:#000}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.legend p{width:100%;margin:4px 0}
+.cell{display:grid;place-items:center;width:100%;aspect-ratio:1;border:0;border-radius:8px;font:800 18px/1 inherit;color:var(--ink);background:#eef1f6}
+.legend .cell{width:30px;height:30px;font-size:16px}
+.cell.mastered{background:#c9efc8;color:#1f7a32}.cell.practice{background:#ffeab0;color:#8a5a00}.cell.review{background:#ffd2bd;color:#b23d14}.cell.none{color:#a9b2c2}
+.cell.sel,.skill.sel{outline:4px solid #1668d8}
+.kuku-map{display:grid;grid-template-columns:auto repeat(9,1fr);gap:4px;align-items:center}
+.kuku-map>b{font-size:14px;text-align:center;white-space:nowrap;padding-right:4px}
+.skills{display:flex;flex-wrap:wrap;gap:6px}
+.skill{display:flex;align-items:center;gap:6px;border:0;border-radius:10px;padding:5px 10px;font:600 15px/1.4 inherit;background:#eef1f6;color:var(--ink)}
+.skill i{font-style:normal;font-weight:800}
+.skill.mastered{background:#c9efc8}.skill.practice{background:#ffeab0}.skill.review{background:#ffd2bd}
+.detail{border:3px solid #1668d8}.hist{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none;margin:6px 0}
+.hist li{display:grid;justify-items:center;background:#ffeab0;border-radius:10px;padding:4px 8px}.hist li.self{background:#c9efc8}.hist small{font-size:11px}
+.period-key{display:flex;align-items:center;gap:6px}.period-key i{display:inline-block;width:22px;height:10px;border-radius:5px}.period-key .now{background:#5aa9e6}.period-key .before{background:#c4ccd8}
+.trend{border-top:1px solid #e3e8ef}.row-bar{display:grid;grid-template-columns:9em 1fr 12em;align-items:center;gap:10px;width:100%;padding:10px 0;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.row-bar .name{font-weight:800}.row-bar .num{font-size:14px}
+.track{position:relative;display:grid;gap:4px;min-height:24px;align-content:center}
+.track em{font-style:normal;font-size:13px;color:var(--soft)}
+.fill{display:block;height:16px;border-radius:8px;background:#5aa9e6}.fill.before{height:8px;background:#c4ccd8}
+.up{display:block;color:#1f7a32;font-size:13px}
+.examples{margin:0 0 10px;padding-left:1.2em;font-size:15px}.examples small{margin-right:8px;color:var(--soft)}
+.past{list-style:none;padding:0}.past li{display:grid;grid-template-columns:4em 1fr auto;gap:10px;padding:10px 4px;border-bottom:1px solid #e3e8ef}
+@media(max-width:480px){
+  .row-bar{grid-template-columns:1fr;gap:4px}.row-bar .num{font-size:13px}
+  .kuku-map{gap:2px}.kuku-map>b{font-size:11px}.cell{font-size:14px;border-radius:6px}
+  .past li{grid-template-columns:3.4em 1fr;font-size:14px}.past li span:last-child{grid-column:2}
+  .tabs .chip{font-size:15px}
+}
+.was{display:block;color:var(--soft);font-size:12px}
+.menu .subs{grid-column:1/-1}

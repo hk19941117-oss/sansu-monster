@@ -10,9 +10,23 @@ import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 const label = (a: Attempt) => UNITS[a.unit].full(a.question);
 const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(a.question), a])).values()];
 
-export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void }) {
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const [bondUp, setBondUp] = useState<number | null>(null);
+  // 前回（同じ練習・同じむずかしさ）との比べ。よい・わるいは言わず、数だけ並べる
+  const [prev, setPrev] = useState<{ n: number; self: number } | null>(null);
+  useEffect(() => {
+    const st = p.session.setting;
+    if (st.mode) return;
+    void (async () => {
+      const before = (await p.store.db.sessions.orderBy("startedAt").reverse().toArray()).find(
+        (s) => s.id !== p.session.id && s.monsterId === p.monster.id && s.startedAt < p.session.startedAt && !s.setting.mode && s.setting.unit === st.unit && s.setting.level === st.level,
+      );
+      if (!before) return;
+      const xs = (await p.store.attemptsOf(before.id)).filter((a) => !a.again);
+      if (xs.length) setPrev({ n: xs.length, self: xs.filter((a) => a.outcome === "first").length });
+    })();
+  }, [p.store, p.session, p.monster.id]);
   useEffect(() => {
     void p.store.attemptsOf(p.session.id).then(setList);
     // 仲良し度が上がったか。この回の記録を除いた時と比べる
@@ -125,6 +139,23 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           )}
         </div>
       </section>
+      {prev && (
+        <section className="window compare">
+          <p>
+            <T>{`前回：${prev.n}{問|もん}のうち${prev.self}{問|もん}　→　今回：${n}{問|もん}のうち${first}{問|もん}を、さいしょから自分の力で`}</T>
+          </p>
+        </section>
+      )}
+      {!hatch && !p.grow && p.weak > 0 && p.session.setting.mode !== "nigate" && (
+        <section className="window suggest">
+          <p>
+            <T>{`もう一度ためしたい{問題|もんだい}が${Math.min(p.weak, 10)}こあるよ。`}</T>
+          </p>
+          <Btn onClick={p.onWeak}>
+            <T>{"{苦手|にがて}{克服|こくふく}をする"}</T>
+          </Btn>
+        </section>
+      )}
       {hatch || p.grow ? (
         <Btn kind="main" onClick={hatch ? p.onHatch : p.onGrow}>
           {hatch ? "たまごを見る" : "ようすを見る"}

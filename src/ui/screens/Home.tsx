@@ -8,7 +8,7 @@ import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
 import { describe } from "./describe";
 
-export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRefresh: () => void }) {
+export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onWeak: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
@@ -122,6 +122,22 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
               <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>
             </small>
           </Btn>
+          {!egg && (
+            <div className="row two subs">
+              <Btn onClick={p.onWeak} disabled={p.snap.weak === 0}>
+                <T>{"{苦手|にがて}{克服|こくふく}"}</T>
+                <small>
+                  <T>{p.snap.weak ? `もう一度ためしたい{問題|もんだい} ${Math.min(p.snap.weak, 10)}こ` : "今はないよ"}</T>
+                </small>
+              </Btn>
+              <Btn onClick={p.onRecord}>
+                <T>{"{学習|がくしゅう}の{記録|きろく}"}</T>
+                <small>
+                  <T>{"できること・学び方"}</T>
+                </small>
+              </Btn>
+            </div>
+          )}
         </nav>
       )}
     </main>

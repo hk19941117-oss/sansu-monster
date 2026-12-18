@@ -10,10 +10,11 @@ import { Home } from "./screens/Home";
 import { ChooseEgg } from "./screens/ChooseEgg";
 import { Play } from "./screens/Play";
 import { Prepare } from "./screens/Prepare";
+import { Record } from "./screens/Record";
 import { Result } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
 
-type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session } | { at: "hatch" } | { at: "grow" };
+type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session } | { at: "hatch" } | { at: "grow" } | { at: "record" };
 
 export function App() {
   const store = useMemo(() => new Store(), []);
@@ -40,6 +41,16 @@ export function App() {
     const session = await store.startSession(m, s);
     await refresh();
     setView({ at: "play", session });
+  };
+  // 苦手克服。出す問題がなければホームのまま
+  const weak = async () => {
+    const m = snap?.monster;
+    if (!m) return;
+    if (await store.restUntil()) return home();
+    const session = await store.startWeak(m);
+    await refresh();
+    if (session) setView({ at: "play", session });
+    else setView({ at: "home" });
   };
   const home = () => refresh().then(() => setView({ at: "home" })).catch(fail);
 
@@ -100,15 +111,18 @@ export function App() {
         store={store}
         session={view.session}
         monster={monster}
-        onAgain={() => start(view.session.setting)}
+        onAgain={() => (view.session.setting.mode === "nigate" ? weak() : start(view.session.setting))}
         onOther={() => setView({ at: "prepare" })}
         onHome={home}
         onHatch={() => setView({ at: "hatch" })}
         grow={snap.growReady}
+        weak={snap.weak}
+        onWeak={() => void weak().catch(fail)}
         onGrow={() => setView({ at: "grow" })}
       />
     );
   else if (view.at === "hatch") body = <Hatch store={store} monster={monster} onDone={home} />;
+  else if (view.at === "record") body = <Record store={store} monster={monster} onBack={home} onPractice={(s) => void start(s).catch(fail)} onWeak={() => void weak().catch(fail)} />;
   else if (view.at === "grow") body = <Grow store={store} monster={monster} onDone={home} onError={fail} />;
   else
     body = (
@@ -120,6 +134,8 @@ export function App() {
         onSettings={() => setView({ at: "settings" })}
         onHatch={() => setView({ at: "hatch" })}
         onGrow={() => setView({ at: "grow" })}
+        onRecord={() => setView({ at: "record" })}
+        onWeak={() => void weak().catch(fail)}
         onRefresh={home}
       />
     );

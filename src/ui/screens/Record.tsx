@@ -1,0 +1,238 @@
+import { useEffect, useRef, useState } from "react";
+import { MARK, type Mastery, type MasteryState } from "../../engine/mastery";
+import { clearlyUp, type TrendBar } from "../../engine/trend";
+import type { PracticeSetting, UnitId } from "../../engine/types";
+import { UNITS } from "../../engine/units";
+import type { Monster, Session, Store } from "../../storage/db";
+import { Btn, T } from "../bits";
+import { describe } from "./describe";
+
+type Tab = "map" | "ways" | "past";
+const STATE_NAME: Record<MasteryState, string> = { none: "まだ", practice: "れんしゅう{中|ちゅう}", mastered: "できる", review: "もう一度" };
+const md = (day: string) => day.slice(5).replace(/^0/, "").replace("-0", "/").replace("-", "/");
+const ORDER: UnitId[] = ["gyaku", "warizan", "amari", "nanju", "tashizan", "hikizan", "tani", "tokei"];
+/** 問題を、答えをかくした形で（例 17÷5＝□あまり□） */
+const ask = (m: Mastery) => {
+  const u = UNITS[m.unit];
+  if (u.lead) return u.lead(m.last);
+  const ps = u.parts(m.last);
+  return ps.map((p, i) => p + (i < ps.length - 1 ? "□" : "")).join("");
+};
+
+/** 学習の記録。最初に「できること（習熟度マップ）」を見せる */
+export function Record({ store, monster, onBack, onPractice, onWeak }: { store: Store; monster: Monster; onBack: () => void; onPractice: (s: PracticeSetting) => void; onWeak: () => void }) {
+  const [tab, setTab] = useState<Tab>("map");
+  const [m, setM] = useState<Map<string, Mastery> | null>(null);
+  const [trend, setTrend] = useState<{ now: TrendBar[]; before: TrendBar[] | null } | null>(null);
+  const [past, setPast] = useState<{ s: Session; n: number; self: number }[] | null>(null);
+  useEffect(() => {
+    void store.mastery().then(setM);
+    void store.trend(monster).then(setTrend);
+    void (async () => {
+      const ss = (await store.db.sessions.orderBy("startedAt").reverse().toArray()).filter((s) => s.monsterId === monster.id).slice(0, 30);
+      const all = await store.db.attempts.where("monsterId").equals(monster.id).toArray();
+      setPast(ss.map((s) => { const xs = all.filter((a) => a.sessionId === s.id && !a.again); return { s, n: xs.length, self: xs.filter((a) => a.outcome === "first").length }; }).filter((x) => x.n > 0));
+    })();
+  }, [store, monster]);
+
+  return (
+    <main className="page record">
+      <header className="top">
+        <Btn onClick={onBack}>もどる</Btn>
+        <h1>
+          <T>{"{学習|がくしゅう}の{記録|きろく}"}</T>
+        </h1>
+      </header>
+      <div className="tabs" role="tablist">
+        {(
+          [
+            ["map", "できること"],
+            ["ways", "学び方"],
+            ["past", "これまで"],
+          ] as [Tab, string][]
+        ).map(([k, name]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className="chip" onClick={() => setTab(k)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {tab === "map" && m && <MapTab m={m} onPractice={onPractice} onWeak={onWeak} />}
+      {tab === "ways" && trend && <WaysTab trend={trend} />}
+      {tab === "past" && past && (
+        <ul className="past">
+          {past.length === 0 && <li>まだ記録がないよ。</li>}
+          {past.map(({ s, n, self }) => (
+            <li key={s.id}>
+              <span>{md(s.startedAt.slice(0, 10))}</span>
+              <span>
+                <T>{describe(s.setting)}</T>
+              </span>
+              <span>
+                <T>{`${n}{問|もん}（自分の力で${self}{問|もん}）`}</T>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}
+
+function MapTab({ m, onPractice, onWeak }: { m: Map<string, Mastery>; onPractice: (s: PracticeSetting) => void; onWeak: () => void }) {
+  const [sel, setSel] = useState<Mastery | null>(null);
+  const all = [...m.values()];
+  const count = (s: MasteryState) => all.filter((x) => x.state === s).length;
+  const weak = count("review") + all.filter((x) => x.state === "practice" && x.history.some((h) => h.outcome !== "first")).length;
+  const cell = (x: Mastery | undefined, label: string, key: string) => {
+    const st = x?.state ?? "none";
+    return (
+      <button key={key} type="button" className={`cell ${st}${sel && x && sel.skill === x.skill ? " sel" : ""}`} aria-label={`${label} ${st}`} disabled={!x} onClick={() => x && setSel(x)}>
+        {MARK[st]}
+      </button>
+    );
+  };
+  return (
+    <>
+      <section className="window legend">
+        {(["mastered", "review", "practice", "none"] as MasteryState[]).map((s) => (
+          <span key={s} className={`cell ${s}`} aria-hidden>
+            {MARK[s]}
+          </span>
+        )).flatMap((el, i) => [el, <span key={`t${i}`}><T>{STATE_NAME[(["mastered", "review", "practice", "none"] as MasteryState[])[i]]}</T></span>])}
+        <p className="small">
+          <T>{`できる ${count("mastered")}こ　もう一度 ${count("review")}こ　れんしゅう{中|ちゅう} ${count("practice")}こ`}</T>
+        </p>
+        {weak > 0 && (
+          <Btn kind="main" onClick={onWeak}>
+            <T>{`{苦手|にがて}{克服|こくふく}をする（${Math.min(weak, 10)}{問|もん}）`}</T>
+          </Btn>
+        )}
+      </section>
+      {sel && <Detail x={sel} onPractice={onPractice} onClose={() => setSel(null)} />}
+      <section className="window">
+        <h2>九九</h2>
+        <div className="kuku-map">
+          <span />
+          {Array.from({ length: 9 }, (_, b) => (
+            <b key={`h${b}`}>{b + 1}</b>
+          ))}
+          {Array.from({ length: 9 }, (_, a) => [
+            <b key={`r${a}`}>
+              <T>{`${a + 1}の{段|だん}`}</T>
+            </b>,
+            ...Array.from({ length: 9 }, (_, b) => cell(m.get(`kuku:${a + 1}x${b + 1}`), `${a + 1}×${b + 1}`, `${a}x${b}`)),
+          ])}
+        </div>
+      </section>
+      {ORDER.map((u) => {
+        const xs = all.filter((x) => x.unit === u).sort((a, b) => a.skill.localeCompare(b.skill));
+        if (!xs.length) return null;
+        return (
+          <section className="window" key={u}>
+            <h2>
+              <T>{UNITS[u].name}</T>
+            </h2>
+            <div className="skills">
+              {xs.slice(0, 60).map((x) => (
+                <button key={x.skill} type="button" className={`skill ${x.state}${sel?.skill === x.skill ? " sel" : ""}`} onClick={() => setSel(x)}>
+                  <i>{MARK[x.state]}</i>
+                  <T>{ask(x)}</T>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+function Detail({ x, onPractice, onClose }: { x: Mastery; onPractice: (s: PracticeSetting) => void; onClose: () => void }) {
+  const kuku = x.unit === "kuku";
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [x.skill]);
+  return (
+    <section ref={ref} className="window detail" role="dialog" aria-label="問題の記録">
+      <h2>
+        <T>{`${ask(x)}　${MARK[x.state]} ${STATE_NAME[x.state]}`}</T>
+      </h2>
+      <ol className="hist">
+        {x.history.slice(-12).map((h, i) => (
+          <li key={i} className={h.outcome === "first" ? "self" : ""}>
+            <b>{h.outcome === "first" ? "○" : "△"}</b>
+            <small>{md(h.day)}</small>
+          </li>
+        ))}
+      </ol>
+      <p className="small">
+        <T>{`○ は、さいしょから自分の力で正かい。△ は、考え直したり、ヒントや{解説|かいせつ}を見たりした時。${x.due && x.state === "mastered" ? `　{次|つぎ}にたしかめる日：${md(x.due)}` : ""}`}</T>
+      </p>
+      <div className="row two">
+        <Btn kind="main" onClick={() => onPractice(kuku ? { unit: "kuku", level: 1, dans: [x.last.a], count: 10 } : { unit: x.unit, level: x.level as 1, dans: [], count: 10 })}>
+          <T>{kuku ? `${x.last.a}の{段|だん}を{練習|れんしゅう}する` : "この{練習|れんしゅう}をする"}</T>
+        </Btn>
+        <Btn onClick={onClose}>とじる</Btn>
+      </div>
+    </section>
+  );
+}
+
+function WaysTab({ trend }: { trend: { now: TrendBar[]; before: TrendBar[] | null } }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <section className="window ways-chart">
+      <h2>
+        <T>{"この{育成|いくせい}での学び方"}</T>
+      </h2>
+      {trend.before && (
+        <p className="small period-key">
+          <i className="now" /> いま　<i className="before" />
+          <T>{"{進化|しんか}する前"}</T>
+        </p>
+      )}
+      {trend.now.map((b, i) => {
+        const before = trend.before?.[i];
+        return (
+          <div key={b.key} className="trend">
+            <button type="button" className="row-bar" onClick={() => setOpen(open === b.key ? null : b.key)} aria-expanded={open === b.key}>
+              <span className="name">
+                <T>{b.label}</T>
+              </span>
+              <span className="track">
+                {b.value === null ? (
+                  <em>
+                    <T>{"もう少し{解|と}くと見えてくるよ"}</T>
+                  </em>
+                ) : (
+                  <i className={`fill ${b.key}`} style={{ width: `${b.value * 100}%` }} />
+                )}
+                {before && before.value !== null && <i className="fill before" style={{ width: `${before.value * 100}%` }} />}
+              </span>
+              <span className="num">
+                <T>{b.text}</T>
+                {before && before.value !== null && (
+                  <small className="was">
+                    <T>{`{進化|しんか}する前：${before.text}`}</T>
+                  </small>
+                )}
+                {clearlyUp(b, before) && <b className="up">前より上がったね</b>}
+              </span>
+            </button>
+            {open === b.key && b.examples.length > 0 && (
+              <ul className="examples">
+                {b.examples.map((e, j) => (
+                  <li key={j}>
+                    {e.day && <small>{md(e.day)}</small>}
+                    <T>{e.text}</T>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
