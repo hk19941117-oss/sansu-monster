@@ -39,6 +39,11 @@ export const GAME = {
     /** 解説を見た問題を、何問あとにもう一度出すか */
     againAfter: 3,
   },
+  /** 1問の制限時間（秒）。むずかしさ（1〜3）ごとの長さに、練習ごとの倍率をかける。時間切れはHPが減って次の問題へ */
+  time: {
+    base: { 1: 30, 2: 20, 3: 15 } as Record<number, number>,
+    pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1 } as Record<string, number>,
+  },
   /** やりすぎ防止：続けてこの分数練習したら、この分数休む */
   rest: { playMin: 20, breakMin: 5 },
   questionCounts: [5, 10, 20, 30, 50],

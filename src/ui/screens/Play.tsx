@@ -10,7 +10,7 @@ import type { Monster, Session, Store } from "../../storage/db";
 import { Btn, Clock, Dots, Fighter, Hissan, MonsterArt, plain, T } from "../bits";
 import { Backdrop } from "../Scene";
 
-type Phase = "answer" | "choose" | "right" | "explain";
+type Phase = "answer" | "choose" | "right" | "explain" | "timeout";
 /** 答えの欄の文字と、今書いている欄 */
 type Typed = { v: string[]; at: number };
 const EMPTY: Typed = { v: [], at: 0 };
@@ -37,6 +37,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const [inputs, setInputs] = useState<number[]>([]);
   const [hintStep, setHintStep] = useState(0);
   const [slow, setSlow] = useState(false);
+  /** 制限時間のうち使った時間（ミリ秒）と、数え直した回数 */
+  const [used, setUsed] = useState(0);
+  const [round, setRound] = useState(0);
   const shownAt = useRef(performance.now());
   const askedAt = useRef(performance.now());
   const firstMs = useRef<number | null>(null);
@@ -65,7 +68,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   }, []);
 
   const finish = useCallback(
-    (p: { inputs: number[]; explained: boolean }) => {
+    (p: { inputs: number[]; explained: boolean; timedOut?: boolean }) => {
       if (saving.current) return;
       const outcome = outcomeOf({ tries: p.inputs.length, hintSteps: hintStep, explained: p.explained });
       setDone((d) => [...d, { outcome, again }]);
@@ -76,6 +79,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           hintSteps: hintStep,
           elapsedMs: hidden.current ? null : firstMs.current,
           rushed: rushed.current,
+          timedOut: p.timedOut,
         })
         .catch(onError);
     },
@@ -93,6 +97,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     moving.current = false;
     setAt({ index: s.index, questions: s.questions });
     setTyped(EMPTY);
+    setUsed(0);
     setPhase("answer");
     setInputs([]);
     setHintStep(0);
@@ -131,7 +136,32 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     setPhase("choose");
   }, [raws, typed.at, phase, inputs, unit, question, finish]);
 
+  // 制限時間。答える時だけ進み、ヒントのあとや「もう一度」では、また最初から。画面が隠れている間は止める
+  const limit = (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * 1000;
+  useEffect(() => {
+    if (phase !== "answer") return;
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now();
+      if (!document.hidden) setUsed((u) => u + (now - last));
+      last = now;
+    }, 100);
+    return () => clearInterval(id);
+  }, [phase, round, index]);
+  useEffect(() => {
+    if (phase !== "answer" || used < limit) return;
+    setPhase("timeout");
+    finish({ inputs, explained: true, timedOut: true });
+  }, [used, limit, phase, inputs, finish]);
+  useEffect(() => {
+    if (phase !== "timeout") return;
+    const id = setTimeout(() => void next(), 2600);
+    return () => clearTimeout(id);
+  }, [phase, next]);
+
   const resume = (withHint: boolean) => {
+    setRound((r) => r + 1);
+    setUsed(0);
     if (withHint) setHintStep((h) => Math.min(h + 1, hints.length));
     setTyped(EMPTY);
     askedAt.current = performance.now();
@@ -185,7 +215,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const hint = hintStep > 0 ? hints[hintStep - 1] : null;
   const outcome = outcomeOf({ tries: inputs.length, hintSteps: hintStep, explained: false });
   const shown = phase === "explain" ? explain : phase === "answer" ? hint : null;
-  const answer = phase === "explain" ? fieldsOf(unit.answer(question)) : raws;
+  const answer = phase === "explain" || phase === "timeout" ? fieldsOf(unit.answer(question)) : raws;
   // 式が長い時に、はみ出さないよう文字を小さくするための、おおよその横はば（em）
   const slot = unit.slot ?? 2.1;
   const width = [...plain(parts.join(""))].reduce((n, c) => n + (/[\dA-Za-ln-z]/.test(c) ? 0.66 : 1.02), count * (slot + 0.4));
@@ -193,7 +223,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
   const myHp = Math.max(0, state.myHp - (missed ? GAME.battle.hit : 0));
   const heal = phase === "right" ? ((inputs.length > 1 ? 1 : 0) + (again ? 1 : 0)) * GAME.battle.hit : 0;
-  const hurt = phase === "choose" && inputs.length === 1;
+  const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && inputs.length === 0);
   const enemy = ENEMIES[session.enemy];
   const me = formOf(monster.species, monster.seenStage, monster.branch);
 
@@ -212,13 +242,16 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
         >
           <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={240} />
         </Fighter>
-        <Fighter side="enemy" name={enemy.name} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
+        <Fighter side="enemy" name={enemy.name} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
           <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />
         </Fighter>
       </header>
 
       <div className="board">
         <section className="ask">
+          <div className={`timer${limit - used < Math.min(5000, limit / 3) ? " soon" : ""}`} role="timer" aria-label="のこり時間">
+            <i style={{ width: `${phase === "answer" ? Math.max(0, 100 - (used / limit) * 100) : phase === "timeout" ? 0 : 100}%` }} />
+          </div>
           {unit.lead && (
             <p className="lead">
               <T>{unit.lead(question)}</T>
@@ -262,6 +295,12 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
             {phase === "explain" && (
               <p>
                 <T>{explain.text}</T>
+              </p>
+            )}
+            {phase === "timeout" && (
+              <p>
+                <b>時間切れ！</b>
+                <T>{`　答えは、${unit.full(question)}。あとで、もう一度出るよ。`}</T>
               </p>
             )}
             {phase === "answer" && hint && (

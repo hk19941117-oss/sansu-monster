@@ -31,6 +31,8 @@ export type Attempt = {
   xp: number;
   /** 解説を見たあとに出し直した問題への解答 */
   again: boolean;
+  /** 時間切れで終わった問題（解説を見たのと同じあつかい） */
+  timedOut?: boolean;
 };
 export type Session = {
   id: string;
@@ -180,7 +182,7 @@ export class Store {
   async finishQuestion(
     sessionId: string,
     index: number,
-    r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean },
+    r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean; timedOut?: boolean },
     now = new Date(),
   ): Promise<Attempt | null> {
     const { db } = this;
@@ -220,6 +222,7 @@ export class Store {
         elapsedMs: unit.timed(question) ? r.elapsedMs : null,
         xp: xpFor(unit.xpKind, outcome, rewardedToday, r.rushed, again),
         again,
+        ...(r.timedOut ? { timedOut: true } : {}),
       };
       await db.attempts.add(a);
       const questions = [...s.questions];

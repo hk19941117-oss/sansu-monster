@@ -7,7 +7,7 @@ export type Branch = "sera" | "garu" | "ruka";
 export const BRANCHES: Branch[] = ["sera", "garu", "ruka"];
 
 /** 判定に使う解答記録の項目 */
-export type Rec = { at: string; day: string; unit: UnitId; level: number; question: Question; outcome: Outcome; hintSteps: number; again: boolean; selfSolvedLater: boolean };
+export type Rec = { at: string; day: string; unit: UnitId; level: number; question: Question; outcome: Outcome; hintSteps: number; again: boolean; selfSolvedLater: boolean; timedOut?: boolean };
 
 /** 点のもとになった数。児童に見せる理由の文は、すべてここから作る */
 export type Facts = {
@@ -62,7 +62,7 @@ export function factsOf(recs: Rec[]): Facts {
     firstRight: right(xs),
     firstHalf: { n: half, right: right(xs.slice(0, half)) },
     secondHalf: { n: xs.length - half, right: right(xs.slice(half)) },
-    misses: missed.length,
+    misses: missed.filter((a) => !a.timedOut).length,
     backAfterMiss: missed.filter((a) => a.outcome === "retry" || a.outcome === "hint").length,
     missedItems: missedItems.size,
     laterSolvedItems: laterSolved,

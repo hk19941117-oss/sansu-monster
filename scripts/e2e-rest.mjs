@@ -47,6 +47,17 @@ await page.clock.fastForward("02:05");
 await page.locator("button", { hasText: "つづきから" }).waitFor();
 await press("つづきから");
 await answer();
+// 制限時間：九九のやさしいは30秒。過ぎると相手の攻撃でHPが減り、答えを見せて次の問題へ
+await page.locator(".slot.answer").waitFor();
+const before = await page.locator(".me .hp span").innerText();
+await page.clock.runFor(31_000);
+await page.locator(".say", { hasText: "時間切れ" }).waitFor();
+assert.ok(await page.locator(".enemy .body.attack").count());
+await page.screenshot({ path: `${process.env.SHOTS ?? "shots"}/timeout.png` });
+assert.notEqual(await page.locator(".me .hp span").innerText(), before);
+await page.clock.fastForward("00:03");
+await page.locator(".slot.answer").waitFor();
+assert.equal((await page.locator(".slot.answer").innerText()).trim(), "");
 assert.deepEqual(errors, []);
 console.log("rest OK");
 await browser.close();

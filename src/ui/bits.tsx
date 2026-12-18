@@ -59,7 +59,10 @@ export function Bar({ value, max, label }: { value: number; max: number; label: 
 export function Fighter({ side, name, hp, max, act, pop, good = false, children }: { side: "me" | "enemy"; name: string; hp: number; max: number; act: string; pop: string; good?: boolean; children: ReactNode }) {
   return (
     <div className={`fighter ${side}`}>
-      <div className={`body ${act}`}>{children}</div>
+      <div className={`body ${act}`}>
+        {children}
+        {(act === "hurt" || act === "beaten") && <i className="burst" aria-hidden />}
+      </div>
       <div className="hp">
         <b>
           <T>{name}</T>

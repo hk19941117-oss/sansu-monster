@@ -37,6 +37,8 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   for (let battle = 0; battle < 20; battle++) {
     while (!(await page.locator(".result").count())) await answer();
     if (await page.locator("button", { hasText: "ようすを見る" }).count()) break;
+    // 1回ごとに次の日にする（結果の画面には制限時間がないので、ここで進める）
+    await page.clock.fastForward("24:00:00");
     if (await page.locator("button", { hasText: "たまごを見る" }).count()) {
       await press("たまごを見る");
       await page.waitForTimeout(2200);
@@ -45,8 +47,6 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
     } else await press("同じ");
     // 次のバトルの問題が出てから進める
     await page.locator(".formula").waitFor();
-    // 1回ごとに次の日にする
-    await page.clock.fastForward("24:00:00");
   }
   await press("ようすを見る");
   await page.locator(".way").first().waitFor({ timeout: 8000 });
