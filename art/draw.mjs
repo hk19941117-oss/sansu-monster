@@ -1,11 +1,11 @@
 // 幼年期：頭が大きく、体は小さく丸い。目は低く、左右に離す。
-const C={
+export const C={
  hidamo:{ink:"#8f2f2c",m:["#ff8566","#ee6450","#ffab8d"],w:["#ffc24d","#f29a2e"],l:["#fff0cf","#ffdca6"],h:["#fff3d6","#f2d3a0"],e:"#4a1c1c",i:"#c9523a",k:"#ff5f62"},
  shizumo:{ink:"#2b6a9e",m:["#8ed8fa","#62bcec","#c2ecff"],w:["#6fe0d4","#3fc0bd"],l:["#ffffff","#dcf2fb"],h:["#4db5f2","#2f94da"],e:"#16355c",i:"#2f86c9",k:"#ff8fae"},
  mebumo:{ink:"#7a6a35",m:["#fff0bd","#f2d98f","#fffbe6"],w:["#8ed663","#62b649"],l:["#ffffff","#fbeec6"],h:["#ff9fbd","#f37a9f"],e:"#43331a",i:"#8a6a2a",k:"#ff9f8c"},
 };
 const PASTEL={hidamo:{m:["#ffa58c","#f98a74","#ffc9b5"]},shizumo:{m:["#a9e2fb","#84cdf3","#d6f4ff"]},mebumo:{m:["#fff3cc","#f6e0a2","#fffdf0"]}};
-const O={
+export const O={
  flame:"M0 0C-36 -2 -50 -28 -36 -56C-30 -48 -22 -46 -16 -50C-20 -76 -6 -94 14 -106C14 -84 30 -74 36 -54C42 -34 30 -2 0 0Z",
  flameIn:"M1 -5C-17 -8 -19 -28 -4 -46C4 -34 20 -30 16 -15C13 -7 8 -5 1 -5Z",
  horn:"M-18 8C-22 -16 -18 -38 -4 -48C6 -54 16 -48 18 -36C21 -20 22 -6 18 10Z",

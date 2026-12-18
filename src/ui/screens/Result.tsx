@@ -9,7 +9,7 @@ import { Bar, Btn, MonsterArt, T } from "../bits";
 const label = (a: Attempt) => UNITS[a.unit].full(a.question);
 const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(a.question), a])).values()];
 
-export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void }) {
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   useEffect(() => {
     void p.store.attemptsOf(p.session.id).then(setList);
@@ -103,17 +103,17 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
         </section>
       )}
       <section className="window gain">
-        <MonsterArt species={p.monster.species} stage={p.monster.seenStage} size={96} idle={hatch} />
+        <MonsterArt species={p.monster.species} stage={p.monster.seenStage} branch={p.monster.branch} size={96} idle={hatch || p.grow} />
         <div>
           <p>
-            <T>{hatch ? "あれ、たまごのようすが…" : after.level > before.level && before.stage === "baby" ? `{経験値|けいけんち} ＋${xp}　レベル${before.level}から${after.level}になった！` : `{経験値|けいけんち} ＋${xp}`}</T>
+            <T>{hatch ? "あれ、たまごのようすが…" : p.grow ? "あれ、ようすが…" : after.level > before.level && before.stage === "baby" ? `{経験値|けいけんち} ＋${xp}　レベル${before.level}から${after.level}になった！` : `{経験値|けいけんち} ＋${xp}`}</T>
           </p>
           {!hatch && <Bar value={after.into} max={after.need} label="けいけんち" />}
         </div>
       </section>
-      {hatch ? (
-        <Btn kind="main" onClick={p.onHatch}>
-          たまごを見る
+      {hatch || p.grow ? (
+        <Btn kind="main" onClick={hatch ? p.onHatch : p.onGrow}>
+          {hatch ? "たまごを見る" : "ようすを見る"}
         </Btn>
       ) : (
         <nav className="row three after">

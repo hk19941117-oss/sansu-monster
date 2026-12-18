@@ -5,7 +5,7 @@ import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { outcomeOf } from "../../engine/progress";
 import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
-import { ENEMIES, SPECIES } from "../../monsters/catalog";
+import { ENEMIES, formOf } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
 import { Btn, Clock, Dots, Fighter, Hissan, MonsterArt, plain, T } from "../bits";
 import { Backdrop } from "../Scene";
@@ -195,7 +195,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const heal = phase === "right" ? ((inputs.length > 1 ? 1 : 0) + (again ? 1 : 0)) * GAME.battle.hit : 0;
   const hurt = phase === "choose" && inputs.length === 1;
   const enemy = ENEMIES[session.enemy];
-  const me = SPECIES[monster.species].forms[monster.seenStage];
+  const me = formOf(monster.species, monster.seenStage, monster.branch);
 
   return (
     <main className="play">
@@ -210,7 +210,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           pop={heal ? `＋${heal}` : hurt ? `−${GAME.battle.hit}` : ""}
           good={heal > 0}
         >
-          <MonsterArt species={monster.species} stage={monster.seenStage} size={240} />
+          <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={240} />
         </Fighter>
         <Fighter side="enemy" name={enemy.name} hp={state.enemyHp} max={state.enemyMax} act={phase === "right" ? (won ? "beaten" : "hurt") : ""} pop={phase === "right" ? `−${GAME.battle.hit}` : ""}>
           <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />

@@ -1,13 +1,12 @@
-import hidamoBaby from "../assets/monsters/hidamo_baby.svg";
-import hidamoEgg from "../assets/monsters/hidamo_egg.svg";
-import shizumoBaby from "../assets/monsters/shizumo_baby.svg";
-import shizumoEgg from "../assets/monsters/shizumo_egg.svg";
-import mebumoBaby from "../assets/monsters/mebumo_baby.svg";
-import mebumoEgg from "../assets/monsters/mebumo_egg.svg";
 import goturou from "../assets/monsters/enemy_goturou.svg";
 import kinoppe from "../assets/monsters/enemy_kinoppe.svg";
 import moyan from "../assets/monsters/enemy_moyan.svg";
+import type { Branch } from "../engine/evolve";
 import type { Stage } from "../engine/progress";
+
+// 絵は assets/monsters の「種類_段階(_学び方).svg」。一覧だけを読み、プログラムは絵の名前を知らない
+const art = import.meta.glob("../assets/monsters/*.svg", { eager: true, import: "default" }) as Record<string, string>;
+const img = (name: string) => art[`../assets/monsters/${name}.svg`] ?? `missing:${name}`;
 
 export type SpeciesId = "hidamo" | "shizumo" | "mebumo";
 export type Form = {
@@ -16,27 +15,42 @@ export type Form = {
   image: string;
   credit: string;
 };
-export type Species = { id: SpeciesId; element: string; eggHint: string; forms: Record<Stage, Form> };
+export type Species = { id: SpeciesId; element: string; eggHint: string; forms: { egg: Form; baby: Form; growth: Record<Branch, Form> } };
 
 const own = "自作（Claude作）";
+const grownForms = (sp: SpeciesId, egg: string, head: string): Species["forms"] => ({
+  egg: { name: egg, image: img(`${sp}_egg`), credit: own },
+  baby: { name: `${head}モ`, image: img(`${sp}_baby`), credit: own },
+  growth: {
+    sera: { name: `${head}セラ`, image: img(`${sp}_growth_sera`), credit: own },
+    garu: { name: `${head}ガル`, image: img(`${sp}_growth_garu`), credit: own },
+    ruka: { name: `${head}ルカ`, image: img(`${sp}_growth_ruka`), credit: own },
+  },
+});
+
+/** 今の姿。成長期は学び方で決まる */
+export function formOf(species: SpeciesId, stage: Stage, branch?: Branch | null): Form {
+  const f = SPECIES[species].forms;
+  return stage === "growth" ? f.growth[branch ?? "sera"] : f[stage];
+}
 export const SPECIES: Record<SpeciesId, Species> = {
   hidamo: {
     id: "hidamo",
     element: "{炎|ほのお}",
     eggHint: "さわると、ぽかぽかあたたかい",
-    forms: { egg: { name: "{炎|ほのお}のたまご", image: hidamoEgg, credit: own }, baby: { name: "ヒダモ", image: hidamoBaby, credit: own } },
+    forms: grownForms("hidamo", "{炎|ほのお}のたまご", "ヒダ"),
   },
   shizumo: {
     id: "shizumo",
     element: "水",
     eggHint: "耳をあてると、水の音がする",
-    forms: { egg: { name: "水のたまご", image: shizumoEgg, credit: own }, baby: { name: "シズモ", image: shizumoBaby, credit: own } },
+    forms: grownForms("shizumo", "水のたまご", "シズ"),
   },
   mebumo: {
     id: "mebumo",
     element: "草",
     eggHint: "ときどき、はっぱのにおいがする",
-    forms: { egg: { name: "草のたまご", image: mebumoEgg, credit: own }, baby: { name: "メブモ", image: mebumoBaby, credit: own } },
+    forms: grownForms("mebumo", "草のたまご", "メブ"),
   },
 };
 

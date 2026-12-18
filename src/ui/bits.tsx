@@ -1,5 +1,6 @@
 import { Fragment, createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { SPECIES, type SpeciesId } from "../monsters/catalog";
+import { formOf, type SpeciesId } from "../monsters/catalog";
+import type { Branch } from "../engine/evolve";
 import type { Stage } from "../engine/progress";
 import type { Column, DotArray } from "../engine/types";
 
@@ -37,13 +38,13 @@ export function Btn({ kind = "plain", children, ...p }: { kind?: "main" | "plain
   );
 }
 
-export function MonsterArt({ species, stage, size, idle = false }: { species: SpeciesId; stage: Stage; size: number; idle?: boolean }) {
-  const form = SPECIES[species].forms[stage];
+export function MonsterArt({ species, stage, branch, size, idle = false, hidden = false }: { species: SpeciesId; stage: Stage; branch?: Branch | null; size: number; idle?: boolean; hidden?: boolean }) {
+  const form = formOf(species, stage, branch);
   const [missing, setMissing] = useState<string | null>(null);
-  const cls = `monster${idle ? " idle" : ""}`;
+  const cls = `monster${idle ? " idle" : ""}${hidden ? " silhouette" : ""}`;
   // 絵が見つからない時は影絵を出して、アプリは止めない
   if (missing === form.image) return <span className={`${cls} shadow`} role="img" aria-label={plain(form.name)} style={{ width: size, height: size }} />;
-  return <img className={cls} src={form.image} alt={plain(form.name)} width={size} height={size} draggable={false} onError={() => setMissing(form.image)} />;
+  return <img className={cls} src={form.image} alt={hidden ? "まだ見ぬ姿" : plain(form.name)} width={size} height={size} draggable={false} onError={() => setMissing(form.image)} />;
 }
 
 export function Bar({ value, max, label }: { value: number; max: number; label: string }) {

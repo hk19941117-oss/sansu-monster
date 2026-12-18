@@ -1,0 +1,72 @@
+// 成長期への進化を、時計を早送りして3日に分けて確かめる。npm run build の後に実行する。
+// 3問に1問まちがえて、すぐ解説を見る子：どの学び方の点も低いので、3つから選ぶ画面になる。
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+
+const PORT = Number(process.env.PORT ?? 4181);
+const SHOTS = process.env.SHOTS ?? "shots";
+const server = await preview({ preview: { port: PORT } });
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const errors = [];
+for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 820 }, phone: { width: 375, height: 667 } })) {
+  const page = await browser.newPage({ viewport });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.clock.install({ time: new Date("2026-12-18T09:00:00+09:00") });
+  await page.goto(`http://localhost:${PORT}/`);
+  const press = (t) => page.locator("button", { hasText: t }).first().click();
+  const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
+  let n = 0;
+  const answer = async () => {
+    const [a, b] = (await page.locator(".formula").innerText()).match(/\d+/g).map(Number);
+    const wrong = ++n % 3 === 0;
+    await page.keyboard.type(String(a * b + (wrong ? 1 : 0)));
+    await page.keyboard.press("Enter");
+    if (wrong) {
+      await press("解説");
+      await press("つぎへ");
+    }
+    await settle();
+  };
+  await page.locator(".egg").first().click();
+  await press("このたまごにする");
+  await press("算数の");
+  await page.locator(".five .chip", { hasText: /^20$/ }).click();
+  await page.locator(".row", { hasText: "むずかしい" }).locator(".chip", { hasText: "むずかしい" }).click();
+  await press("バトルを");
+  for (let battle = 0; battle < 20; battle++) {
+    while (!(await page.locator(".result").count())) await answer();
+    if (await page.locator("button", { hasText: "ようすを見る" }).count()) break;
+    if (await page.locator("button", { hasText: "たまごを見る" }).count()) {
+      await press("たまごを見る");
+      await page.waitForTimeout(2200);
+      await press("ホームへ");
+      await press("つづきから");
+    } else await press("同じ");
+    // 次のバトルの問題が出てから進める
+    await page.locator(".formula").waitFor();
+    // 1回ごとに次の日にする
+    await page.clock.fastForward("24:00:00");
+  }
+  await press("ようすを見る");
+  await page.locator(".way").first().waitFor({ timeout: 8000 });
+  assert.equal(await page.locator(".way").count(), 3);
+  await page.screenshot({ path: `${SHOTS}/${name}-grow-choose.png` });
+  await page.locator(".way").nth(1).click();
+  await page.locator("h1", { hasText: "ヒダガルに" }).waitFor();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${SHOTS}/${name}-grow-open.png` });
+  assert.ok((await page.locator(".talk").innerText()).includes("ガル"));
+  await press("ホームへ");
+  await page.getByRole("heading", { name: "ヒダガル" }).waitFor();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${SHOTS}/${name}-grow-home.png` });
+  // 開き直しても成長期のまま
+  await page.reload();
+  await page.getByRole("heading", { name: "ヒダガル" }).waitFor();
+  console.log(name, "grow OK", n, "問");
+  await page.close();
+}
+assert.deepEqual(errors, []);
+await browser.close();
+await server.close();

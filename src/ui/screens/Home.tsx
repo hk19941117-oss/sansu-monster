@@ -1,21 +1,22 @@
 import { useEffect, useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
-import { SPECIES } from "../../monsters/catalog";
+import { formOf } from "../../monsters/catalog";
 import { linesOf } from "../../monsters/talk";
 import type { Snapshot } from "../../storage/db";
 import { Bar, Btn, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
 import { describe } from "./describe";
 
-export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onRefresh: () => void }) {
+export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
-  const form = SPECIES[m.species].forms[m.seenStage];
+  const form = formOf(m.species, m.seenStage, m.branch);
+  const grow = p.snap.growReady;
   const egg = m.seenStage === "egg";
   const left = open ? open.questions.length - open.index : 0;
-  const until = ready ? null : p.snap.restUntil;
+  const until = ready || grow ? null : p.snap.restUntil;
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!until) return;
@@ -29,7 +30,7 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
   const resting = !!until && now < until;
   // 時計がずれても、休けいの長さより長くは待たせない
   const leftMin = until ? Math.min(GAME.rest.breakMin, Math.max(1, Math.ceil((until - now) / 60_000))) : 0;
-  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, open: !!open, playedToday: p.snap.playedToday, resting }));
+  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, grow, open: !!open, playedToday: p.snap.playedToday, resting }));
   const [said, setSaid] = useState(0);
   return (
     <main className="home">
@@ -42,7 +43,7 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
             <T>{lines[said % lines.length]}</T>
           </span>
           <span key={`hop${said}`} className={said ? "hop" : undefined}>
-            <MonsterArt species={m.species} stage={m.seenStage} size={240} idle />
+            <MonsterArt species={m.species} stage={m.seenStage} branch={m.branch} size={240} idle />
           </span>
         </button>
       </Scene>
@@ -61,9 +62,9 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
             <p className="small">
               <T>{egg ? `かえるまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}` : `つぎのレベルまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}`}</T>
             </p>
-            {!egg && p.growth.level >= GAME.growthLevel && (
+            {grow && (
               <p className="small">
-                <T>{"{次|つぎ}の{進化|しんか}は、アプリの{次|つぎ}の{更新|こうしん}でできるようになるよ。それまでの学びも、ちゃんとのこるよ。"}</T>
+                <T>{"なんだか、ようすがかわってきたみたい…"}</T>
               </p>
             )}
           </>
@@ -86,9 +87,9 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
         </section>
       ) : (
         <nav className="menu">
-          {ready ? (
-            <Btn kind="main" onClick={p.onHatch}>
-              たまごを見る
+          {ready || grow ? (
+            <Btn kind="main" onClick={ready ? p.onHatch : p.onGrow}>
+              {ready ? "たまごを見る" : "ようすを見る"}
             </Btn>
           ) : (
             (open || settings.last) && (
@@ -100,7 +101,7 @@ export function Home(p: { snap: Snapshot; growth: Growth; onContinue: () => void
               </Btn>
             )
           )}
-          <Btn kind={open || settings.last || ready ? "plain" : "main"} onClick={p.onPrepare}>
+          <Btn kind={open || settings.last || ready || grow ? "plain" : "main"} onClick={p.onPrepare}>
             <T>{"算数の{練習|れんしゅう}"}</T>
             <small>
               <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>

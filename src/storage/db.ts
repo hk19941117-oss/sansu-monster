@@ -1,7 +1,8 @@
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
 import { battleOf, maxHpOf } from "../engine/battle";
-import { growthOf, localDay, xpFor } from "../engine/progress";
+import { canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
+import { growthOf, localDay, xpFor, type Stage } from "../engine/progress";
 import { restUntil } from "../engine/rest";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
@@ -51,7 +52,9 @@ export type Monster = {
   xp: number;
   startedAt: string;
   completedAt: string | null;
-  seenStage: "egg" | "baby";
+  seenStage: Stage;
+  /** 成長期の学び方。成長期になる前はない */
+  branch?: Branch;
 };
 export type Evolution = {
   id: string;
@@ -60,7 +63,8 @@ export type Evolution = {
   from: string;
   to: string;
   kind: "normal";
-  evidence: { questions: number; days: number };
+  /** judge：判定に使った数・点・目安値をそのまま残す。あとで目安値を変えても、過去の理由は変わらない。picked：児童が選んだ時の学び方 */
+  evidence: { questions: number; days: number; judge?: Judgement; picked?: Branch };
 };
 export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null };
 type Meta = { key: string; value: string | number };
@@ -104,7 +108,7 @@ export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true
 let seq = 0;
 const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null };
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
@@ -121,6 +125,7 @@ export class Store {
       settings: { ...DEFAULT_SETTINGS, ...settings },
       playedToday: !!latest?.endedAt && localDay(new Date(latest.endedAt)) === localDay(now),
       restUntil: await this.restUntil(now),
+      growReady: monster ? await this.growReady(monster) : false,
     };
   }
 
@@ -240,6 +245,45 @@ export class Store {
 
   attemptsOf(sessionId: string) {
     return this.db.attempts.where("sessionId").equals(sessionId).toArray().then((xs) => xs.sort((a, b) => Number(a.id.split(":")[1]) - Number(b.id.split(":")[1])));
+  }
+
+  /** 成長期へ進化できるか。幼年期で、レベルと取り組んだ日数がそろった時 */
+  async growReady(m: Monster): Promise<boolean> {
+    if (m.seenStage !== "baby") return false;
+    const g = growthOf(m.xp);
+    if (g.level < GAME.growthLevel) return false;
+    const own = await this.db.attempts.where("monsterId").equals(m.id).toArray();
+    return canGrow(g.level, new Set(own.map((a) => a.day)).size);
+  }
+
+  /** 育成期間（このモンスターの全部の記録）から、学び方を判定する */
+  async judgeGrowth(monsterId: string): Promise<Judgement> {
+    return judge(await this.db.attempts.where("monsterId").equals(monsterId).toArray());
+  }
+
+  /** 成長期に進化する。picked は、児童が選んだ時だけ渡す。もう進化していれば、その記録を返す */
+  async grow(monsterId: string, j: Judgement, picked?: Branch, now = new Date()): Promise<Evolution | null> {
+    const { db } = this;
+    return db.transaction("rw", db.monsters, db.attempts, db.evolutions, async () => {
+      const m = await db.monsters.get(monsterId);
+      if (!m) return null;
+      if (m.seenStage === "growth") return (await db.evolutions.get(`${monsterId}:growth`)) ?? null;
+      if (!(await this.growReady(m))) return null;
+      const branch = j.mode === "auto" ? j.choices[0] : picked && j.choices.includes(picked) ? picked : null;
+      if (!branch) return null;
+      const e: Evolution = {
+        id: `${monsterId}:growth`,
+        monsterId,
+        at: now.toISOString(),
+        from: "baby",
+        to: `growth:${branch}`,
+        kind: "normal",
+        evidence: { questions: j.facts.questions, days: j.facts.days, judge: j, ...(j.mode === "auto" ? {} : { picked: branch }) },
+      };
+      await db.evolutions.put(e);
+      await db.monsters.update(monsterId, { seenStage: "growth", branch });
+      return e;
+    });
   }
 
   /** 卵がかえる条件がそろい、まだ見ていなければ進化を記録する */

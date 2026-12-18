@@ -20,6 +20,7 @@ export const TALK = {
   egg: ["がんばろう！", "早く{}会いたいな！", "中で{}{待|ま}ってるよ！"],
   eggPlayed: ["いい{調子|ちょうし}！", "もうすぐ{}会えるよ！"],
   ready: ["出るよ、{}出るよ！"],
+  grow: ["からだが、{}むずむずする…！", "なんだか、{}力がわいてきた！"],
   // やりすぎ防止の休けい中
   resting: ["たくさん{}考えたね。{}ひと{休|やす}みしよう！", "{遠|とお}くを見て、{}目を{休|やす}めよう。", "ぐーっと、{}{体|からだ}をのばそう！", "お水を{}のんでこよう！"],
   eggResting: ["ひと{休|やす}みしよう！", "ぼくも、{}ちょっと{休|やす}むね。"],
@@ -28,8 +29,9 @@ export const TALK = {
 const shuffle = (xs: string[], rng: () => number) => xs.map((x) => [rng(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
 /** しゃべる順。1つ目は今のようすに合う言葉、2つ目からは、さわるたびに順に出す */
-export function linesOf(p: { species: SpeciesId; stage: Stage; ready: boolean; open: boolean; playedToday: boolean; resting?: boolean }, rng: () => number = Math.random): string[] {
+export function linesOf(p: { species: SpeciesId; stage: Stage; ready: boolean; open: boolean; playedToday: boolean; resting?: boolean; grow?: boolean }, rng: () => number = Math.random): string[] {
   if (p.ready) return TALK.ready;
+  if (p.grow) return TALK.grow;
   if (p.resting) return p.stage === "egg" ? TALK.eggResting : TALK.resting;
   const now = p.open ? TALK.open : p.stage === "egg" ? (p.playedToday ? TALK.eggPlayed : TALK.egg) : p.playedToday ? TALK.played : TALK.start;
   const [first, ...others] = shuffle(now, rng);

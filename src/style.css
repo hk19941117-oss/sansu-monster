@@ -197,3 +197,19 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
   .bubble{font-size:17px;padding:6px 13px 7px;border-radius:18px;margin-bottom:6px;max-width:196px}
   .buddy .monster{width:206px;height:206px}
 }
+/* 成長期への進化 */
+.silhouette{filter:brightness(0) opacity(.28)}
+.why{margin:6px 0;padding-left:1.2em;text-align:left}.why li{margin:4px 0}
+.grow-choose{text-align:center}.grow-choose h1{font-size:26px}
+.ways{display:grid;gap:14px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.way{display:grid;justify-items:center;gap:6px;padding:16px 12px;background:#fff;border:3px solid var(--line,#d8e2f0);border-radius:22px;box-shadow:0 5px 0 var(--press);font:inherit;color:inherit}
+.way b{font-size:21px}.way span{font-size:16px;line-height:1.5}
+.way:active{transform:translateY(4px);box-shadow:0 1px 0 var(--press)}
+.way span{word-break:keep-all}
+@media(max-width:480px){
+  .grow-choose h1{font-size:21px}
+  .ways{gap:10px;margin-top:12px}
+  .way{grid-template-columns:84px 1fr;justify-items:start;text-align:left;column-gap:12px;padding:10px 14px}
+  .way .monster{width:84px;height:84px;grid-row:span 2}
+  .way b{font-size:18px;align-self:end}.way span{font-size:14px;align-self:start}
+}

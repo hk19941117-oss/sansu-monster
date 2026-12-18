@@ -4,6 +4,7 @@ import type { PracticeSetting } from "../engine/types";
 import type { SpeciesId } from "../monsters/catalog";
 import { Store, type Session, type Snapshot } from "../storage/db";
 import { RubyOn } from "./bits";
+import { Grow } from "./screens/Grow";
 import { Hatch } from "./screens/Hatch";
 import { Home } from "./screens/Home";
 import { ChooseEgg } from "./screens/ChooseEgg";
@@ -12,7 +13,7 @@ import { Prepare } from "./screens/Prepare";
 import { Result } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
 
-type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session } | { at: "hatch" };
+type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session } | { at: "hatch" } | { at: "grow" };
 
 export function App() {
   const store = useMemo(() => new Store(), []);
@@ -103,9 +104,12 @@ export function App() {
         onOther={() => setView({ at: "prepare" })}
         onHome={home}
         onHatch={() => setView({ at: "hatch" })}
+        grow={snap.growReady}
+        onGrow={() => setView({ at: "grow" })}
       />
     );
   else if (view.at === "hatch") body = <Hatch store={store} monster={monster} onDone={home} />;
+  else if (view.at === "grow") body = <Grow store={store} monster={monster} onDone={home} onError={fail} />;
   else
     body = (
       <Home
@@ -115,6 +119,7 @@ export function App() {
         onPrepare={() => setView({ at: "prepare" })}
         onSettings={() => setView({ at: "settings" })}
         onHatch={() => setView({ at: "hatch" })}
+        onGrow={() => setView({ at: "grow" })}
         onRefresh={home}
       />
     );
