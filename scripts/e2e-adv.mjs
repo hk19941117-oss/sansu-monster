@@ -1,4 +1,4 @@
-// 冒険：九九の塔を1階からボスまで進み、メダルと図鑑を確かめる。HPが0になると1階にもどることも。npm run build の後に実行する。
+// 冒険：九九の塔のすごろくをサイコロで進み、ボスをたおしてメダルと図鑑を確かめる。HPが0になるとスタートにもどることも。npm run build の後に実行する。
 import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -48,17 +48,42 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.equal(await page.locator(".area").count(), 10);
   assert.equal(await page.locator(".area.locked").count(), 9);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map.png` });
-  await page.locator(".stage.now").click({ force: true });
-  await page.locator(".go-sheet").waitFor();
-  await page.screenshot({ path: `${SHOTS}/${name}-adv-go.png` });
-  await press("すすむ");
-  for (let f = 1; f <= 4; f++) {
-    await page.locator(".floor-tag", { hasText: `${f}階` }).waitFor();
+  // サイコロをふって進み、バトルのマスでたたかう。ボスのマスまで
+  const idle = () => page.waitForFunction(() => { const b = document.querySelector(".dock .btn"); return b && !b.disabled && !document.querySelector(".die.rolling"); });
+  const toFight = async (shots) => {
+    let rolls = 0;
+    for (;;) {
+      await idle();
+      const fight = page.locator(".dock .btn", { hasText: "たたかう" });
+      if (await fight.count()) return fight;
+      await page.locator(".dock .btn", { hasText: "サイコロ" }).click();
+      await page.locator(".dock .btn[disabled]").waitFor();
+      if (shots && rolls === 0) {
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: `${SHOTS}/${name}-board-roll.png` });
+      }
+      rolls++;
+    }
+  };
+  await page.locator(".area").first().locator(".btn", { hasText: "すごろくへ" }).click();
+  await page.locator(".board").waitFor();
+  assert.equal(await page.locator(".sq").count(), 24);
+  await page.screenshot({ path: `${SHOTS}/${name}-board.png` });
+  let battles = 0;
+  for (;;) {
+    const fight = await toFight(battles === 0);
+    if (battles === 0) await page.screenshot({ path: `${SHOTS}/${name}-board-fight.png` });
+    const boss = (await fight.innerText()).includes("ボス");
+    await fight.click();
+    if (boss) break;
+    await page.locator(".floor-tag", { hasText: "マスめ" }).waitFor();
     await clear();
-    assert.ok((await page.locator("h1").innerText()).includes("クリア"), `${f}階`);
-    if (f === 1) await page.screenshot({ path: `${SHOTS}/${name}-adv-clear.png` });
-    await page.locator(".after .btn.main").click();
+    assert.ok((await page.locator("h1").innerText()).includes("たおした"));
+    if (battles++ === 0) await page.screenshot({ path: `${SHOTS}/${name}-adv-clear.png` });
+    await page.locator(".after .btn.main", { hasText: "すごろく" }).click();
+    await page.locator(".board").waitFor();
   }
+  assert.ok(battles >= 2, `バトルは${battles}回`);
   // ボス：半分まで正解してから、1問まちがえて解説を見る（ダメージ20）
   await page.locator(".floor-tag", { hasText: "ボス" }).waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-boss.png` });
@@ -89,23 +114,21 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.ok((await page.locator(".zukan-detail .evo").innerText()).includes("したすがた"));
   await page.screenshot({ path: `${SHOTS}/${name}-zukan-detail.png` });
   await press("もどる");
-  // 次のダンジョン（逆九九の洞くつ）が開いている。2階でまちがえて解説を見つづけると、HPが0になって1階から
+  // 次のダンジョン（逆九九の洞くつ）が開いている。まちがえて解説を見つづけると、HPが0になってスタートから
   await page.locator(".btn.adv").click();
   await page.locator(".area").first().waitFor();
   assert.equal(await page.locator(".area.locked").count(), 8);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map2.png` });
-  await page.locator(".area").nth(1).locator(".stage.now").click({ force: true });
-  await press("すすむ");
-  await page.locator(".floor-tag", { hasText: "1階" }).waitFor();
-  await clear();
-  await page.locator(".after .btn.main").click();
-  await page.locator(".floor-tag", { hasText: "2階" }).waitFor();
+  await page.locator(".area").nth(1).locator(".btn", { hasText: "すごろくへ" }).click();
+  await page.locator(".board").waitFor();
+  await (await toFight(false)).click();
+  await page.locator(".floor-tag", { hasText: "マスめ" }).waitFor();
   while (!(await page.locator(".result").count())) await answer(true);
   await page.locator(".floor-result.fail").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-fail.png` });
   await page.locator(".after .btn.main").click();
-  await page.locator(".floor-tag", { hasText: "1階" }).waitFor();
+  await page.locator(".sq.start.here").waitFor();
   // 無限タワー：3階までのぼって、あとはまちがえる。まちがいは答えを見せて次へ
   await page.goto(`http://localhost:${PORT}/?title=0`);
   await page.locator(".btn.adv").click();

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { battleOf } from "../../engine/battle";
 import { bondOf } from "../../engine/bond";
 import { growthOf } from "../../engine/progress";
-import { dungeonOf, FLOORS, type FloorResult } from "../../engine/adventure";
+import { dungeonOf, type FloorResult } from "../../engine/adventure";
 import { UNITS } from "../../engine/units";
 import { enemyOf } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
@@ -13,7 +13,7 @@ const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(
 
 export type TowerResult = { floor: number; best: number; record: boolean };
 
-export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onAdventure: () => void; onZukan: () => void }) {
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onBoard: () => void; onAdventure: () => void; onZukan: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const [bondUp, setBondUp] = useState<number | null>(null);
   // 前回（同じ練習・同じむずかしさ）との比べ。よい・わるいは言わず、数だけ並べる
@@ -75,7 +75,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             : fl?.kind === "medal"
             ? "ボスをたおした！"
             : fl?.kind === "next"
-              ? `${fl.floor}{階|かい}をクリア！`
+              ? `${enemy}をたおした！`
               : fl?.kind === "fail"
                 ? "HPがなくなった…"
                 : end === "win"
@@ -93,10 +93,10 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
               {fl.kind === "medal"
                 ? `${dun!.name}のメダルをゲット！ ずかんにのったよ。`
                 : fl.kind === "next"
-                  ? `HPが${fl.healed}回{復|ふく}した（のこり${fl.hp}）。{次|つぎ}は${fl.floor + 1}{階|かい}${fl.floor + 1 === FLOORS ? "、ボスだよ！" : "。"}`
+                  ? `のこりHP ${fl.hp}。サイコロをふって、すすもう！`
                   : fl.kind === "fail"
-                    ? "1{階|かい}から、もう一度ちょうせんしよう。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"
-                    : `のこりHP ${fl.hp}。${fl.floor}{階|かい}のつづきから、またちょうせんできるよ。`}
+                    ? "スタートから、もう一度ちょうせんしよう。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"
+                    : `のこりHP ${fl.hp}。このマスのバトルから、またちょうせんできるよ。`}
             </T>
           </p>
         </section>
@@ -221,8 +221,8 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
               ずかんを見る
             </Btn>
           ) : (
-            <Btn kind="main" onClick={p.onFloor}>
-              <T>{fl.kind === "next" ? `${fl.floor + 1}{階|かい}へすすむ` : fl.kind === "fail" ? "1{階|かい}からちょうせん" : `${fl.floor}{階|かい}にちょうせん`}</T>
+            <Btn kind="main" onClick={fl.kind === "stay" ? p.onFloor : p.onBoard}>
+              <T>{fl.kind === "next" ? "すごろくにもどる" : fl.kind === "fail" ? "スタートからちょうせん" : "バトルのつづき"}</T>
             </Btn>
           )}
           <Btn onClick={p.onAdventure}>

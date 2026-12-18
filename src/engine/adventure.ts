@@ -29,31 +29,90 @@ export function floorSetting(d: Dungeon, floor: number): PracticeSetting {
   return level === 3 ? { ...base, unit: "kuku", level: 3, dans: [] } : { ...base, unit: "kuku", level: 2, dans: level === 1 ? [2, 3, 4, 5] : [6, 7, 8, 9] };
 }
 
-/** 冒険の進み具合。1つのダンジョンにつき1行 */
-export type Run = { id: string; floor: number; hp: number | null; medal: boolean; clears: number; clearedAt: string | null; best: number; last: string | null };
-export const newRun = (id: string): Run => ({ id, floor: 1, hp: null, medal: false, clears: 0, clearedAt: null, best: 0, last: null });
+/* ===== すごろく ===== */
+
+/** マスの種類。スタート・バトル・かいふく（HP＋20）・いずみ（HPぜんぶ）・ジャンプ（2マスすすむ）・ボス */
+export type Square = "start" | "battle" | "heal" | "spring" | "jump" | "boss";
+export const SQUARES = 24;
+export const GOAL = SQUARES - 1;
+const CODE: Record<string, Square> = { S: "start", B: "battle", H: "heal", I: "spring", J: "jump", X: "boss" };
+/** 盤の形。ダンジョンごとに3つの中から決まり、いつも同じ（子供が覚えられるように） */
+const BOARDS = ["SBBHBJBBBHBBJBBIBBBHBBJX", "SBHBBJBBBHBBBJBIBBHBBBBX", "SBBJBBHBBBIBBJBBHBBBJBBX"];
+export function boardOf(d: Dungeon): Square[] {
+  return [...BOARDS[DUNGEONS.indexOf(d) % BOARDS.length]].map((c) => CODE[c]);
+}
+
+/** マスの場所から、問題のむずかしさを決める。後ろのマスほどむずかしい */
+export function squareSetting(d: Dungeon, pos: number): PracticeSetting {
+  const floor = pos >= GOAL ? FLOORS : pos < 6 ? 1 : pos < 12 ? 2 : pos < 18 ? 3 : 4;
+  return { ...floorSetting(d, floor), floor: pos };
+}
+
+/** 冒険の進み具合。1つのダンジョンにつき1行。pos：今いるマス、fight：そのマスのバトルがまだ */
+export type Run = { id: string; floor: number; pos?: number; fight?: boolean; hp: number | null; medal: boolean; clears: number; clearedAt: string | null; best: number; last: string | null };
+export const newRun = (id: string): Run => ({ id, floor: 1, pos: 0, fight: false, hp: null, medal: false, clears: 0, clearedAt: null, best: 0, last: null });
+/** 前の作り（5階まで）の記録も、すごろくのマスに読みかえる */
+export function placeOf(run: Run): { pos: number; fight: boolean } {
+  if (run.pos !== undefined) return { pos: run.pos, fight: !!run.fight };
+  const pos = [0, 0, 6, 12, 18, GOAL][run.floor] ?? 0;
+  return { pos, fight: pos > 0 };
+}
 
 /** そのダンジョンに入れるか。1つ目と、前のボスをたおしたあと。一度入ったところは、ずっと入れる */
 export function isOpen(runs: Record<string, Run>, i: number): boolean {
   const d = DUNGEONS[i];
   const r = runs[d.id];
-  return i === 0 || !!runs[DUNGEONS[i - 1].id]?.medal || !!r?.medal || (r?.floor ?? 1) > 1;
+  return i === 0 || !!runs[DUNGEONS[i - 1].id]?.medal || !!r?.medal || (r ? placeOf(r).pos > 0 : false);
+}
+
+export type MoveEvent = { kind: "heal" | "spring"; hp: number; amount: number } | { kind: "jump"; to: number } | { kind: "battle" | "boss"; at: number };
+/** サイコロの目だけ進む。ボスのマスでは、目が余っても止まる。止まったマスのできごとも決める */
+export function move(run: Run, d: Dungeon, roll: number, myMax: number): { run: Run; path: number[]; events: MoveEvent[] } {
+  const board = boardOf(d);
+  let { pos } = placeOf(run);
+  let hp = run.hp ?? myMax;
+  const path: number[] = [];
+  const events: MoveEvent[] = [];
+  const go = (n: number) => {
+    for (let k = 0; k < n && pos < GOAL; k++) path.push(++pos);
+  };
+  go(roll);
+  let fight = false;
+  for (;;) {
+    const sq = board[pos];
+    if (sq === "jump") {
+      const from = pos;
+      go(2);
+      events.push({ kind: "jump", to: pos });
+      if (pos === from) break;
+      continue;
+    }
+    if (sq === "heal" || sq === "spring") {
+      const next = sq === "heal" ? Math.min(myMax, hp + GAME.adventure.heal) : myMax;
+      events.push({ kind: sq, hp: next, amount: next - hp });
+      hp = next;
+    }
+    if (sq === "battle" || sq === "boss") {
+      fight = true;
+      events.push({ kind: sq, at: pos });
+    }
+    break;
+  }
+  return { run: { ...run, pos, fight, hp }, path, events };
 }
 
 export type FloorResult = { kind: "next" | "medal" | "fail" | "stay"; floor: number; hp: number | null; healed: number };
 
 /**
- * 1つの階が終わった時に、進み具合を決める。
- * 勝ち：次の階へ（HPは少し回復して持ちこし）。ボスに勝つとメダル、1階にもどる。
- * HPが0：1階からやり直し。どちらでもない（とちゅうで終わった）：同じ階のまま。
+ * マスのバトルが終わった時に、進み具合を決める。floor はマスの番号。
+ * 勝ち：そのマスに残り、HPは持ちこし。ボスに勝つとメダル、スタートにもどる。
+ * HPが0：スタートからやり直し。どちらでもない（とちゅうで終わった）：同じマスのバトルが残る。
  */
 export function afterFloor(run: Run, floor: number, end: "win" | "rest" | null, hpLeft: number, myMax: number): { run: Run; result: FloorResult } {
-  if (end === "win" && floor >= FLOORS)
-    return { run: { ...run, floor: 1, hp: null, medal: true, clears: run.clears + 1, best: FLOORS }, result: { kind: "medal", floor, hp: null, healed: 0 } };
-  if (end === "win") {
-    const hp = Math.min(myMax, hpLeft + GAME.adventure.heal);
-    return { run: { ...run, floor: floor + 1, hp, best: Math.max(run.best, floor) }, result: { kind: "next", floor, hp, healed: hp - hpLeft } };
-  }
-  if (end === "rest") return { run: { ...run, floor: 1, hp: null }, result: { kind: "fail", floor, hp: null, healed: 0 } };
-  return { run: { ...run, hp: hpLeft }, result: { kind: "stay", floor, hp: hpLeft, healed: 0 } };
+  void myMax;
+  if (end === "win" && floor >= GOAL)
+    return { run: { ...run, floor: 1, pos: 0, fight: false, hp: null, medal: true, clears: run.clears + 1, best: GOAL }, result: { kind: "medal", floor, hp: null, healed: 0 } };
+  if (end === "win") return { run: { ...run, pos: floor, fight: false, hp: hpLeft, best: Math.max(run.best, floor) }, result: { kind: "next", floor, hp: hpLeft, healed: 0 } };
+  if (end === "rest") return { run: { ...run, floor: 1, pos: 0, fight: false, hp: null }, result: { kind: "fail", floor, hp: null, healed: 0 } };
+  return { run: { ...run, pos: floor, fight: true, hp: hpLeft }, result: { kind: "stay", floor, hp: hpLeft, healed: 0 } };
 }

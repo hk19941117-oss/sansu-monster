@@ -441,3 +441,45 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 /* 動きを止める設定の時は、出てくる場面をとばす */
 .still .ball-intro{display:none}
 @media(prefers-reduced-motion:reduce){.ball-intro{display:none}.rpg .fighter.me .in{animation:none}}
+/* ===== 冒険マップ：すごろくの入口 ===== */
+.map{margin-bottom:40px}
+.track{display:flex;align-items:center;gap:10px;margin:22px 0 6px}
+.lane{position:relative;flex:1;height:14px;border-radius:7px;background:color-mix(in srgb,var(--el) 22%,#fff);margin:0 22px}
+.lane>i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--el)}
+.lane .me{position:absolute;bottom:2px;translate:-50% 0;pointer-events:none}.lane .me .monster{width:44px;height:44px}
+.track .goal{width:64px;height:64px;flex:none}
+.area-go{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.area-go span{font-weight:800}.area-go .btn{min-height:52px;padding:0 22px;font-size:19px}
+.area .lock-note{position:static}
+/* ===== すごろくの盤 ===== */
+.sugoroku{gap:12px;padding-bottom:16px}
+.sugoroku h1{display:flex;align-items:center;gap:8px;margin:0;font-size:24px}
+.me-bar{display:flex;align-items:center;gap:10px;font-weight:800}.me-bar .monster{width:48px;height:48px}.me-bar .bar{flex:1;height:16px}.me-bar .bar i{background:#35b45c}.me-bar small{color:var(--soft);font-weight:500}
+.board{position:relative;width:min(100%,calc((100dvh - 330px) * var(--cols) / var(--rows)));margin:0 auto;border-radius:22px;background:color-mix(in srgb,var(--el) 14%,#fff);border:3px solid color-mix(in srgb,var(--el) 45%,#fff)}
+.board .road polyline{stroke:color-mix(in srgb,var(--el) 55%,#fff);stroke-width:10;stroke-dasharray:none;stroke-linejoin:round}
+.sq{position:absolute;translate:-50% -50%;width:calc(100% / var(--cols) * .8);aspect-ratio:1;border-radius:22%;background:#fff;border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;padding:0;box-sizing:border-box;box-shadow:0 4px 0 rgb(0 0 0/.08)}
+.sq .ico,.sq .heart{width:44%;height:auto;flex:none}.sq .heart path{fill:#ef5a7a;stroke:#1e2638;stroke-width:1.4}
+.sq small{font-size:clamp(10px,1.4vw,14px);font-weight:800;line-height:1.1;white-space:nowrap}
+.sq.battle{border-color:color-mix(in srgb,var(--el) 70%,#fff)}
+.sq.heal{background:#ffe9ef;border-color:#f39ab0}.sq.spring{background:#e3f3ff;border-color:#8cc8f2}.sq.jump{background:#fff4c9;border-color:#f2c94a}
+.sq.start{background:#e9f7e7;border-color:#7cc47f}.sq.start small{font-size:clamp(11px,1.6vw,16px)}
+.sq.boss{width:calc(100% / var(--cols) * .95);background:#2a2140;border-color:#ff5a5a;padding:0}.sq.boss img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}.sq.boss small{position:absolute;bottom:-4px;background:#ff5a5a;color:#fff;padding:1px 8px;border-radius:8px}
+.sq.past{opacity:.55}
+.piece{position:absolute;translate:-50% -78%;z-index:2;pointer-events:none;transition:left .22s ease-out,top .22s ease-out;width:calc(100% / var(--cols) * .66);animation:bob 1s ease-in-out infinite alternate}
+.piece .monster{width:100%;height:auto;filter:drop-shadow(0 4px 0 rgb(0 0 0/.25))}
+@keyframes bob{to{transform:translateY(-4px)}}
+.dock{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;width:min(100%,700px);margin:0 auto}
+.dock .btn{grid-column:1/-1;min-height:64px;font-size:24px}
+.dock .msg{background:#161d30;color:#fff;border:3px solid #fff;box-shadow:0 0 0 3px #161d30;border-radius:12px;padding:8px 14px;font-weight:800;line-height:1.5;min-height:3.4em;display:flex;align-items:center}
+.dock .msg .rest{visibility:hidden}
+.die{width:64px;height:64px;box-sizing:border-box;padding:9px;border-radius:14px;background:#fff;border:3px solid #1e2638;box-shadow:0 4px 0 #1e2638;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center}
+.die i{width:11px;height:11px;border-radius:50%}.die i.on{background:#1e2638}.die i.one{background:#e0453a;width:15px;height:15px}
+.die.rolling{animation:tumble .16s linear infinite}
+@keyframes tumble{25%{transform:rotate(14deg) translateY(-4px)}75%{transform:rotate(-14deg) translateY(-2px)}}
+@media(max-width:640px){
+  .board{width:min(100%,calc((100dvh - 300px) * var(--cols) / var(--rows)))}
+  .sugoroku{gap:8px;padding-top:12px}.sugoroku h1{font-size:20px}.sugoroku .top .btn{min-height:44px}.me-bar .monster{width:36px;height:36px}.dock .btn{min-height:56px;font-size:21px}
+  .sq{border-width:2px}.sq small{font-size:11px}
+  .dock .msg{font-size:15px}.die{width:56px;height:56px;padding:7px}.die i{width:9px;height:9px}.die i.one{width:13px;height:13px}
+}
+@media(max-height:560px) and (min-width:641px){.board{width:min(100%,calc((100dvh - 250px) * var(--cols) / var(--rows)))}.dock .btn{min-height:52px}}

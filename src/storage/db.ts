@@ -8,7 +8,7 @@ import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
 import { towerQuestions } from "../engine/tower";
-import { afterFloor, dungeonOf, floorSetting, FLOORS, newRun, type FloorResult, type Run } from "../engine/adventure";
+import { afterFloor, dungeonOf, GOAL, move, newRun, placeOf, squareSetting, type FloorResult, type MoveEvent, type Run } from "../engine/adventure";
 import { THINGS } from "../monsters/things";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
@@ -281,12 +281,27 @@ export class Store {
     return Object.fromEntries(xs.map((r) => [r.id, r]));
   }
 
-  /** 冒険の階を始める。ボスの階は、そのダンジョンの練習で苦手な問題もまぜる */
+  /** すごろくのサイコロをふって進む。バトルがまだのマスにいる時はふれない */
+  async roll(dungeonId: string, myMax: number, rng = Math.random): Promise<{ roll: number; run: Run; path: number[]; events: MoveEvent[] } | null> {
+    const { db } = this;
+    const d = dungeonOf(dungeonId);
+    return db.transaction("rw", db.adventure, async () => {
+      const run = (await db.adventure.get(d.id)) ?? newRun(d.id);
+      if (placeOf(run).fight) return null;
+      const roll = 1 + Math.floor(rng() * 6);
+      const res = move(run, d, roll, myMax);
+      await db.adventure.put(res.run);
+      return { roll, ...res };
+    });
+  }
+
+  /** 今いるマスのバトルを始める。ボスのマスは、そのダンジョンの練習で苦手な問題もまぜる */
   async startFloor(monster: Monster, dungeonId: string, rng = Math.random, now = new Date()): Promise<Session> {
     const d = dungeonOf(dungeonId);
     const run = (await this.db.adventure.get(d.id)) ?? newRun(d.id);
-    const setting = floorSetting(d, run.floor);
-    const boss = run.floor === FLOORS;
+    const { pos } = placeOf(run);
+    const setting = squareSetting(d, pos);
+    const boss = pos >= GOAL;
     let questions = UNITS[setting.unit].generate(setting, rng);
     if (boss) {
       const weak = weakOf(await this.mastery(now), 99).filter((w) => d.unit === "mix" || w.unit === d.unit).slice(0, GAME.adventure.bossWeak);
@@ -303,7 +318,7 @@ export class Store {
     const { db } = this;
     return db.transaction("rw", db.sessions, db.attempts, db.adventure, async () => {
       const s = await db.sessions.get(sessionId);
-      if (!s || s.setting.mode !== "adventure" || !s.setting.dungeon || !s.setting.floor) return null;
+      if (!s || s.setting.mode !== "adventure" || !s.setting.dungeon || s.setting.floor === undefined) return null;
       const run = (await db.adventure.get(s.setting.dungeon)) ?? newRun(s.setting.dungeon);
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
       const b = battleOf(s.setting.count, s.myMax, done, { start: s.myStart, boss: s.boss });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterFloor, DUNGEONS, floorSetting, FLOORS, newRun } from "../src/engine/adventure";
+import { afterFloor, boardOf, DUNGEONS, floorSetting, FLOORS, GOAL, move, newRun, placeOf, SQUARES } from "../src/engine/adventure";
 import { battleOf } from "../src/engine/battle";
 import { ENEMIES } from "../src/monsters/catalog";
 import { THINGS } from "../src/monsters/things";
@@ -16,14 +16,37 @@ describe("冒険", () => {
       for (const s of lv) expect(UNITS[s.unit].generate(s, Math.random).length).toBe(s.count);
     }
   });
-  it("勝つと次の階へ。HPは少し回復して持ちこし、上限はこえない", () => {
-    const r = afterFloor(newRun("kuku"), 2, "win", 50, 80);
-    expect(r.run).toMatchObject({ floor: 3, hp: 70 });
-    expect(afterFloor(newRun("kuku"), 2, "win", 75, 80).run.hp).toBe(80);
+  it("すごろくの盤は24マス。スタートで始まり、ボスで終わる", () => {
+    for (const d of DUNGEONS) {
+      const b = boardOf(d);
+      expect(b.length).toBe(SQUARES);
+      expect([b[0], b[GOAL]]).toEqual(["start", "boss"]);
+      expect(b.filter((x) => x === "battle").length).toBeGreaterThanOrEqual(14);
+    }
   });
-  it("ボスに勝つとメダル。HPが0になったら1階から", () => {
-    expect(afterFloor({ ...newRun("kuku"), floor: 5, hp: 40 }, 5, "win", 10, 80).run).toMatchObject({ floor: 1, hp: null, medal: true, clears: 1 });
-    expect(afterFloor({ ...newRun("kuku"), floor: 4, hp: 40 }, 4, "rest", 0, 80).run).toMatchObject({ floor: 1, hp: null, medal: false });
+  it("サイコロの目だけ進み、止まったマスのできごとが起こる", () => {
+    const d = DUNGEONS[0]; // SBBHBJBBBHBBJBBIBBBHBBJX
+    expect(move(newRun("kuku"), d, 2, 80)).toMatchObject({ path: [1, 2], run: { pos: 2, fight: true }, events: [{ kind: "battle", at: 2 }] });
+    expect(move({ ...newRun("kuku"), hp: 70 }, d, 3, 80)).toMatchObject({ run: { pos: 3, fight: false, hp: 80 }, events: [{ kind: "heal", amount: 10 }] });
+    expect(move({ ...newRun("kuku"), pos: 2, hp: 40 }, d, 3, 80)).toMatchObject({ path: [3, 4, 5, 6, 7], run: { pos: 7, fight: true }, events: [{ kind: "jump", to: 7 }, { kind: "battle" }] });
+    expect(move({ ...newRun("kuku"), pos: 12, hp: 10 }, d, 3, 80).run).toMatchObject({ pos: 15, hp: 80, fight: false });
+  });
+  it("ボスのマスでは、目が余っても止まる", () => {
+    const r = move({ ...newRun("kuku"), pos: 20 }, DUNGEONS[0], 6, 80);
+    expect(r.path).toEqual([21, 22, 23]);
+    expect(r.run).toMatchObject({ pos: GOAL, fight: true });
+    expect(r.events.at(-1)).toEqual({ kind: "boss", at: GOAL });
+  });
+  it("勝つとそのマスに残り、HPは持ちこし。負けるとスタートから。とちゅうならバトルが残る", () => {
+    expect(afterFloor({ ...newRun("kuku"), pos: 7, fight: true }, 7, "win", 50, 80).run).toMatchObject({ pos: 7, fight: false, hp: 50 });
+    expect(afterFloor({ ...newRun("kuku"), pos: GOAL, fight: true, hp: 40 }, GOAL, "win", 10, 80).run).toMatchObject({ pos: 0, hp: null, medal: true, clears: 1 });
+    expect(afterFloor({ ...newRun("kuku"), pos: 9, fight: true, hp: 40 }, 9, "rest", 0, 80).run).toMatchObject({ pos: 0, hp: null, medal: false, fight: false });
+    expect(afterFloor({ ...newRun("kuku"), pos: 9, fight: true, hp: 40 }, 9, null, 30, 80).run).toMatchObject({ pos: 9, fight: true, hp: 30 });
+  });
+  it("前の作り（5階まで）の記録も、マスに読みかえる", () => {
+    expect(placeOf({ ...newRun("kuku"), pos: undefined, floor: 1 })).toEqual({ pos: 0, fight: false });
+    expect(placeOf({ ...newRun("kuku"), pos: undefined, floor: 3 })).toEqual({ pos: 12, fight: true });
+    expect(placeOf({ ...newRun("kuku"), pos: undefined, floor: 5 })).toEqual({ pos: GOAL, fight: true });
   });
   it("持ちこしたHPから始まり、ボスは半分を切ると解説のダメージが2倍", () => {
     expect(battleOf(5, 80, [], { start: 30 }).myHp).toBe(30);
@@ -39,38 +62,47 @@ describe("冒険", () => {
 import "fake-indexeddb/auto";
 import { AppDB, Store } from "../src/storage/db";
 describe("冒険の記録", () => {
-  it("階を進め、HPを持ちこし、ボスに勝つとメダル。同じバトルを2回数えない", async () => {
+  const solve = async (store: Store, id: string, outcome: "first" | "explained") => {
+    let cur = (await store.session(id))!;
+    while (!cur.endedAt) {
+      await store.finishQuestion(id, cur.index, { inputs: [1], outcome, hintSteps: 0, elapsedMs: 900, rushed: false });
+      cur = (await store.session(id))!;
+    }
+  };
+  it("サイコロで進み、バトルに勝ち、ボスに勝つとメダル。同じバトルを2回数えない", async () => {
     const store = new Store(new AppDB("adv1"));
     const m = await store.chooseEgg("hidamo");
-    const win = async () => {
+    let battles = 0;
+    for (let turn = 0; turn < 60; turn++) {
+      const r = await store.roll("warizan", 80, () => 0.99);
+      if (r) {
+        expect(r.roll).toBe(6);
+        if (!r.run.fight) continue;
+      }
+      expect(await store.roll("warizan", 80)).toBeNull();
       const s = await store.startFloor(m, "warizan");
-      for (let i = 0; i < s.setting.count; i++) await store.finishQuestion(s.id, i, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false });
-      const r = await store.finishFloor(s.id);
-      expect(await store.finishFloor(s.id)).toEqual(r);
-      return { s, r: r! };
-    };
-    for (let f = 1; f <= 4; f++) {
-      const { s, r } = await win();
-      expect([s.setting.floor, r.result.kind, s.boss ?? false]).toEqual([f, "next", false]);
+      await solve(store, s.id, "first");
+      const res = (await store.finishFloor(s.id))!;
+      expect(await store.finishFloor(s.id)).toEqual(res);
+      battles++;
+      if (res.result.kind === "medal") {
+        expect([s.boss, s.enemy, s.setting.floor, res.run.medal, res.run.pos]).toEqual([true, "asagaon", GOAL, true, 0]);
+        break;
+      }
+      expect(res.result.kind).toBe("next");
     }
-    const { s, r } = await win();
-    expect([s.setting.floor, s.boss, s.enemy, r.result.kind, r.run.medal]).toEqual([5, true, "asagaon", "medal", true]);
+    expect(battles).toBeGreaterThan(1);
     expect((await store.seen()).has("asagaon")).toBe(true);
   });
-  it("HPが0になったら1階から", async () => {
+  it("HPが0になったらスタートから", async () => {
     const store = new Store(new AppDB("adv2"));
     const m = await store.chooseEgg("mebumo");
-    const s1 = await store.startFloor(m, "kuku");
-    for (let i = 0; i < 5; i++) await store.finishQuestion(s1.id, i, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false });
-    await store.finishFloor(s1.id);
-    const s2 = await store.startFloor(m, "kuku");
-    expect(s2.setting.floor).toBe(2);
-    let cur = s2;
-    while (!cur.endedAt) {
-      await store.finishQuestion(s2.id, cur.index, { inputs: [1], outcome: "explained", hintSteps: 0, elapsedMs: 900, rushed: false });
-      cur = (await store.session(s2.id))!;
-    }
-    expect((await store.finishFloor(s2.id))!.result.kind).toBe("fail");
-    expect((await store.startFloor(m, "kuku")).setting.floor).toBe(1);
+    let r = await store.roll("kuku", 50, () => 0.2);
+    while (!r!.run.fight) r = await store.roll("kuku", 50, () => 0.2);
+    const s = await store.startFloor(m, "kuku");
+    expect(s.setting.floor).toBe(r!.run.pos);
+    await solve(store, s.id, "explained");
+    expect((await store.finishFloor(s.id))!.result.kind).toBe("fail");
+    expect(placeOf((await store.runs()).kuku)).toEqual({ pos: 0, fight: false });
   });
 });
