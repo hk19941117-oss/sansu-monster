@@ -35,19 +35,19 @@ export const GAME = {
     /** 1回のダメージ */
     hit: 10,
     baseHp: 50,
-    hpPerLevel: 10,
+    hpPerLevel: 5,
     /** 解説を見た問題を、何問あとにもう一度出すか */
     againAfter: 3,
   },
   /** 1問の制限時間（秒）。むずかしさ（1〜3）ごとの長さに、練習ごとの倍率をかける。時間切れはHPが減って次の問題へ */
   time: {
-    base: { 1: 30, 2: 20, 3: 15 } as Record<number, number>,
+    base: { 1: 15, 2: 10, 3: 8 } as Record<number, number>,
     pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1 } as Record<string, number>,
   },
   /** 冒険：1〜5階のむずかしさ、問題の数、次の階へ進む時に回復するHP、ボスにまぜる苦手な問題の数 */
   adventure: { levels: [1, 1, 2, 2, 3], floorCount: 5, bossCount: 15, heal: 20, bossWeak: 5 },
   /** 無限タワー：はじめの制限時間（秒）、1階ごとに短くする秒、いちばん短い秒、用意しておく問題の数 */
-  tower: { startSec: 20, perFloorSec: 0.3, minSec: 5, length: 400 },
+  tower: { startSec: 12, perFloorSec: 0.2, minSec: 4, length: 400 },
   /** 苦手克服で、1回に出す問題の数（多くても） */
   weakMax: 10,
   /** 仲良し度：答えている時間だけを数える。1日の上限（分）と、レベルごとに必要な合計（分） */

@@ -18,7 +18,7 @@ type Phase = "answer" | "choose" | "right" | "explain" | "timeout";
 /** 答えの欄の文字と、今書いている欄 */
 type Typed = { v: string[]; at: number };
 const EMPTY: Typed = { v: [], at: 0 };
-type Done = { outcome: Outcome; again: boolean };
+type Done = { outcome: Outcome; again: boolean; inputs?: number[] };
 const PRAISE = { first: "{正解|せいかい}！", retry: "もう一度考えて、できたね！", hint: "ヒントを手がかりに、できたね！" } as const;
 
 type Props = { store: Store; session: Session; monster: Monster; onDone: () => void; onRest: () => void; onError: (e: unknown) => void };
@@ -83,7 +83,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     (p: { inputs: number[]; explained: boolean; timedOut?: boolean }) => {
       if (saving.current) return;
       const outcome = outcomeOf({ tries: p.inputs.length, hintSteps: hintStep, explained: p.explained });
-      setDone((d) => [...d, { outcome, again }]);
+      setDone((d) => [...d, { outcome, again, inputs: p.inputs }]);
       saving.current = store
         .finishQuestion(session.id, index, {
           inputs: p.inputs,
@@ -158,13 +158,15 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     setPhase("choose");
   }, [raws, typed.at, phase, inputs, unit, question, finish, used, limit, tower]);
 
-  // 制限時間。答える時だけ進み、ヒントのあとや「もう一度」では、また最初から。画面が隠れている間は止める
+  // 制限時間。答える時だけ進み、ヒントのあとや「もう一度」では、また最初から。画面が隠れている間は止める。
+  // バトルの始めは、カプセルからモンスターが出てくるまで進めない
+  const introEnd = useRef(performance.now() + (document.querySelector(".app.still") ? 0 : 1800));
   useEffect(() => {
     if (phase !== "answer") return;
     let last = performance.now();
     const id = setInterval(() => {
       const now = performance.now();
-      if (!document.hidden) setUsed((u) => u + (now - last));
+      if (!document.hidden) setUsed((u) => u + Math.max(0, now - Math.max(last, introEnd.current)));
       last = now;
     }, 100);
     return () => clearInterval(id);
@@ -242,12 +244,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // 式が長い時に、はみ出さないよう文字を小さくするための、おおよその横はば（em）
   const slot = unit.slot ?? 2.1;
   const width = [...plain(parts.join(""))].reduce((n, c) => n + (/[\dA-Za-ln-z]/.test(c) ? 0.66 : 1.02), count * (slot + 0.4));
-  // まちがえた時は1問につき1回だけ減り、解けたら元に戻る
+  // まちがえた時は1問につき1回だけ減る（答え終わると記録から計算した値になる）
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
   // ボスがおこっている時は、まちがいのダメージが2倍
   const dmg = GAME.battle.hit * (state.angry ? 2 : 1);
   const myHp = Math.max(0, state.myHp - (missed ? dmg : 0));
-  const heal = phase === "right" ? ((inputs.length > 1 ? 1 : 0) + (again ? 1 : 0)) * GAME.battle.hit : 0;
   const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
   // タワーでは、階ごとにちがう相手が出る
   const enemy = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
@@ -273,7 +274,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           ? `${en}の こうげき！ ${meName}は ${dmg}の ダメージを うけた！`
           : `${meName}は いきを ととのえている…`
         : phase === "timeout"
-          ? `${miss === "time" ? "じかんぎれ！ " : ""}${en}の こうげき！ ${meName}は ${GAME.battle.hit}の ダメージを うけた！`
+          ? `${miss === "time" ? "じかんぎれ！ " : ""}${en}の こうげき！ ${meName}は ${dmg}の ダメージを うけた！`
           : phase === "explain"
             ? `${meName}は こたえを たしかめている…`
             : tower && fresh
@@ -337,7 +338,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               <small>／{state.myMax}</small>
             </span>
           </div>
-          {(heal > 0 || hurt) && <i className={heal ? "pop good" : "pop"}>{heal ? `＋${heal}` : `−${dmg}`}</i>}
+          {hurt && <i className="pop">−{dmg}</i>}
         </div>
         <div className={`fighter enemy${session.boss ? (state.angry ? " boss angry" : " boss") : ""}`}>
           <div className="hp">

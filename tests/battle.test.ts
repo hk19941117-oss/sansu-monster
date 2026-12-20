@@ -16,9 +16,12 @@ describe("バトルのルール", () => {
   it("自力・考え直し・ヒントは、どれも同じダメージ", () => {
     for (const outcome of ["first", "retry", "hint"] as const) expect(battleOf(5, 60, [{ outcome, again: false }])).toMatchObject({ enemyHp: 40, myHp: 60, end: null });
   });
-  it("解説を見ると自分のHPが減り、出し直しで解けると元に戻る", () => {
+  it("まちがえる・解説を見ると自分のHPが減り、あとで解けても戻らない。ヒントだけなら減らない", () => {
     expect(battleOf(5, 60, [seen])).toMatchObject({ enemyHp: 50, myHp: 50 });
-    expect(battleOf(5, 60, [seen, { outcome: "retry", again: true }])).toMatchObject({ enemyHp: 40, myHp: 60 });
+    expect(battleOf(5, 60, [seen, { outcome: "first", again: true, inputs: [1] }])).toMatchObject({ enemyHp: 40, myHp: 50 });
+    expect(battleOf(5, 60, [{ outcome: "retry", again: false, inputs: [3, 4] }])).toMatchObject({ enemyHp: 40, myHp: 50 });
+    expect(battleOf(5, 60, [{ outcome: "retry", again: false, inputs: [3, 5, 4] }]).myHp).toBe(50);
+    expect(battleOf(5, 60, [{ outcome: "hint", again: false, inputs: [4] }]).myHp).toBe(60);
     expect(battleOf(5, 60, [seen, { outcome: "explained", again: true }]).myHp).toBe(40);
   });
   it("相手のHPが0で勝ち、自分のHPが0でひと休み", () => {
@@ -29,7 +32,7 @@ describe("バトルのルール", () => {
     for (const k of ["fact", "division", "written"] as const) expect(xpFor(k, "explained", 0, false) + xpFor(k, "retry", 1, false, true)).toBe(xpFor(k, "first", 0, false));
   });
   it("レベルが上がるとHPが増える", () => {
-    expect([maxHpOf(0), maxHpOf(1), maxHpOf(10)]).toEqual([50, 60, 150]);
+    expect([maxHpOf(0), maxHpOf(1), maxHpOf(10)]).toEqual([50, 55, 100]);
   });
 });
 
@@ -104,7 +107,7 @@ describe("バトルと保存", () => {
     const store = new Store(new AppDB("b4"));
     const snap = await store.load();
     expect(snap.monster).toMatchObject({ xp: 120, species: "shizumo" });
-    expect(snap.open).toMatchObject({ id: "s", index: 1, enemy: "moyan", myMax: 60 });
+    expect(snap.open).toMatchObject({ id: "s", index: 1, enemy: "moyan", myMax: 55 });
     for (let i = 1; i < 5; i++) await store.finishQuestion("s", i, r("first"));
     expect((await store.session("s"))!.endedAt).not.toBeNull();
     expect((await store.load()).monster!.xp).toBe(160);

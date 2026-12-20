@@ -114,7 +114,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await solve();
   await shot("4b-right");
   await moved(40);
-  // 2問目：まちがい → 自分のHPが減る → もう一度考えて、元に戻る
+  // 2問目：まちがい → 自分のHPが減る → もう一度考えて正解しても、戻らない
   await type(99);
   await enter();
   await page.locator(".choices").waitFor();
@@ -124,7 +124,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await fits("選ぶ場面");
   await press("もう一度");
   await solve();
-  assert.equal(await hp("me"), 50);
+  assert.equal(await hp("me"), 40);
   await moved(30);
   // 3問目：まちがい → ヒント3段階 → 正解
   // 急いだ誤答と見なされないよう、人と同じくらいの間をあける
@@ -140,7 +140,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   }
   await type(98);
   await enter();
-  assert.equal(await hp("me"), 40, "1問で減るのは1回だけ");
+  assert.equal(await hp("me"), 30, "1問で減るのは1回だけ");
   assert.equal(await page.locator(".choices .btn").count(), 2, "ヒントを使い切ったら、ヒントのボタンは出ない");
   await press("もう一度");
   await solve();
@@ -161,14 +161,14 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await fits("解説");
   await press("つぎへ");
   await moved(20);
-  assert.equal(await hp("me"), 40);
+  assert.equal(await hp("me"), 20);
   await solve();
-  // 解説を見た問題がもう一度出て、解くと勝ち
+  // 解説を見た問題がもう一度出て、解くと勝ち（HPは戻らない）
   await moved(10);
   assert.equal(await page.locator(".formula span").innerText(), seen);
   await shot("7b-again");
   await solve();
-  assert.equal(await hp("me"), 50);
+  assert.equal(await hp("me"), 20);
   assert.equal(await hp("enemy"), 0);
   await page.waitForTimeout(500);
   await shot("7c-win");

@@ -11,9 +11,9 @@ describe("無限タワー", () => {
     expect(tierOf(45).level).toBe(3);
   });
   it("上の階ほど制限時間が短く、短くなりすぎない", () => {
-    expect(towerLimitMs(1, "kuku")).toBe(20000);
+    expect(towerLimitMs(1, "kuku")).toBe(12000);
     expect(towerLimitMs(30, "kuku")).toBeLessThan(towerLimitMs(10, "kuku"));
-    expect(towerLimitMs(999, "kuku")).toBe(5000);
-    expect(towerLimitMs(999, "tokei")).toBeGreaterThan(5000);
+    expect(towerLimitMs(999, "kuku")).toBe(4000);
+    expect(towerLimitMs(999, "tokei")).toBeGreaterThan(4000);
   });
 });
