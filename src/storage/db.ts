@@ -9,7 +9,7 @@ import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
 import { towerQuestions } from "../engine/tower";
-import { afterFloor, dungeonOf, GOAL, move, newRun, placeOf, squareSetting, type FloorResult, type MoveEvent, type Run } from "../engine/adventure";
+import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, step, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
 import { THINGS } from "../monsters/things";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
@@ -282,27 +282,24 @@ export class Store {
     return Object.fromEntries(xs.map((r) => [r.id, r]));
   }
 
-  /** すごろくのサイコロをふって進む。バトルがまだのマスにいる時はふれない */
-  async roll(dungeonId: string, myMax: number, rng = Math.random): Promise<{ roll: number; run: Run; path: number[]; events: MoveEvent[] } | null> {
+  /** 洞くつを1歩すすむ。まだ終わっていないバトルがある時は進めない */
+  async step(dungeonId: string, dir: Dir, myMax: number, rng = Math.random): Promise<{ run: Run; event: StepEvent; heal: number }> {
     const { db } = this;
     const d = dungeonOf(dungeonId);
     return db.transaction("rw", db.adventure, async () => {
       const run = (await db.adventure.get(d.id)) ?? newRun(d.id);
-      if (placeOf(run).fight) return null;
-      const roll = 1 + Math.floor(rng() * 6);
-      const res = move(run, d, roll, myMax);
-      await db.adventure.put(res.run);
-      return { roll, ...res };
+      const res = step(run, d, dir, myMax, rng);
+      if (res.event !== "wall" && res.event !== "busy" && res.event !== "locked") await db.adventure.put(res.run);
+      return res;
     });
   }
 
-  /** 今いるマスのバトルを始める。ボスのマスは、そのダンジョンの練習で苦手な問題もまぜる */
+  /** 出会ったモンスターとのバトルを始める。ボスは、そのダンジョンの練習で苦手な問題もまぜる */
   async startFloor(monster: Monster, dungeonId: string, rng = Math.random, now = new Date()): Promise<Session> {
     const d = dungeonOf(dungeonId);
     const run = (await this.db.adventure.get(d.id)) ?? newRun(d.id);
-    const { pos } = placeOf(run);
-    const setting = squareSetting(d, pos);
-    const boss = pos >= GOAL;
+    const setting = fightSetting(d, run);
+    const boss = placeOf(run, d).fight === "boss";
     let questions = UNITS[setting.unit].generate(setting, rng);
     if (boss) {
       const weak = weakOf(await this.mastery(now), 99).filter((w) => d.unit === "mix" || w.unit === d.unit).slice(0, GAME.adventure.bossWeak);
@@ -323,7 +320,7 @@ export class Store {
       const run = (await db.adventure.get(s.setting.dungeon)) ?? newRun(s.setting.dungeon);
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
       const b = battleOf(s.setting.count, s.myMax, done, { start: s.myStart, boss: s.boss });
-      const next = afterFloor(run, s.setting.floor, b.end, b.myHp, s.myMax);
+      const next = afterFloor(run, !!s.boss, b.end, b.myHp, s.setting.floor);
       if (run.last === sessionId) return { result: next.result, run };
       const saved = { ...next.run, last: sessionId, clearedAt: next.result.kind === "medal" ? new Date().toISOString() : run.clearedAt };
       await db.adventure.put(saved);

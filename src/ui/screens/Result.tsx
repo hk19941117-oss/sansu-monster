@@ -93,10 +93,10 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
               {fl.kind === "medal"
                 ? `${dun!.name}のメダルをゲット！ ずかんにのったよ。`
                 : fl.kind === "next"
-                  ? `のこりHP ${fl.hp}。サイコロをふって、すすもう！`
+                  ? `のこりHP ${fl.hp}。どうくつの先へ、すすもう！`
                   : fl.kind === "fail"
-                    ? "スタートから、もう一度ちょうせんしよう。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"
-                    : `のこりHP ${fl.hp}。このマスのバトルから、またちょうせんできるよ。`}
+                    ? "入口から、もう一度ちょうせんしよう。見つけたかぎは、そのまま持っているよ。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"
+                    : `のこりHP ${fl.hp}。このバトルのつづきから、またちょうせんできるよ。`}
             </T>
           </p>
         </section>
@@ -227,7 +227,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             </Btn>
           ) : (
             <Btn kind="main" onClick={fl.kind === "stay" ? p.onFloor : p.onBoard}>
-              <T>{fl.kind === "next" ? "すごろくにもどる" : fl.kind === "fail" ? "スタートからちょうせん" : "バトルのつづき"}</T>
+              <T>{fl.kind === "next" ? "ダンジョンにもどる" : fl.kind === "fail" ? "入口からちょうせん" : "バトルのつづき"}</T>
             </Btn>
           )}
           <Btn onClick={p.onAdventure}>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DUNGEONS, GOAL, isOpen, newRun, placeOf, type Dungeon, type Run } from "../../engine/adventure";
+import { DUNGEONS, isOpen, newRun, placeOf, type Dungeon, type Run } from "../../engine/adventure";
 import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import type { Monster, Store } from "../../storage/db";
@@ -40,7 +40,7 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
         <em>のぼる</em>
       </button>
       <p className="small">
-        <T>{"すごろくでゴールのボスをたおすと、{次|つぎ}のダンジョンが{開|ひら}くよ。HPがなくなったらスタートから。"}</T>
+        <T>{"どうくつでかぎを見つけて、ボスをたおすと{次|つぎ}のダンジョンが{開|ひら}くよ。HPがなくなったら入口から。"}</T>
       </p>
       <div className="map">
         {DUNGEONS.map((d, i) => {
@@ -57,22 +57,25 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
                   </small>
                 )}
               </h2>
-              <div className="track">
-                <div className="lane">
-                  <i style={{ width: `${(placeOf(r).pos / GOAL) * 100}%` }} />
-                  <span className="me" style={{ left: `${(placeOf(r).pos / GOAL) * 100}%` }}>
-                    {open && <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={44} />}
-                  </span>
-                </div>
+              <div className="area-row">
+                {open && <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={56} />}
+                <p className="quest">
+                  <T>
+                    {!open
+                      ? ""
+                      : placeOf(r, d).fight
+                        ? "バトルのとちゅう！"
+                        : r.key
+                          ? "かぎを見つけた！ ボスのへやへ行こう"
+                          : "どうくつのどこかにある、ボスのへやのかぎをさがそう"}
+                  </T>
+                </p>
                 <img src={ENEMIES[d.boss].image} alt="" className={`goal${r.medal ? "" : " silhouette"}`} />
               </div>
               {open ? (
                 <div className="area-go">
-                  <span>
-                    <T>{placeOf(r).pos === 0 ? "スタート" : placeOf(r).pos >= GOAL ? "ボスのマス" : `${placeOf(r).pos}マスめ`}</T>
-                  </span>
                   <Btn kind={i === cur ? "main" : undefined} onClick={() => onGo(d.id)}>
-                    すごろくへ
+                    ダンジョンに入る
                   </Btn>
                 </div>
               ) : (

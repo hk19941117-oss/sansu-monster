@@ -29,90 +29,219 @@ export function floorSetting(d: Dungeon, floor: number): PracticeSetting {
   return level === 3 ? { ...base, unit: "kuku", level: 3, dans: [] } : { ...base, unit: "kuku", level: 2, dans: level === 1 ? [2, 3, 4, 5] : [6, 7, 8, 9] };
 }
 
-/* ===== すごろく ===== */
+/* ===== 洞くつ（RPG風の迷路） ===== */
 
-/** マスの種類。スタート・バトル・かいふく（HP＋20）・いずみ（HPぜんぶ）・ジャンプ（2マスすすむ）・ボス */
-export type Square = "start" | "battle" | "heal" | "spring" | "jump" | "boss";
-export const SQUARES = 24;
-export const GOAL = SQUARES - 1;
-const CODE: Record<string, Square> = { S: "start", B: "battle", H: "heal", I: "spring", J: "jump", X: "boss" };
-/** 盤の形。ダンジョンごとに3つの中から決まり、いつも同じ（子供が覚えられるように） */
-const BOARDS = ["SBBHBJBBBHBBJBBIBBBHBBJX", "SBHBBJBBBHBBBJBIBBHBBBBX", "SBBJBBHBBBIBBJBBHBBBJBBX"];
-export function boardOf(d: Dungeon): Square[] {
-  return [...BOARDS[DUNGEONS.indexOf(d) % BOARDS.length]].map((c) => CODE[c]);
+/**
+ * マップの1マス。壁・ゆか・入口・たからばこ（やくそう）・かぎのたからばこ・いずみ・とびら・ボス。
+ * 迷路はダンジョンごとに決まった形で、いつも同じ（子供が覚えて進めるように）。
+ */
+export type Tile = "wall" | "floor" | "start" | "chest" | "key" | "spring" | "door" | "boss";
+export type Cave = { w: number; h: number; tiles: Tile[]; start: number };
+const CW = 8; // 部屋の数（横）
+const CH = 7; // 部屋の数（たて）
+
+function rngOf(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-/** マスの場所から、問題のむずかしさを決める。後ろのマスほどむずかしい */
-export function squareSetting(d: Dungeon, pos: number): PracticeSetting {
-  const floor = pos >= GOAL ? FLOORS : pos < 6 ? 1 : pos < 12 ? 2 : pos < 18 ? 3 : 4;
-  return { ...floorSetting(d, floor), floor: pos };
+const caves = new Map<string, Cave>();
+/** ダンジョンの迷路を作る。同じダンジョンなら、いつも同じ迷路になる */
+export function caveOf(d: Dungeon): Cave {
+  const hit = caves.get(d.id);
+  if (hit) return hit;
+  // 道のり（入口→かぎ→ボス）がどのダンジョンでも同じくらいになるまで、作り直す
+  let cave = build(DUNGEONS.indexOf(d) * 7919 + 101);
+  for (let k = 1; k < 200 && !(cave.route >= 30 && cave.route <= 40 && cave.keyToBoss >= 10); k++) cave = build(DUNGEONS.indexOf(d) * 7919 + 101 + k * 31);
+  const out = { w: cave.w, h: cave.h, tiles: cave.tiles, start: cave.start };
+  caves.set(d.id, out);
+  return out;
 }
 
-/** 冒険の進み具合。1つのダンジョンにつき1行。pos：今いるマス、fight：そのマスのバトルがまだ */
-export type Run = { id: string; floor: number; pos?: number; fight?: boolean; hp: number | null; medal: boolean; clears: number; clearedAt: string | null; best: number; last: string | null };
-export const newRun = (id: string): Run => ({ id, floor: 1, pos: 0, fight: false, hp: null, medal: false, clears: 0, clearedAt: null, best: 0, last: null });
-/** 前の作り（5階まで）の記録も、すごろくのマスに読みかえる */
-export function placeOf(run: Run): { pos: number; fight: boolean } {
-  if (run.pos !== undefined) return { pos: run.pos, fight: !!run.fight };
-  const pos = [0, 0, 6, 12, 18, GOAL][run.floor] ?? 0;
-  return { pos, fight: pos > 0 };
+function build(seed: number): Cave & { route: number; keyToBoss: number } {
+  const rnd = rngOf(seed);
+  const w = CW * 2 + 1;
+  const h = CH * 2 + 1;
+  const tiles: Tile[] = Array(w * h).fill("wall");
+  const at = (cx: number, cy: number) => (cy * 2 + 1) * w + cx * 2 + 1;
+  const cells = CW * CH;
+  const links: number[][] = Array.from({ length: cells }, () => []);
+  // 穴ほりで、どこへでも行ける迷路にする
+  const seen = new Set([0]);
+  const stack = [0];
+  tiles[at(0, 0)] = "floor";
+  const around = (c: number) => {
+    const x = c % CW;
+    const y = Math.floor(c / CW);
+    return [x > 0 ? c - 1 : -1, x < CW - 1 ? c + 1 : -1, y > 0 ? c - CW : -1, y < CH - 1 ? c + CW : -1].filter((n) => n >= 0);
+  };
+  const open = (a: number, b: number) => {
+    const [ax, ay, bx, by] = [a % CW, Math.floor(a / CW), b % CW, Math.floor(b / CW)];
+    tiles[at(bx, by)] = "floor";
+    tiles[(ay + by + 1) * w + ax + bx + 1] = "floor";
+    links[a].push(b);
+    links[b].push(a);
+  };
+  while (stack.length) {
+    const c = stack[stack.length - 1];
+    const next = around(c).filter((n) => !seen.has(n));
+    if (!next.length) {
+      stack.pop();
+      continue;
+    }
+    const n = next[Math.floor(rnd() * next.length)];
+    open(c, n);
+    seen.add(n);
+    stack.push(n);
+  }
+  // 入口からの遠さ
+  const far = (from: number) => {
+    const dist = Array(cells).fill(-1);
+    dist[from] = 0;
+    const q = [from];
+    while (q.length) {
+      const c = q.shift()!;
+      for (const n of links[c]) if (dist[n] < 0) ((dist[n] = dist[c] + 1), q.push(n));
+    }
+    return dist as number[];
+  };
+  const dist = far(0);
+  const ends = [...Array(cells).keys()].filter((c) => c !== 0 && links[c].length === 1).sort((a, b) => dist[b] - dist[a]);
+  // いちばん遠い行き止まりがボスのへや。手前にとびら。かぎは、入口からもボスからも遠い行き止まり
+  const boss = ends[0];
+  const fromBoss = far(boss);
+  const keyCell = ends.slice(1).sort((a, b) => dist[b] + fromBoss[b] - (dist[a] + fromBoss[a]))[0];
+  // ボスのへや以外に、少し近道を作る（歩くのが長くなりすぎないように）
+  for (let k = 0, tries = 0; k < 3 && tries < 200; tries++) {
+    const c = Math.floor(rnd() * cells);
+    const ns = around(c).filter((n) => !links[c].includes(n));
+    if (!ns.length || c === boss || c === keyCell) continue;
+    const n = ns[Math.floor(rnd() * ns.length)];
+    if (n === boss || n === keyCell) continue;
+    open(c, n);
+    k++;
+  }
+  const [bx, by, px, py] = [boss % CW, Math.floor(boss / CW), links[boss][0] % CW, Math.floor(links[boss][0] / CW)];
+  tiles[at(bx, by)] = "boss";
+  tiles[(by + py + 1) * w + bx + px + 1] = "door";
+  tiles[at(keyCell % CW, Math.floor(keyCell / CW))] = "key";
+  // のこりの行き止まりに、たからばこ2つといずみ1つ
+  const rest = ends.filter((c) => c !== boss && c !== keyCell && links[c].length === 1);
+  const mid = rest.slice().sort((a, b) => Math.abs(dist[a] - dist[boss] / 2) - Math.abs(dist[b] - dist[boss] / 2));
+  const spring = mid[0];
+  if (spring !== undefined) tiles[at(spring % CW, Math.floor(spring / CW))] = "spring";
+  // 行き止まりが足りない時は、入口から遠い場所に置く
+  const others = [...Array(cells).keys()].filter((c) => c !== 0 && c !== boss && c !== keyCell && c !== spring && !rest.includes(c)).sort((a, b) => dist[b] - dist[a]);
+  for (const c of [...rest.filter((c) => c !== spring), ...others].slice(0, 2)) tiles[at(c % CW, Math.floor(c / CW))] = "chest";
+  const start = at(0, 0);
+  tiles[start] = "start";
+  // 近道を作ったあとの道のり（部屋の数）
+  const after = far(0);
+  const afterBoss = far(boss);
+  return { w, h, tiles, start, route: after[keyCell] + afterBoss[keyCell], keyToBoss: afterBoss[keyCell] };
+}
+
+/** 冒険の進み具合。1つのダンジョンにつき1行 */
+export type Run = {
+  id: string;
+  /** 前の作り（階・すごろく）の名残り。今は使わない */
+  floor: number;
+  pos?: number;
+  /** 洞くつの中の場所（マスの番号）。null は入口 */
+  at?: number | null;
+  /** まだ終わっていないバトル */
+  fight?: "enemy" | "boss" | null;
+  key?: boolean;
+  door?: boolean;
+  /** あけたたからばこ（マスの番号） */
+  opened?: number[];
+  /** 次にモンスターと出会うまでの歩数 */
+  next?: number;
+  /** この冒険で勝ったバトルの数（むずかしさを決める） */
+  wins?: number;
+  hp: number | null;
+  medal: boolean;
+  clears: number;
+  clearedAt: string | null;
+  best: number;
+  last: string | null;
+};
+export const newRun = (id: string): Run => ({ id, floor: 1, at: null, fight: null, key: false, door: false, opened: [], next: 0, wins: 0, hp: null, medal: false, clears: 0, clearedAt: null, best: 0, last: null });
+
+/** 前の作りの記録も読めるように、足りないところをうめる。場所は入口から */
+export function placeOf(run: Run, d: Dungeon): { at: number; fight: "enemy" | "boss" | null; key: boolean; door: boolean; opened: number[]; wins: number } {
+  const cave = caveOf(d);
+  const fresh = run.at === undefined;
+  return { at: run.at ?? cave.start, fight: fresh ? null : (run.fight ?? null), key: !!run.key, door: !!run.door, opened: run.opened ?? [], wins: run.wins ?? 0 };
 }
 
 /** そのダンジョンに入れるか。1つ目と、前のボスをたおしたあと。一度入ったところは、ずっと入れる */
 export function isOpen(runs: Record<string, Run>, i: number): boolean {
   const d = DUNGEONS[i];
   const r = runs[d.id];
-  return i === 0 || !!runs[DUNGEONS[i - 1].id]?.medal || !!r?.medal || (r ? placeOf(r).pos > 0 : false);
+  return i === 0 || !!runs[DUNGEONS[i - 1].id]?.medal || !!r?.medal || !!r?.last;
 }
 
-export type MoveEvent = { kind: "heal" | "spring"; hp: number; amount: number } | { kind: "jump"; to: number } | { kind: "battle" | "boss"; at: number };
-/** サイコロの目だけ進む。ボスのマスでは、目が余っても止まる。止まったマスのできごとも決める */
-export function move(run: Run, d: Dungeon, roll: number, myMax: number): { run: Run; path: number[]; events: MoveEvent[] } {
-  const board = boardOf(d);
-  let { pos } = placeOf(run);
-  let hp = run.hp ?? myMax;
-  const path: number[] = [];
-  const events: MoveEvent[] = [];
-  const go = (n: number) => {
-    for (let k = 0; k < n && pos < GOAL; k++) path.push(++pos);
-  };
-  go(roll);
-  let fight = false;
-  for (;;) {
-    const sq = board[pos];
-    if (sq === "jump") {
-      const from = pos;
-      go(2);
-      events.push({ kind: "jump", to: pos });
-      if (pos === from) break;
-      continue;
-    }
-    if (sq === "heal" || sq === "spring") {
-      const next = sq === "heal" ? Math.min(myMax, hp + GAME.adventure.heal) : myMax;
-      events.push({ kind: sq, hp: next, amount: next - hp });
-      hp = next;
-    }
-    if (sq === "battle" || sq === "boss") {
-      fight = true;
-      events.push({ kind: sq, at: pos });
-    }
-    break;
+/** 次に出会うまでの歩数（8〜14歩） */
+export const encounterSteps = (rng: () => number) => 8 + Math.floor(rng() * 7);
+
+export type Dir = "up" | "down" | "left" | "right";
+export type StepEvent = "move" | "wall" | "chest" | "key" | "spring" | "locked" | "unlock" | "boss" | "encounter" | "busy";
+/** 1歩すすむ。壁・とびら・ボスでは止まる。ゆかを歩くと、ときどきモンスターに出会う */
+export function step(run: Run, d: Dungeon, dir: Dir, myMax: number, rng: () => number): { run: Run; event: StepEvent; heal: number } {
+  const cave = caveOf(d);
+  const p = placeOf(run, d);
+  const base = { ...run, at: p.at, key: p.key, door: p.door, opened: p.opened, wins: p.wins, fight: p.fight };
+  if (p.fight) return { run: base, event: "busy", heal: 0 };
+  const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+  const x = (p.at % cave.w) + dx;
+  const y = Math.floor(p.at / cave.w) + dy;
+  const to = y * cave.w + x;
+  const tile = x < 0 || y < 0 || x >= cave.w || y >= cave.h ? "wall" : cave.tiles[to];
+  const hp = run.hp ?? myMax;
+  if (tile === "wall") return { run: base, event: "wall", heal: 0 };
+  if (tile === "door" && !p.door) {
+    if (!p.key) return { run: base, event: "locked", heal: 0 };
+    return { run: { ...base, door: true }, event: "unlock", heal: 0 };
   }
-  return { run: { ...run, pos, fight, hp }, path, events };
+  if (tile === "boss") return { run: { ...base, fight: "boss" }, event: "boss", heal: 0 };
+  const moved = { ...base, at: to };
+  if ((tile === "chest" || tile === "key") && !p.opened.includes(to)) {
+    const opened = [...p.opened, to];
+    if (tile === "key") return { run: { ...moved, opened, key: true }, event: "key", heal: 0 };
+    const next = Math.min(myMax, hp + GAME.adventure.heal);
+    return { run: { ...moved, opened, hp: next }, event: "chest", heal: next - hp };
+  }
+  if (tile === "spring") return { run: { ...moved, hp: myMax }, event: "spring", heal: myMax - hp };
+  if (tile === "start") return { run: moved, event: "move", heal: 0 };
+  // ゆか：歩数を数え、0になったら出会う
+  const left = (run.next ?? 0) > 0 ? run.next! - 1 : encounterSteps(rng) - 1;
+  if (left <= 0) return { run: { ...moved, fight: "enemy", next: encounterSteps(rng) }, event: "encounter", heal: 0 };
+  return { run: { ...moved, next: left }, event: "move", heal: 0 };
+}
+
+/** バトルのむずかしさ。勝ったバトルが多いほどむずかしく（4回目から同じ）。ボスはいちばんむずかしい */
+export function fightSetting(d: Dungeon, run: Run): PracticeSetting {
+  const p = placeOf(run, d);
+  return floorSetting(d, p.fight === "boss" ? FLOORS : Math.min(FLOORS - 1, p.wins + 1));
 }
 
 export type FloorResult = { kind: "next" | "medal" | "fail" | "stay"; floor: number; hp: number | null; healed: number };
 
 /**
- * マスのバトルが終わった時に、進み具合を決める。floor はマスの番号。
- * 勝ち：そのマスに残り、HPは持ちこし。ボスに勝つとメダル、スタートにもどる。
- * HPが0：スタートからやり直し。どちらでもない（とちゅうで終わった）：同じマスのバトルが残る。
+ * バトルが終わった時に、進み具合を決める。
+ * 勝ち：その場所にもどり、HPは持ちこし。ボスに勝つとメダル、入口からやり直し（かぎ・たからばこももとどおり）。
+ * HPが0：入口にもどる（見つけたかぎ・あけたたからばこはそのまま）。どちらでもない（とちゅうで終わった）：バトルが残る。
  */
-export function afterFloor(run: Run, floor: number, end: "win" | "rest" | null, hpLeft: number, myMax: number): { run: Run; result: FloorResult } {
-  void myMax;
-  if (end === "win" && floor >= GOAL)
-    return { run: { ...run, floor: 1, pos: 0, fight: false, hp: null, medal: true, clears: run.clears + 1, best: GOAL }, result: { kind: "medal", floor, hp: null, healed: 0 } };
-  if (end === "win") return { run: { ...run, pos: floor, fight: false, hp: hpLeft, best: Math.max(run.best, floor) }, result: { kind: "next", floor, hp: hpLeft, healed: 0 } };
-  if (end === "rest") return { run: { ...run, floor: 1, pos: 0, fight: false, hp: null }, result: { kind: "fail", floor, hp: null, healed: 0 } };
-  return { run: { ...run, pos: floor, fight: true, hp: hpLeft }, result: { kind: "stay", floor, hp: hpLeft, healed: 0 } };
+export function afterFloor(run: Run, boss: boolean, end: "win" | "rest" | null, hpLeft: number, floor = 0): { run: Run; result: FloorResult } {
+  if (end === "win" && boss) return { run: { ...newRun(run.id), medal: true, clears: run.clears + 1, clearedAt: run.clearedAt, best: run.best, last: run.last }, result: { kind: "medal", floor, hp: null, healed: 0 } };
+  if (end === "win") return { run: { ...run, fight: null, hp: hpLeft, wins: (run.wins ?? 0) + 1 }, result: { kind: "next", floor, hp: hpLeft, healed: 0 } };
+  if (end === "rest") return { run: { ...run, at: null, fight: null, hp: null }, result: { kind: "fail", floor, hp: null, healed: 0 } };
+  return { run: { ...run, hp: hpLeft }, result: { kind: "stay", floor, hp: hpLeft, healed: 0 } };
 }

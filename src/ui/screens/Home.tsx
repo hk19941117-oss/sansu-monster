@@ -132,7 +132,7 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
             <Btn kind="adv" onClick={p.onAdventure}>
               <T>{"{冒険|ぼうけん}"}</T>
               <small>
-                <T>{"すごろくのゴールで、ボスが{待|ま}っている"}</T>
+                <T>{"どうくつのおくで、ボスが{待|ま}っている"}</T>
               </small>
             </Btn>
           )}

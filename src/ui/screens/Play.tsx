@@ -286,7 +286,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const tag = tower
     ? `{無限|むげん}タワー　${floor}{階|かい}`
     : session.setting.mode === "adventure"
-      ? `${dungeonOf(session.setting.dungeon ?? "").name}　${session.boss ? "ボス" : `${session.setting.floor}マスめ`}`
+      ? `${dungeonOf(session.setting.dungeon ?? "").name}${session.boss ? "　ボス" : ""}`
       : "";
 
   return (

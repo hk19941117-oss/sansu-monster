@@ -1,4 +1,4 @@
-// 冒険：九九の塔のすごろくをサイコロで進み、ボスをたおしてメダルと図鑑を確かめる。HPが0になるとスタートにもどることも。npm run build の後に実行する。
+// 冒険：九九の塔の洞くつを矢印キーで歩き、出会ったモンスターとたたかい、かぎを取ってボスをたおす。メダルと図鑑を確かめる。HPが0になると入口にもどることも。npm run build の後に実行する。
 import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -48,42 +48,85 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.equal(await page.locator(".area").count(), 10);
   assert.equal(await page.locator(".area.locked").count(), 9);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map.png` });
-  // サイコロをふって進み、バトルのマスでたたかう。ボスのマスまで
-  const idle = () => page.waitForFunction(() => { const b = document.querySelector(".dock .btn"); return b && !b.disabled && !document.querySelector(".die.rolling"); });
-  const toFight = async (shots) => {
-    let rolls = 0;
-    for (;;) {
-      await idle();
-      const fight = page.locator(".dock .btn", { hasText: "たたかう" });
-      if (await fight.count()) return fight;
-      await page.locator(".dock .btn", { hasText: "サイコロ" }).click();
-      await page.locator(".dock .btn[disabled]").waitFor();
-      if (shots && rolls === 0) {
-        await page.waitForTimeout(250);
-        await page.screenshot({ path: `${SHOTS}/${name}-board-roll.png` });
+  // 洞くつ：画面のマップから道を調べて、矢印キーで1歩ずつ歩く。行き先は、かぎ→ボス
+  const look = () =>
+    page.evaluate(() => ({
+      tiles: [...document.querySelectorAll(".tile")].map((t) => t.dataset.k),
+      w: Number(getComputedStyle(document.querySelector(".cave-map")).getPropertyValue("--w")),
+      at: Number(document.querySelector(".hero").dataset.at),
+      key: !!document.querySelector(".key-badge.got"),
+    }));
+  const KEYS = { [-1]: "ArrowLeft", 1: "ArrowRight" };
+  /** 次の1歩の向き。とびらはかぎがあれば通れる */
+  const nextKey = ({ tiles, w, at, key }) => {
+    const goal = tiles.indexOf(key ? "boss" : "key");
+    const from = new Map([[at, -1]]);
+    const q = [at];
+    while (q.length) {
+      const i = q.shift();
+      if (i === goal) break;
+      for (const n of [i - 1, i + 1, i - w, i + w]) {
+        const t = tiles[n];
+        if (from.has(n) || !t || t === "wall" || (t === "door" && !key) || (t === "boss" && n !== goal)) continue;
+        from.set(n, i);
+        q.push(n);
       }
-      rolls++;
+    }
+    let n = goal;
+    while (from.get(n) !== at) n = from.get(n);
+    return KEYS[n - at] ?? (n - at === -w ? "ArrowUp" : "ArrowDown");
+  };
+  /** バトルが始まるまで歩く。ボスなら true */
+  const toFight = async (shots) => {
+    let steps = 0;
+    for (;;) {
+      if (await page.locator(".cave-dock .btn", { hasText: "たたかう" }).count()) {
+        const boss = (await page.locator(".cave-dock .btn").innerText()).includes("ボス");
+        await page.locator(".cave-dock .btn").click();
+        return boss;
+      }
+      const s = await look();
+      const before = await page.locator(".cave-dock .msg .typed").getAttribute("aria-label").catch(() => null);
+      await page.keyboard.press(nextKey(s));
+      await page.waitForFunction(
+        ([at, msg]) => document.querySelector(".play") || document.querySelector(".cave-view.meet") || Number(document.querySelector(".hero")?.dataset.at) !== at || document.querySelector(".cave-dock .msg .typed")?.getAttribute("aria-label") !== msg,
+        [s.at, before],
+      );
+      if (shots && steps++ === 6) await page.screenshot({ path: `${SHOTS}/${name}-cave-walk.png` });
+      if (await page.locator(".cave-view.meet").count()) {
+        if (shots === true) {
+          await page.waitForTimeout(500);
+          await page.screenshot({ path: `${SHOTS}/${name}-cave-meet.png` });
+          shots = "done";
+        }
+        const boss = await page.locator(".cave-view.meet.boss").count();
+        await page.locator(".play").waitFor();
+        return !!boss;
+      }
     }
   };
-  await page.locator(".area").first().locator(".btn", { hasText: "すごろくへ" }).click();
-  await page.locator(".board").waitFor();
-  assert.equal(await page.locator(".sq").count(), 24);
-  await page.screenshot({ path: `${SHOTS}/${name}-board.png` });
+  await page.locator(".area").first().locator(".btn", { hasText: "ダンジョン" }).click();
+  await page.locator(".cave-view").waitFor();
+  assert.equal(await page.locator(".tile").count(), 17 * 15);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/${name}-cave.png` });
   let battles = 0;
+  let sawKey = false;
   for (;;) {
-    const fight = await toFight(battles === 0);
-    if (battles === 0) await page.screenshot({ path: `${SHOTS}/${name}-board-fight.png` });
-    const boss = (await fight.innerText()).includes("ボス");
-    await fight.click();
+    const boss = await toFight(battles === 0);
     if (boss) break;
-    await page.locator(".floor-tag", { hasText: "マスめ" }).waitFor();
+    await page.locator(".floor-tag").waitFor();
     await clear();
     assert.ok((await page.locator("h1").innerText()).includes("たおした"));
     if (battles++ === 0) await page.screenshot({ path: `${SHOTS}/${name}-adv-clear.png` });
-    await page.locator(".after .btn.main", { hasText: "すごろく" }).click();
-    await page.locator(".board").waitFor();
+    await page.locator(".after .btn.main", { hasText: "ダンジョン" }).click();
+    await page.locator(".cave-view").waitFor();
+    if (!sawKey && (await page.locator(".key-badge.got").count())) {
+      sawKey = true;
+      await page.screenshot({ path: `${SHOTS}/${name}-cave-key.png` });
+    }
   }
-  assert.ok(battles >= 2, `バトルは${battles}回`);
+  assert.ok(battles >= 3, `バトルは${battles}回`);
   // ボス：半分まで正解してから、1問まちがえて解説を見る（ダメージ20）
   await page.locator(".floor-tag", { hasText: "ボス" }).waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-boss.png` });
@@ -120,15 +163,16 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.equal(await page.locator(".area.locked").count(), 8);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map2.png` });
-  await page.locator(".area").nth(1).locator(".btn", { hasText: "すごろくへ" }).click();
-  await page.locator(".board").waitFor();
-  await (await toFight(false)).click();
-  await page.locator(".floor-tag", { hasText: "マスめ" }).waitFor();
+  await page.locator(".area").nth(1).locator(".btn", { hasText: "ダンジョン" }).click();
+  await page.locator(".cave-view").waitFor();
+  assert.equal(await toFight(false), false);
+  await page.locator(".floor-tag").waitFor();
   while (!(await page.locator(".result").count())) await answer(true);
   await page.locator(".floor-result.fail").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-fail.png` });
   await page.locator(".after .btn.main").click();
-  await page.locator(".sq.start.here").waitFor();
+  await page.locator(".tile[data-k=start]").waitFor();
+  assert.equal(await page.locator(".hero").getAttribute("data-at"), String(await page.evaluate(() => [...document.querySelectorAll(".tile")].findIndex((t) => t.dataset.k === "start"))));
   // 無限タワー：3階までのぼって、あとはまちがえる。まちがいは答えを見せて次へ
   await page.goto(`http://localhost:${PORT}/?title=0`);
   await page.locator(".btn.adv").click();

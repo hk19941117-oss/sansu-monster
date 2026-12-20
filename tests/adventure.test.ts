@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { afterFloor, boardOf, DUNGEONS, floorSetting, FLOORS, GOAL, move, newRun, placeOf, SQUARES } from "../src/engine/adventure";
+import { afterFloor, caveOf, DUNGEONS, floorSetting, FLOORS, newRun, placeOf, step, type Dir, type Dungeon, type Run } from "../src/engine/adventure";
 import { battleOf } from "../src/engine/battle";
 import { ENEMIES } from "../src/monsters/catalog";
 import { THINGS } from "../src/monsters/things";
 import { UNITS } from "../src/engine/units";
+
+/** 入口からある場所までの道順（十字の向きの並び） */
+const route = (d: Dungeon, goal: number, from0?: number): Dir[] => {
+  const c = caveOf(d);
+  const s0 = from0 ?? c.start;
+  const from = new Map<number, [number, Dir]>([[s0, [-1, "up"]]]);
+  const q = [s0];
+  while (q.length) {
+    const i = q.shift()!;
+    for (const [n, dir] of [[i - 1, "left"], [i + 1, "right"], [i - c.w, "up"], [i + c.w, "down"]] as [number, Dir][])
+      if (!from.has(n) && c.tiles[n] !== "wall") (from.set(n, [i, dir]), q.push(n));
+  }
+  const dirs: Dir[] = [];
+  for (let i = goal; i !== s0; i = from.get(i)![0]) dirs.unshift(from.get(i)![1]);
+  return dirs;
+};
 
 describe("冒険", () => {
   it("どのダンジョンも、練習とボスがそろっていて、上の階ほどむずかしい", () => {
@@ -16,37 +32,104 @@ describe("冒険", () => {
       for (const s of lv) expect(UNITS[s.unit].generate(s, Math.random).length).toBe(s.count);
     }
   });
-  it("すごろくの盤は24マス。スタートで始まり、ボスで終わる", () => {
-    for (const d of DUNGEONS) {
-      const b = boardOf(d);
-      expect(b.length).toBe(SQUARES);
-      expect([b[0], b[GOAL]]).toEqual(["start", "boss"]);
-      expect(b.filter((x) => x === "battle").length).toBeGreaterThanOrEqual(14);
+  /** 入口から、通れるところだけで行けるマス */
+  const reach = (d: Dungeon, pass: (t: string) => boolean) => {
+    const c = caveOf(d);
+    const seen = new Set([c.start]);
+    const q = [c.start];
+    while (q.length) {
+      const i = q.shift()!;
+      for (const n of [i - 1, i + 1, i - c.w, i + c.w]) if (n >= 0 && n < c.tiles.length && !seen.has(n) && pass(c.tiles[n])) (seen.add(n), q.push(n));
     }
+    return seen;
+  };
+  it("洞くつの迷路は、ダンジョンごとにいつも同じ。かぎはとびらを通らずに取れ、ボスへはとびらを通らないと行けない", () => {
+    for (const d of DUNGEONS) {
+      const c = caveOf(d);
+      const count = (t: string) => c.tiles.filter((x) => x === t).length;
+      expect([count("start"), count("key"), count("door"), count("boss"), count("spring"), count("chest")]).toEqual([1, 1, 1, 1, 1, 2]);
+      const noDoor = reach(d, (t) => t !== "wall" && t !== "door" && t !== "boss");
+      expect(noDoor.has(c.tiles.indexOf("key"))).toBe(true);
+      const boss = c.tiles.indexOf("boss");
+      expect([boss - 1, boss + 1, boss - c.w, boss + c.w].filter((n) => c.tiles[n] !== "wall").map((n) => c.tiles[n])).toEqual(["door"]);
+      expect(reach(d, (t) => t !== "wall").has(boss)).toBe(true);
+      expect(caveOf(d)).toBe(c);
+    }
+    expect(caveOf(DUNGEONS[0]).tiles).not.toEqual(caveOf(DUNGEONS[1]).tiles);
   });
-  it("サイコロの目だけ進み、止まったマスのできごとが起こる", () => {
-    const d = DUNGEONS[0]; // SBBHBJBBBHBBJBBIBBBHBBJX
-    expect(move(newRun("kuku"), d, 2, 80)).toMatchObject({ path: [1, 2], run: { pos: 2, fight: true }, events: [{ kind: "battle", at: 2 }] });
-    expect(move({ ...newRun("kuku"), hp: 70 }, d, 3, 80)).toMatchObject({ run: { pos: 3, fight: false, hp: 80 }, events: [{ kind: "heal", amount: 10 }] });
-    expect(move({ ...newRun("kuku"), pos: 2, hp: 40 }, d, 3, 80)).toMatchObject({ path: [3, 4, 5, 6, 7], run: { pos: 7, fight: true }, events: [{ kind: "jump", to: 7 }, { kind: "battle" }] });
-    expect(move({ ...newRun("kuku"), pos: 12, hp: 10 }, d, 3, 80).run).toMatchObject({ pos: 15, hp: 80, fight: false });
+  it("壁では止まり、ゆかを歩くとときどきモンスターに出会う。バトルが終わるまでは歩けない", () => {
+    const d = DUNGEONS[0];
+    let r: Run = newRun(d.id);
+    expect(step(r, d, "up", 80, () => 0).event).toBe("wall");
+    let met = 0;
+    // 右手を壁につけて歩く（ボスととびらは壁と同じにあつかう）
+    const order: Dir[] = ["up", "right", "down", "left"];
+    let face = 1;
+    for (let i = 0; i < 600 && met < 3; i++) {
+      for (const turn of [1, 0, -1, 2]) {
+        const dir = order[(face + turn + 4) % 4];
+        const s = step(r, d, dir, 80, () => 0.5);
+        if (s.event === "wall" || s.event === "locked" || s.event === "boss") continue;
+        face = (face + turn + 4) % 4;
+        if (s.event === "encounter") {
+          met++;
+          expect(step(s.run, d, "up", 80, () => 0.5).event).toBe("busy");
+          r = afterFloor(s.run, false, "win", 60).run;
+        } else r = s.run;
+        break;
+      }
+    }
+    expect(met).toBe(3);
+    expect(placeOf(r, d)).toMatchObject({ wins: 3, fight: null });
+    expect(r.hp).toBe(60);
   });
-  it("ボスのマスでは、目が余っても止まる", () => {
-    const r = move({ ...newRun("kuku"), pos: 20 }, DUNGEONS[0], 6, 80);
-    expect(r.path).toEqual([21, 22, 23]);
-    expect(r.run).toMatchObject({ pos: GOAL, fight: true });
-    expect(r.events.at(-1)).toEqual({ kind: "boss", at: GOAL });
+  it("かぎがないと、とびらは開かない。かぎを取ると開き、ボスと出会う", () => {
+    const d = DUNGEONS[2];
+    const c = caveOf(d);
+    const walk = (r: Run, dirs: Dir[]) => {
+      let last = "";
+      for (const dir of dirs) {
+        let s = step(r, d, dir, 80, () => 0.99);
+        if (s.event === "encounter") s = { ...s, run: afterFloor(s.run, false, "win", 80).run };
+        if (s.event === "unlock") s = step(s.run, d, dir, 80, () => 0.99);
+        r = s.run;
+        last = s.event;
+      }
+      return { r, last };
+    };
+    const toBoss = route(d, c.tiles.indexOf("boss"));
+    const locked = step(walk(newRun(d.id), toBoss.slice(0, -2)).r, d, toBoss.at(-2)!, 80, () => 0.99);
+    expect(locked.event).toBe("locked");
+    const got = walk(newRun(d.id), route(d, c.tiles.indexOf("key")));
+    expect([got.last, got.r.key]).toEqual(["key", true]);
+    const back = { ...got.r, at: null };
+    const end = walk(back, toBoss);
+    expect([end.last, end.r.fight, end.r.door]).toEqual(["boss", "boss", true]);
   });
-  it("勝つとそのマスに残り、HPは持ちこし。負けるとスタートから。とちゅうならバトルが残る", () => {
-    expect(afterFloor({ ...newRun("kuku"), pos: 7, fight: true }, 7, "win", 50, 80).run).toMatchObject({ pos: 7, fight: false, hp: 50 });
-    expect(afterFloor({ ...newRun("kuku"), pos: GOAL, fight: true, hp: 40 }, GOAL, "win", 10, 80).run).toMatchObject({ pos: 0, hp: null, medal: true, clears: 1 });
-    expect(afterFloor({ ...newRun("kuku"), pos: 9, fight: true, hp: 40 }, 9, "rest", 0, 80).run).toMatchObject({ pos: 0, hp: null, medal: false, fight: false });
-    expect(afterFloor({ ...newRun("kuku"), pos: 9, fight: true, hp: 40 }, 9, null, 30, 80).run).toMatchObject({ pos: 9, fight: true, hp: 30 });
+  it("たからばこはやくそう（HP＋20）で、1回だけ。いずみはHPぜんぶ", () => {
+    const d = DUNGEONS[0];
+    const c = caveOf(d);
+    const chest = c.tiles.indexOf("chest");
+    const dirs = route(d, chest);
+    let r: Run = { ...newRun(d.id), at: chest - ({ left: -1, right: 1, up: -c.w, down: c.w }[dirs.at(-1)!]), hp: 30 };
+    const s = step(r, d, dirs.at(-1)!, 80, () => 0.99);
+    expect([s.event, s.run.hp, s.heal]).toEqual(["chest", 50, 20]);
+    r = { ...s.run, at: r.at };
+    expect(step(r, d, dirs.at(-1)!, 80, () => 0.99).event).not.toBe("chest");
+    const sp = c.tiles.indexOf("spring");
+    const sd = route(d, sp).at(-1)!;
+    const near = { ...newRun(d.id), hp: 10, at: sp - ({ left: -1, right: 1, up: -c.w, down: c.w }[sd]) };
+    expect(step(near, d, sd, 80, () => 0.99)).toMatchObject({ event: "spring", heal: 70, run: { hp: 80 } });
   });
-  it("前の作り（5階まで）の記録も、マスに読みかえる", () => {
-    expect(placeOf({ ...newRun("kuku"), pos: undefined, floor: 1 })).toEqual({ pos: 0, fight: false });
-    expect(placeOf({ ...newRun("kuku"), pos: undefined, floor: 3 })).toEqual({ pos: 12, fight: true });
-    expect(placeOf({ ...newRun("kuku"), pos: undefined, floor: 5 })).toEqual({ pos: GOAL, fight: true });
+  it("ボスに勝つとメダル、入口からやり直し。負けると入口へ（かぎはそのまま）。とちゅうならバトルが残る", () => {
+    const r = { ...newRun("kuku"), at: 40, key: true, door: true, opened: [12], fight: "boss" as const, hp: 40, wins: 4 };
+    expect(afterFloor(r, true, "win", 10).run).toMatchObject({ at: null, key: false, door: false, opened: [], hp: null, medal: true, clears: 1, wins: 0 });
+    expect(afterFloor({ ...r, fight: "enemy" }, false, "rest", 0).run).toMatchObject({ at: null, key: true, opened: [12], hp: null, fight: null, medal: false });
+    expect(afterFloor({ ...r, fight: "enemy" }, false, null, 30).run).toMatchObject({ at: 40, fight: "enemy", hp: 30 });
+  });
+  it("前の作り（すごろく）の記録は、入口から始める", () => {
+    const old = { ...newRun("kuku"), at: undefined, pos: 12, fight: undefined, floor: 3 } as Run;
+    expect(placeOf(old, DUNGEONS[0])).toMatchObject({ at: caveOf(DUNGEONS[0]).start, fight: null });
   });
   it("持ちこしたHPから始まり、ボスは半分を切ると解説のダメージが2倍", () => {
     expect(battleOf(5, 80, [], { start: 30 }).myHp).toBe(30);
@@ -69,40 +152,53 @@ describe("冒険の記録", () => {
       cur = (await store.session(id))!;
     }
   };
-  it("サイコロで進み、バトルに勝ち、ボスに勝つとメダル。同じバトルを2回数えない", async () => {
+  /** 右手を壁につけて歩く。出会ったらバトルして、ボスに勝つまで */
+  it("洞くつを歩いて、出会ったモンスターとたたかい、かぎを取ってボスに勝つとメダル。同じバトルを2回数えない", async () => {
     const store = new Store(new AppDB("adv1"));
     const m = await store.chooseEgg("hidamo");
+    const d = DUNGEONS[2];
+    const c = caveOf(d);
     let battles = 0;
-    for (let turn = 0; turn < 60; turn++) {
-      const r = await store.roll("warizan", 80, () => 0.99);
-      if (r) {
-        expect(r.roll).toBe(6);
-        if (!r.run.fight) continue;
-      }
-      expect(await store.roll("warizan", 80)).toBeNull();
+    let medal = false;
+    const fight = async () => {
+      expect((await store.step("warizan", "up", 80)).event).toBe("busy");
       const s = await store.startFloor(m, "warizan");
       await solve(store, s.id, "first");
       const res = (await store.finishFloor(s.id))!;
       expect(await store.finishFloor(s.id)).toEqual(res);
       battles++;
       if (res.result.kind === "medal") {
-        expect([s.boss, s.enemy, s.setting.floor, res.run.medal, res.run.pos]).toEqual([true, "asagaon", GOAL, true, 0]);
-        break;
+        expect([s.boss, s.enemy, res.run.medal]).toEqual([true, "asagaon", true]);
+        medal = true;
+      } else expect(res.result.kind).toBe("next");
+    };
+    const walk = async (dirs: Dir[]) => {
+      for (const dir of dirs) {
+        let ev = (await store.step("warizan", dir, 80)).event;
+        if (ev === "unlock") ev = (await store.step("warizan", dir, 80)).event;
+        if (ev === "encounter" || ev === "boss") await fight();
       }
-      expect(res.result.kind).toBe("next");
-    }
-    expect(battles).toBeGreaterThan(1);
+    };
+    await walk(route(d, c.tiles.indexOf("key")));
+    expect((await store.runs()).warizan.key).toBe(true);
+    await walk(route(d, c.tiles.indexOf("boss"), c.tiles.indexOf("key")));
+    expect(medal).toBe(true);
+    expect(battles).toBeGreaterThan(2);
+    expect((await store.runs()).warizan.medal).toBe(true);
     expect((await store.seen()).has("asagaon")).toBe(true);
   });
-  it("HPが0になったらスタートから", async () => {
+  it("HPが0になったら入口から", async () => {
     const store = new Store(new AppDB("adv2"));
     const m = await store.chooseEgg("mebumo");
-    let r = await store.roll("kuku", 50, () => 0.2);
-    while (!r!.run.fight) r = await store.roll("kuku", 50, () => 0.2);
+    const dirs: Dir[] = ["right", "down", "left", "up"];
+    for (let i = 0; i < 500; i++) {
+      const s = await store.step("kuku", dirs[i % 4], 50);
+      if (s.event === "encounter") break;
+    }
     const s = await store.startFloor(m, "kuku");
-    expect(s.setting.floor).toBe(r!.run.pos);
     await solve(store, s.id, "explained");
     expect((await store.finishFloor(s.id))!.result.kind).toBe("fail");
-    expect(placeOf((await store.runs()).kuku)).toEqual({ pos: 0, fight: false });
+    const run = (await store.runs()).kuku;
+    expect(placeOf(run, DUNGEONS[0])).toMatchObject({ at: caveOf(DUNGEONS[0]).start, fight: null });
   });
 });
