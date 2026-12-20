@@ -48,6 +48,13 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
     // 次のバトルの問題が出てから進める
     await page.locator(".formula").waitFor();
   }
+  // 進化する前のステータス（学び方の数字が出ている）
+  await page.locator(".after .btn", { hasText: "今日は" }).click();
+  await page.locator("button", { hasText: "ステータス" }).click();
+  await page.locator(".status .sheet").waitFor();
+  await page.locator(".stat-num", { hasText: /\d/ }).first().waitFor();
+  await page.screenshot({ path: `${SHOTS}/${name}-rec-before.png`, fullPage: true });
+  await press("もどる");
   await press("ようすを見る");
   await page.locator(".way").first().waitFor({ timeout: 8000 });
   assert.equal(await page.locator(".way").count(), 3);
@@ -64,18 +71,19 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // 開き直しても成長期のまま
   await page.reload();
   await page.getByRole("heading", { name: "ヒダガル" }).waitFor();
-  // 学習の記録：できること・学び方・これまで
-  await page.locator("button", { hasText: "できること・学び方" }).click();
+  // 学習の記録（ステータス）：つよさと学び方・できること・これまで
+  await page.locator("button", { hasText: "ステータス" }).click();
+  await page.locator(".status .sheet").waitFor();
+  await page.locator(".trend").first().waitFor();
+  assert.equal(await page.locator(".trend").count(), 6);
+  await page.screenshot({ path: `${SHOTS}/${name}-rec-ways.png`, fullPage: true });
+  await page.locator(".tabs .chip", { hasText: "できること" }).click();
   await page.locator(".kuku-map").waitFor();
   assert.ok((await page.locator(".kuku-map .cell.mastered, .kuku-map .cell.practice, .kuku-map .cell.review").count()) > 10);
   await page.screenshot({ path: `${SHOTS}/${name}-rec-map.png`, fullPage: true });
   await page.locator(".kuku-map .cell:not([disabled])").first().click();
   await page.locator(".detail").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-rec-detail.png` });
-  await page.locator(".tabs .chip", { hasText: "学び方" }).click();
-  await page.locator(".trend").first().waitFor();
-  assert.equal(await page.locator(".trend").count(), 6);
-  await page.screenshot({ path: `${SHOTS}/${name}-rec-ways.png`, fullPage: true });
   await page.locator(".tabs .chip", { hasText: "これまで" }).click();
   await page.locator(".past li").first().waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-rec-past.png` });

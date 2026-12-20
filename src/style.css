@@ -558,3 +558,57 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
   .pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px)}
   .key-badge{font-size:12px;padding:2px 8px}
 }
+
+/* ===== ステータス画面（学習の記録） ===== */
+.page.record{background:#101626;color:#fff;min-height:100dvh;--soft:#b9c3d6}
+.record .top .btn{background:#2a3350;color:#fff;--d:#070a18}
+.record h1{font-size:26px;letter-spacing:.08em}
+.record .window{background:#161d30;color:#fff;border:3px solid #fff;box-shadow:0 0 0 3px #161d30;border-radius:12px}
+.record .window h2{font-size:19px;margin:0 0 6px;color:#ffe08a}
+.record .small,.record small{color:#b9c3d6}
+.status{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:14px;align-items:stretch}
+.portrait{position:relative;display:grid;place-items:center;border-radius:14px;border:3px solid #fff;box-shadow:0 0 0 3px #161d30;background:radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--el) 55%,transparent) 0 30%,transparent 62%),linear-gradient(#1d2640,#0f1424)}
+.portrait .monster{width:min(180px,100%);height:auto;filter:drop-shadow(0 8px 0 rgb(0 0 0/.35))}
+.sheet{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;margin:0;padding:12px 16px}
+.sheet dt{color:#b9c3d6;font-weight:700;font-size:14px;white-space:nowrap}
+.sheet dd{margin:0;font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sheet dd.big{font-size:22px}
+.sheet .type{font-style:normal;color:#fff;font-size:14px;padding:1px 10px;border-radius:10px}
+.sheet .xp{display:grid;gap:2px}.sheet .xp .bar{height:12px;background:#3a4560}.sheet .xp .bar i{background:linear-gradient(90deg,#6fd0ff,#8ef0b0)}
+.sheet .hearts{gap:2px}.sheet .heart{width:18px;height:16px}.sheet .heart path{fill:#3a4560}.sheet .heart.on path{fill:#ff6f91}
+.sheet .tower{font-weight:700;margin-left:6px}
+.record .tabs .chip{background:#1d2540;color:#fff;--d:#070a18;border-radius:10px}
+.record .tabs .chip[aria-selected=true]{background:#fff;color:#101626;--d:#7d8aa8}
+.record .tabs .chip[aria-selected=true]::before{content:"▶ "}
+/* 学び方：つよさの数字と棒 */
+.ways-chart .trend{border-top:1px solid #2f3a58}
+.ways-chart .row-bar{grid-template-columns:9em 3.2em 1fr 12em;color:#fff}
+.ways-chart .row-bar .name{color:#fff}
+.ways-chart .stat-num{font-size:26px;font-weight:800;text-align:right;color:#ffe08a;font-variant-numeric:tabular-nums}
+.ways-chart .track{background:#2a3350;border-radius:8px;height:16px;position:relative;display:block}
+.ways-chart .track em{position:absolute;inset:0 0 0 8px;font-size:12px;color:#8b96b5;line-height:16px;font-style:normal;z-index:1}
+.ways-chart .fill{background:linear-gradient(90deg,#6fd0ff,#8ef0b0)}
+.ways-chart .fill.before{position:absolute;left:0;bottom:-7px;height:4px;background:#7d8aa8}
+.ways-chart .track{margin-bottom:7px}
+.record .btn:not(.main){background:#2a3350;color:#fff;--d:#070a18}
+.ways-chart .up{color:#8ef0b0}
+.ways-chart .examples{color:#dfe6f3}
+.period-key i.now{background:linear-gradient(90deg,#6fd0ff,#8ef0b0)}
+/* できること：くらい色のまどに合わせる */
+.record .cell{background:#2a3350;color:#8b96b5}
+.record .cell.mastered{background:#3fbf6b;color:#0b2a14}.record .cell.practice{background:#f2c14a;color:#3d2a00}.record .cell.review{background:#ff8a5c;color:#3d1200}
+.record .cell.sel,.record .skill.sel{outline:4px solid #6fd0ff}
+.record .skill{background:#2a3350;color:#fff}
+.record .skill.mastered{background:#3fbf6b;color:#0b2a14}.record .skill.practice{background:#f2c14a;color:#3d2a00}.record .skill.review{background:#ff8a5c;color:#3d1200}
+.record .detail{border-color:#6fd0ff}
+.record .hist li{background:#f2c14a;color:#3d2a00}.record .hist li.self{background:#3fbf6b;color:#0b2a14}.record .hist small{color:inherit}
+.record .past{list-style:none;margin:0;padding:6px 14px}.record .past li{border-bottom:1px solid #2f3a58}.record .past li:last-child{border:0}
+@media(max-width:640px){
+  .status{grid-template-columns:1fr}
+  .portrait{min-height:150px}.portrait .monster{width:140px}
+  .sheet{gap:5px 12px;padding:10px 12px}.sheet dd{font-size:15px}.sheet dd.big{font-size:19px}
+  .ways-chart .row-bar{grid-template-columns:1fr auto;gap:4px 10px}
+  .ways-chart .row-bar .track{grid-column:1/-1;grid-row:2}.ways-chart .row-bar .num{grid-column:1/-1}
+  .ways-chart .stat-num{grid-row:1;grid-column:2;font-size:22px}
+}
+@media(max-width:480px){.sheet .type{font-size:13px;width:auto;height:auto;padding:1px 9px;border-radius:10px;vertical-align:0}.sheet .type *{display:revert}}

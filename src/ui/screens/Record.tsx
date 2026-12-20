@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { maxHpOf } from "../../engine/battle";
+import { bondOf, type Bond } from "../../engine/bond";
 import { MARK, type Mastery, type MasteryState } from "../../engine/mastery";
+import { growthOf } from "../../engine/progress";
 import { clearlyUp, type TrendBar } from "../../engine/trend";
 import type { PracticeSetting, UnitId } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import type { Monster, Session, Store } from "../../storage/db";
-import { Btn, T } from "../bits";
+import { formOf, SPECIES } from "../../monsters/catalog";
+import { ELEMENTS } from "../../monsters/elements";
+import { WAYS } from "../../monsters/ways";
+import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
 import { describe } from "./describe";
 
-type Tab = "map" | "ways" | "past";
+type Tab = "ways" | "map" | "past";
+type Stats = { questions: number; days: number; bond: Bond; medals: number; tower: number };
 const STATE_NAME: Record<MasteryState, string> = { none: "まだ", practice: "れんしゅう{中|ちゅう}", mastered: "できる", review: "もう一度" };
 const md = (day: string) => day.slice(5).replace(/^0/, "").replace("-0", "/").replace("-", "/");
 const ORDER: UnitId[] = ["gyaku", "warizan", "amari", "nanju", "tashizan", "hikizan", "tani", "tokei"];
@@ -19,9 +26,10 @@ const ask = (m: Mastery) => {
   return ps.map((p, i) => p + (i < ps.length - 1 ? "□" : "")).join("");
 };
 
-/** 学習の記録。最初に「できること（習熟度マップ）」を見せる */
+/** 学習の記録。RPGのステータス画面のように、上にモンスターのつよさ、下に学び方・できること・これまで */
 export function Record({ store, monster, onBack, onPractice, onWeak }: { store: Store; monster: Monster; onBack: () => void; onPractice: (s: PracticeSetting) => void; onWeak: () => void }) {
-  const [tab, setTab] = useState<Tab>("map");
+  const [tab, setTab] = useState<Tab>("ways");
+  const [stats, setStats] = useState<Stats | null>(null);
   const [m, setM] = useState<Map<string, Mastery> | null>(null);
   const [trend, setTrend] = useState<{ now: TrendBar[]; before: TrendBar[] | null } | null>(null);
   const [past, setPast] = useState<{ s: Session; n: number; self: number }[] | null>(null);
@@ -31,6 +39,14 @@ export function Record({ store, monster, onBack, onPractice, onWeak }: { store: 
     void (async () => {
       const ss = (await store.db.sessions.orderBy("startedAt").reverse().toArray()).filter((s) => s.monsterId === monster.id).slice(0, 30);
       const all = await store.db.attempts.where("monsterId").equals(monster.id).toArray();
+      const runs = await store.runs();
+      setStats({
+        questions: all.filter((a) => !a.again).length,
+        days: new Set(all.map((a) => a.day)).size,
+        bond: bondOf(all),
+        medals: Object.values(runs).filter((r) => r.medal).length,
+        tower: runs.tower?.best ?? 0,
+      });
       setPast(ss.map((s) => { const xs = all.filter((a) => a.sessionId === s.id && !a.again); return { s, n: xs.length, self: xs.filter((a) => a.outcome === "first").length }; }).filter((x) => x.n > 0));
     })();
   }, [store, monster]);
@@ -39,15 +55,14 @@ export function Record({ store, monster, onBack, onPractice, onWeak }: { store: 
     <main className="page record">
       <header className="top">
         <Btn onClick={onBack}>もどる</Btn>
-        <h1>
-          <T>{"{学習|がくしゅう}の{記録|きろく}"}</T>
-        </h1>
+        <h1>ステータス</h1>
       </header>
+      {stats && <Status monster={monster} stats={stats} />}
       <div className="tabs" role="tablist">
         {(
           [
-            ["map", "できること"],
             ["ways", "学び方"],
+            ["map", "できること"],
             ["past", "これまで"],
           ] as [Tab, string][]
         ).map(([k, name]) => (
@@ -59,7 +74,7 @@ export function Record({ store, monster, onBack, onPractice, onWeak }: { store: 
       {tab === "map" && m && <MapTab m={m} onPractice={onPractice} onWeak={onWeak} />}
       {tab === "ways" && trend && <WaysTab trend={trend} />}
       {tab === "past" && past && (
-        <ul className="past">
+        <ul className="window past">
           {past.length === 0 && <li>まだ記録がないよ。</li>}
           {past.map(({ s, n, self }) => (
             <li key={s.id}>
@@ -75,6 +90,76 @@ export function Record({ store, monster, onBack, onPractice, onWeak }: { store: 
         </ul>
       )}
     </main>
+  );
+}
+
+/** モンスターのつよさ（RPGのステータスのまど） */
+function Status({ monster, stats }: { monster: Monster; stats: Stats }) {
+  const g = growthOf(monster.xp);
+  const sp = SPECIES[monster.species];
+  const el = ELEMENTS[sp.type];
+  const form = formOf(monster.species, monster.seenStage, monster.branch);
+  const egg = monster.seenStage === "egg";
+  return (
+    <section className="status" style={{ "--el": el.color } as CSSProperties}>
+      <div className="portrait">
+        <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={180} idle />
+      </div>
+      <dl className="window sheet">
+        <dt>なまえ</dt>
+        <dd className="big">
+          <T>{form.name}</T>
+        </dd>
+        <dt>レベル</dt>
+        <dd className="big">{egg ? "−" : g.level}</dd>
+        <dt>ぞくせい</dt>
+        <dd>
+          <em className="type" style={{ background: el.color }}>
+            <T>{el.name}</T>
+          </em>
+        </dd>
+        {monster.branch && (
+          <>
+            <dt>学び方</dt>
+            <dd>
+              <T>{WAYS[monster.branch].name}</T>
+            </dd>
+          </>
+        )}
+        <dt>HP</dt>
+        <dd>{egg ? "−" : maxHpOf(g.level)}</dd>
+        <dt>
+          <T>{"{経験値|けいけんち}"}</T>
+        </dt>
+        <dd className="xp">
+          <Bar value={g.into} max={g.need} label="経験値" />
+          <small>
+            <T>{egg ? `うまれるまで あと${g.need - g.into}` : `{次|つぎ}のレベルまで あと${g.need - g.into}`}</T>
+          </small>
+        </dd>
+        <dt>なかよし</dt>
+        <dd className="hearts">
+          {Array.from({ length: stats.bond.max }, (_, i) => (
+            <Heart key={i} on={i < stats.bond.level} />
+          ))}
+        </dd>
+        <dt>メダル</dt>
+        <dd>
+          <Medal size={22} off={stats.medals === 0} /> × {stats.medals}
+          {stats.tower > 0 && (
+            <small className="tower">
+              <T>{`タワー {最高|さいこう} ${stats.tower}{階|かい}`}</T>
+            </small>
+          )}
+        </dd>
+        <dt>
+          <T>{"といた{数|かず}"}</T>
+        </dt>
+        <dd>
+          <T>{`${stats.questions}{問|もん}（${stats.days}日）`}</T>
+        </dd>
+      </dl>
+    </section>
   );
 }
 
@@ -184,7 +269,7 @@ function WaysTab({ trend }: { trend: { now: TrendBar[]; before: TrendBar[] | nul
   return (
     <section className="window ways-chart">
       <h2>
-        <T>{"この{育成|いくせい}での学び方"}</T>
+        <T>{"学び方の ちから"}</T>
       </h2>
       {trend.before && (
         <p className="small period-key">
@@ -200,6 +285,7 @@ function WaysTab({ trend }: { trend: { now: TrendBar[]; before: TrendBar[] | nul
               <span className="name">
                 <T>{b.label}</T>
               </span>
+              <span className="stat-num">{b.value === null ? "−" : Math.round(b.value * 100)}</span>
               <span className="track">
                 {b.value === null ? (
                   <em>
@@ -217,7 +303,7 @@ function WaysTab({ trend }: { trend: { now: TrendBar[]; before: TrendBar[] | nul
                     <T>{`{進化|しんか}する前：${before.text}`}</T>
                   </small>
                 )}
-                {clearlyUp(b, before) && <b className="up">前より上がったね</b>}
+                {clearlyUp(b, before) && <b className="up">▲ 前より上がった</b>}
               </span>
             </button>
             {open === b.key && b.examples.length > 0 && (

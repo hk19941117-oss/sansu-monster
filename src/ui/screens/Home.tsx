@@ -145,9 +145,9 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
                 </small>
               </Btn>
               <Btn onClick={p.onRecord}>
-                <T>{"{学習|がくしゅう}の{記録|きろく}"}</T>
+                ステータス
                 <small>
-                  <T>{"できること・学び方"}</T>
+                  <T>{"つよさ・学び方・できること"}</T>
                 </small>
               </Btn>
               <Btn onClick={p.onZukan}>
