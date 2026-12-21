@@ -652,3 +652,76 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 @keyframes evoFlash{from{opacity:1}to{opacity:0;transform:scale(1.6)}}
 @media(max-width:480px){.evo-pics{width:96px;height:96px}}
 .friend-grow{display:grid;gap:4px;margin-top:8px}.friend-grow .bar{height:12px}.friend-grow .bar i{background:linear-gradient(90deg,#ff9ec4,#ffd36e)}
+
+/* ===== おうちの人と あそぶ ===== */
+.family-btn{width:100%;background:#fff3c9;--d:#e8b84a}
+.family-btn small{display:block}
+.family-setup{gap:14px}
+.family-setup .note{margin:0;color:var(--soft);font-weight:700}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mode-card{display:grid;gap:6px;text-align:left;padding:16px 18px;border-radius:18px;border:4px solid transparent;background:#fff;box-shadow:0 5px 0 #d5dcea;font:inherit;color:inherit}
+.mode-card b{font-size:24px}.mode-card small{font-size:15px;color:var(--soft);font-weight:700}
+.mode-card.versus[aria-pressed=true]{border-color:#ff6f61;background:#fff1ee}
+.mode-card.coop[aria-pressed=true]{border-color:#35b4a0;background:#e9fbf6}
+.family-setup .window{display:grid;gap:10px}
+.family-setup h2{margin:6px 0 0;font-size:18px}
+.family-setup .chips{display:flex;flex-wrap:wrap;gap:8px}
+.family-setup .chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.level-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.level-row .who{min-width:7em;font-weight:800}
+.mon-pick{display:flex;flex-wrap:wrap;gap:8px}
+.mon-pick button{padding:4px;border-radius:14px;border:3px solid transparent;background:#f1f4f9}
+.mon-pick button[aria-pressed=true]{border-color:var(--ink);background:#fff}
+.mon-pick img{display:block;width:56px;height:56px}
+.family-setup>.btn.main{min-height:64px;font-size:24px}
+
+.family{position:relative;min-height:100dvh;display:grid;gap:10px;padding:10px;background:linear-gradient(#bfe7ff,#e9f7ff)}
+.family.versus{grid-template-columns:1fr 1fr;background:linear-gradient(90deg,#ffe6e2,#e2f1ff)}
+.family.versus.tall{grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:100dvh}
+.seat{container-type:inline-size;display:grid;grid-template-rows:auto auto auto auto 1fr;gap:6px;background:#fff;border-radius:20px;padding:10px 12px;box-shadow:0 4px 0 rgb(0 0 0/.08);min-height:0;transition:opacity .2s}
+.seat.flip{transform:rotate(180deg)}
+.seat.wait{opacity:.55}
+.seat.right{box-shadow:0 0 0 4px #3fbf6b}.seat.wrong{box-shadow:0 0 0 4px #ff6f61;animation:hit .35s}
+.seat-head{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px}
+.seat-head .avatar .monster,.seat-head .avatar img{width:52px;height:52px;display:block}
+.seat-head .turn{font-style:normal;color:#e0588f}
+.mini-hp{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:34%}.mini-hp .bar{flex:1;height:14px}.mini-hp .bar i{background:#35b45c}.mini-hp small{font-weight:800;min-width:2em;text-align:right}
+.seat .formula{margin:0;justify-content:center;font-size:min(48px,calc(96cqi / var(--em)))}
+.seat .lead{margin:0;font-weight:700}
+.seat-say{margin:0;min-height:1.4em;text-align:center;font-weight:800;color:#e0588f}
+.seat.right .seat-say{color:#2f9a55}
+.seat .keys{align-self:end}
+.seat .keys .key{min-height:clamp(40px,7dvh,62px);font-size:clamp(20px,3.2dvh,28px)}
+.family.versus.tall .seat .keys .key{min-height:clamp(34px,5dvh,52px);font-size:22px}
+
+.family.versus.tall .seat .formula{font-size:min(38px,calc(96cqi / var(--em)))}
+.hurt{animation:hit .4s ease-in-out}
+.family-quit{position:absolute;right:10px;top:50%;translate:0 -50%;z-index:5;border:0;border-radius:12px;padding:6px 12px;background:rgb(22 29 48/.8);color:#fff;font-weight:800}
+.family.coop .family-quit{top:10px;translate:none}
+.coop-arena{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#161d30;border:3px solid #fff;box-shadow:0 0 0 3px #161d30;border-radius:14px;padding:10px 14px;color:#fff}
+.coop-arena.shake{animation:quake .4s ease-in-out}
+.coop-arena .team{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:45%}
+.coop-arena .team>span .monster{width:56px;height:56px;display:block;opacity:.5;transition:transform .2s,opacity .2s}
+.coop-arena .team>span.on .monster{opacity:1;transform:scale(1.15)}
+.coop-arena .team .mini-hp{flex-basis:100%;margin:0}
+.coop-boss{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:40%}
+.coop-boss .monster{width:min(150px,28vw);height:auto;filter:drop-shadow(0 0 10px #ff4d4d)}
+.coop-boss .mini-hp{width:100%;margin:0}.coop-boss .mini-hp .bar i{background:#e5484d}
+.family.coop .timer{height:10px;border-radius:6px;background:#dfe6f3;overflow:hidden}.family.coop .timer i{display:block;height:100%;background:#4aa8f0}
+.family-end{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgb(16 22 38/.55);padding:16px}
+.family-end .window{display:grid;gap:12px;justify-items:center;text-align:center;width:min(480px,100%)}
+.family-end h2{margin:0;font-size:26px}
+.family-end .end-pic{width:120px;height:120px}
+@media(max-width:640px){.modes{grid-template-columns:1fr}.mode-card b{font-size:20px}}
+/* 数字ボタンは、のこりの高さいっぱいに */
+.seat{grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden}
+.seat .lead{grid-row:auto}
+.seat .keys{height:100%;min-height:0;grid-template-rows:repeat(4,minmax(0,1fr));gap:8px}
+.seat .keys .key,.family.versus.tall .seat .keys .key{min-height:0;height:100%}
+.family.versus .family-quit{top:6px;left:50%;right:auto;translate:-50% 0}
+.family.versus.tall .family-quit{top:50%;translate:-50% -50%}
+.family.versus.tall .seat{gap:4px;padding:6px 8px}
+.family.versus.tall .seat-head{font-size:15px}.family.versus.tall .seat-head .avatar .monster,.family.versus.tall .seat-head .avatar img{width:36px;height:36px}
+.family.versus.tall .seat-say{min-height:1.1em;font-size:14px}
+.family.versus.tall .seat .keys{gap:5px}
+.family.versus.tall .seat .keys .key{font-size:20px}
+.family.coop{grid-template-rows:auto auto minmax(0,1fr);height:100dvh}

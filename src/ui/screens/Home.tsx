@@ -9,7 +9,7 @@ import { Scene } from "../Scene";
 import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
 
-export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onWeak: () => void; onRefresh: () => void }) {
+export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
@@ -157,6 +157,14 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
                 </small>
               </Btn>
             </div>
+          )}
+          {!resting && (
+            <Btn className="family-btn" onClick={p.onFamily}>
+              <T>{"おうちの{人|ひと}と あそぶ"}</T>
+              <small>
+                <T>{"たいけつ・きょうりょく（{記録|きろく}には{入|はい}らないよ）"}</T>
+              </small>
+            </Btn>
           )}
         </nav>
       )}
