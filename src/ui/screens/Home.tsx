@@ -160,7 +160,7 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
           )}
           {!resting && (
             <Btn className="family-btn" onClick={p.onFamily}>
-              <T>{"おうちの{人|ひと}と あそぶ"}</T>
+              <T>{"だれかと あそぶ"}</T>
               <small>
                 <T>{"たいけつ・きょうりょく（{記録|きろく}には{入|はい}らないよ）"}</T>
               </small>

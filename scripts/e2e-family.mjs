@@ -1,4 +1,4 @@
-// おうちの人と あそぶ：たいけつ（子供が5回先に正解して勝つ）と、きょうりょく（こうたいに答えてボスをたおす）。記録に入らないことも確かめる。npm run build の後に実行する。
+// だれかと あそぶ：たいけつ（子供が5回先に正解して勝つ）と、きょうりょく（こうたいに答えてボスをたおす）。記録に入らないことも確かめる。npm run build の後に実行する。
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { preview } from "vite";

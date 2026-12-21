@@ -9,7 +9,7 @@ import type { Monster } from "../../storage/db";
 import { Bar, Btn, Buddy, buddyOf, plain, T } from "../bits";
 
 /**
- * おうちの人といっしょに。1台の画面で、たいけつ（早く答えた方がこうげき）か、
+ * だれかといっしょに。1台の画面で、たいけつ（早く答えた方がこうげき）か、
  * きょうりょく（こうたいに答えて、いっしょにボスをたおす）。
  * 答えは どこにも記録しない（子供の経験値や学び方の記録には入らない）。
  */
@@ -53,11 +53,11 @@ function Setup({ monster, onBack, onStart }: { monster: Monster; onBack: () => v
       <header className="top">
         <Btn onClick={onBack}>もどる</Btn>
         <h1>
-          <T>{"おうちの{人|ひと}と あそぶ"}</T>
+          <T>{"だれかと あそぶ"}</T>
         </h1>
       </header>
       <p className="note">
-        <T>{"1{台|だい}の{画面|がめん}で、おうちの{人|ひと}といっしょに あそべるよ。ここで{解|と}いた{問題|もんだい}は、{記録|きろく}に{入|はい}らないよ。"}</T>
+        <T>{"1{台|だい}の{画面|がめん}で、ともだちや おうちの{人|ひと}と いっしょに あそべるよ。ここで{解|と}いた{問題|もんだい}は、{記録|きろく}に{入|はい}らないよ。"}</T>
       </p>
       <div className="modes">
         {(
@@ -89,7 +89,7 @@ function Setup({ monster, onBack, onStart }: { monster: Monster; onBack: () => v
         {(
           [
             ["kid", buddyOf(monster).name],
-            ["adult", "おうちの{人|ひと}"],
+            ["adult", "あいて"],
           ] as ["kid" | "adult", string][]
         ).map(([who, name]) => (
           <div key={who} className="level-row">
@@ -106,7 +106,7 @@ function Setup({ monster, onBack, onStart }: { monster: Monster; onBack: () => v
           </div>
         ))}
         <h2>
-          <T>{"おうちの{人|ひと}の モンスター"}</T>
+          <T>{"あいての モンスター"}</T>
         </h2>
         <div className="mon-pick">
           {mons.map((id) => (
@@ -302,9 +302,9 @@ function Versus({ rule, monster, onAgain, onQuit }: { rule: Rule; monster: Monst
       <Seat
         unit={rule.unit}
         level={rule.adult}
-        who={`おうちの{人|ひと}（${ENEMIES[rule.adultMon].name}）`}
+        who={`あいて（${ENEMIES[rule.adultMon].name}）`}
         avatar={<img className={`monster${hit === "adult" ? " hurt" : ""}`} src={ENEMIES[rule.adultMon].image} alt="" />}
-        hp={<Hp hp={hp.adult} max={VS_HP} label="おうちの人のHP" />}
+        hp={<Hp hp={hp.adult} max={VS_HP} label="あいてのHP" />}
         flip={portrait}
         active={!winner}
         onRight={() => attack("adult")}
@@ -327,7 +327,7 @@ function Versus({ rule, monster, onAgain, onQuit }: { rule: Rule; monster: Monst
       <button type="button" className="family-quit" onClick={onQuit}>
         やめる
       </button>
-      {winner && <End title={winner === "kid" ? `${kidName}の かち！` : "おうちの{人|ひと}の かち！"} onAgain={onAgain} onQuit={onQuit} />}
+      {winner && <End title={winner === "kid" ? `${kidName}の かち！` : "あいての かち！"} onAgain={onAgain} onQuit={onQuit} />}
     </main>
   );
 }
@@ -385,7 +385,7 @@ function Coop({ rule, monster, onAgain, onQuit }: { rule: Rule; monster: Monster
         key={n}
         unit={rule.unit}
         level={level}
-        who={turn === "kid" ? kidName : "おうちの{人|ひと}"}
+        who={turn === "kid" ? kidName : "あいて"}
         tag="のばん"
         avatar={turn === "kid" ? <Buddy monster={monster} size={48} /> : <img className="monster" src={ENEMIES[rule.adultMon].image} alt="" />}
         active={!end}
