@@ -13,7 +13,7 @@ import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, rankOf, step, typ
 import { THINGS } from "../monsters/things";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
-import { ENEMY_IDS, type EnemyId, type SpeciesId } from "../monsters/catalog";
+import { ENEMY_IDS, NEXT, type EnemyId, type SpeciesId } from "../monsters/catalog";
 
 export const DATA_VERSION = 3;
 const PROFILE = "p1"; // 将来の複数利用に備えて、最初から全記録に持たせる
@@ -60,6 +60,8 @@ export type Session = {
   /** 勝ったあと、仲間になりたがっている相手。answered：はい・いいえを答えた */
   invite?: EnemyId;
   inviteAnswered?: boolean;
+  /** このバトルのあとで進化した仲間 */
+  friendEvolved?: { from: EnemyId; to: EnemyId };
   /** 冒険のダンジョンの強さ（★）。0 か なし が1周目 */
   rank?: number;
   /** 冒険の5階（ボス） */
@@ -79,6 +81,8 @@ export type Monster = {
   friends?: EnemyId[];
   /** バトルと洞くつで、代わりに出る仲間。なしなら自分のモンスター */
   partner?: EnemyId | null;
+  /** 仲間の経験値（いっしょにたたかった時にたまる。進化すると0から） */
+  friendXp?: Record<string, number>;
 };
 export type Evolution = {
   id: string;
@@ -270,8 +274,24 @@ export class Store {
       const m = await db.monsters.get(s.monsterId);
       // 勝った時、たまに相手が仲間になりたがる（無限タワーでは出ない）
       const invite = end === "win" && s.setting.mode !== "tower" && m && !(m.friends ?? []).includes(s.enemy) && rng() < (s.boss ? GAME.friend.boss : GAME.friend.chance);
-      await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}), ...(invite ? { invite: s.enemy } : {}) });
-      if (m) await db.monsters.update(m.id, { xp: m.xp + a.xp });
+      // いっしょにたたかった仲間にも経験値が入り、たまると、バトルのあとで進化する
+      const partner = m?.partner && (m.friends ?? []).includes(m.partner) ? m.partner : null;
+      const patch: Partial<Monster> = m ? { xp: m.xp + a.xp } : {};
+      let friendEvolved: { from: EnemyId; to: EnemyId } | undefined;
+      if (m && partner) {
+        const fx = { ...(m.friendXp ?? {}), [partner]: (m.friendXp?.[partner] ?? 0) + a.xp };
+        const to = NEXT[partner];
+        if (end && to && fx[partner] >= GAME.friend.evolveXp) {
+          friendEvolved = { from: partner, to };
+          delete fx[partner];
+          fx[to] = 0;
+          patch.friends = [...new Set((m.friends ?? []).map((f) => (f === partner ? to : f)))];
+          patch.partner = to;
+        }
+        patch.friendXp = fx;
+      }
+      await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}), ...(invite ? { invite: s.enemy } : {}), ...(friendEvolved ? { friendEvolved } : {}) });
+      if (m) await db.monsters.update(m.id, patch);
       return a;
     });
   }
@@ -387,7 +407,9 @@ export class Store {
   async seen(): Promise<Set<string>> {
     const xs = await this.db.sessions.toArray();
     const done = new Set((await this.db.attempts.toArray()).map((a) => a.sessionId));
-    return new Set(xs.filter((s) => done.has(s.id)).map((s) => s.enemy));
+    // 仲間が進化したすがたも「出会った」に入れる
+    const friends = (await this.db.monsters.toArray()).flatMap((m) => m.friends ?? []);
+    return new Set([...xs.filter((s) => done.has(s.id)).map((s) => s.enemy), ...friends]);
   }
 
   /** 習熟度。すべての記録から（モンスターが変わっても、できるようになったことは子どものもの） */

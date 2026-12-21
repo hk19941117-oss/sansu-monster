@@ -638,3 +638,17 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 .partner-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
 .partner-pick b{color:#e0588f}
 .invite .btn:not(.main){background:#2a3350;color:#fff;--d:#070a18}.invite .btn.main{color:var(--ink)}
+/* ===== 仲間の進化 ===== */
+.result section.window.friend-evo{background:#161d30}
+.evo-pics{position:relative;flex:none;width:120px;height:120px}
+.evo-pics img{position:absolute;inset:0;animation:none}
+.friend-evo.asking .from{animation:evoBlink .3s steps(2) infinite}
+.friend-evo.asking .to{opacity:0}
+.friend-evo.got .from{opacity:0}
+.friend-evo.got .to{animation:evoIn .7s ease-out both}
+.friend-evo.got .evo-pics::after{content:"";position:absolute;inset:-20%;border-radius:50%;background:radial-gradient(#fff 0 30%,transparent 70%);animation:evoFlash .7s ease-out forwards}
+@keyframes evoBlink{50%{filter:brightness(3) saturate(0)}}
+@keyframes evoIn{from{opacity:0;transform:scale(.6);filter:brightness(3)}}
+@keyframes evoFlash{from{opacity:1}to{opacity:0;transform:scale(1.6)}}
+@media(max-width:480px){.evo-pics{width:96px;height:96px}}
+.friend-grow{display:grid;gap:4px;margin-top:8px}.friend-grow .bar{height:12px}.friend-grow .bar i{background:linear-gradient(90deg,#ff9ec4,#ffd36e)}

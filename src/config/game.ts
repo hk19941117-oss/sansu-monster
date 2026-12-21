@@ -48,7 +48,7 @@ export const GAME = {
   adventure: { levels: [1, 1, 2, 2, 3], floorCount: 5, bossCount: 15, heal: 20, bossWeak: 5 },
   /** 無限タワー：はじめの制限時間（秒）、1階ごとに短くする秒、いちばん短い秒、用意しておく問題の数 */
   /** バトルに勝った時、相手が仲間になりたがる確率（まだ仲間でない時だけ）。ボスは少し高い */
-  friend: { chance: 0.12, boss: 0.34 },
+  friend: { chance: 0.12, boss: 0.34, evolveXp: 300 },
   /** ボスをたおしたあとの強さ（★）。rank は 0 から。2周目からは、制限時間が短く、受けるダメージが大きい */
   rank: { max: 4, timeStep: 0.1, minTime: 0.6, powerStep: 0.5, maxPower: 2 },
   tower: { startSec: 12, perFloorSec: 0.2, minSec: 4, length: 400 },

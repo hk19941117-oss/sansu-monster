@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { DUNGEONS, type Run } from "../../engine/adventure";
-import { ENEMIES, ENEMY_IDS } from "../../monsters/catalog";
+import { NEXT, ENEMIES, ENEMY_IDS } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import { FIRST_THREE, THINGS } from "../../monsters/things";
 import type { Monster, Store } from "../../storage/db";
-import { Btn, buddyOf, Medal, T } from "../bits";
+import { Bar, Btn, buddyOf, Medal, T } from "../bits";
+import { GAME } from "../../config/game";
 
 /** 図鑑にのせる中身。はじめの3体と、身近なもののモンスター */
 const INFO: Record<string, { from: string; desc: string; height: string; weight: string; next?: string }> = { ...FIRST_THREE, ...Object.fromEntries(THINGS.map((t) => [t.id, t])) };
@@ -73,6 +74,22 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
                 <T>{info.weight}</T>
               </dd>
             </dl>
+            {friends.includes(sel) && (
+              <div className="friend-grow">
+                {NEXT[sel] ? (
+                  <>
+                    <Bar value={Math.min(GAME.friend.evolveXp, monster.friendXp?.[sel] ?? 0)} max={GAME.friend.evolveXp} label="進化まで" />
+                    <small>
+                      <T>{`いっしょに たたかうと、{進化|しんか}に ちかづく（あと${Math.max(0, GAME.friend.evolveXp - (monster.friendXp?.[sel] ?? 0))}）`}</T>
+                    </small>
+                  </>
+                ) : (
+                  <small>
+                    <T>{"これより先の {進化|しんか}は、まだ見つかっていない"}</T>
+                  </small>
+                )}
+              </div>
+            )}
             {friends.includes(sel) && (
               <div className="partner-pick">
                 {partner === sel ? (

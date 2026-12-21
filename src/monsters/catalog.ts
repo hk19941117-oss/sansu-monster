@@ -70,5 +70,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   ...Object.fromEntries(THINGS.map((t) => [t.id, { name: t.name, image: thingArt[`../assets/things/${t.id}.svg`] ?? `missing:${t.id}`, credit: own, element: t.element }])),
 };
 export const ENEMY_IDS = Object.keys(ENEMIES) as EnemyId[];
+/** 身近なモンスターの進化先（進化しないものはない） */
+export const NEXT: Record<string, EnemyId> = Object.fromEntries(THINGS.filter((t) => t.next).map((t) => [t.id, t.next!]));
 /** 前の記録にある相手が、あとで一覧から消えても止まらないように */
 export const enemyOf = (id: EnemyId): Enemy => ENEMIES[id] ?? ENEMIES.moyan;

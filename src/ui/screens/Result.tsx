@@ -18,10 +18,18 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   const [bondUp, setBondUp] = useState<number | null>(null);
   // 仲間になりたがっている相手。ask：まだ答えていない
   const [invite, setInvite] = useState<{ id: EnemyId; state: "ask" | "joined" | "no" } | null>(null);
+  // いっしょにたたかった仲間が進化した時。before：「ようすが…」、after：進化したすがた
+  const [evo, setEvo] = useState<{ from: EnemyId; to: EnemyId; after: boolean } | null>(null);
   useEffect(() => {
+    let id = 0;
     void p.store.session(p.session.id).then((s) => {
       if (s?.invite && !s.inviteAnswered) setInvite({ id: s.invite, state: "ask" });
+      if (s?.friendEvolved) {
+        setEvo({ ...s.friendEvolved, after: false });
+        id = window.setTimeout(() => setEvo({ ...s.friendEvolved!, after: true }), document.querySelector(".app.still") ? 0 : 2400);
+      }
     });
+    return () => clearTimeout(id);
   }, [p.store, p.session.id]);
   const answer = (yes: boolean) => {
     if (!invite) return;
@@ -96,6 +104,21 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
                     : `${n}{問|もん}に取り組んだよ`}
         </T>
       </h1>
+      {evo && (
+        <section className={`window invite friend-evo${evo.after ? " got" : " asking"}`} aria-live="polite">
+          <div className="evo-pics">
+            <img className="from" src={ENEMIES[evo.from].image} alt="" width={120} height={120} />
+            <img className="to" src={ENEMIES[evo.to].image} alt="" width={120} height={120} />
+          </div>
+          <p className="say">
+            <T>
+              {evo.after
+                ? `${ENEMIES[evo.from].name}は ${ENEMIES[evo.to].name}に {進化|しんか}した！`
+                : `おや？ ${ENEMIES[evo.from].name}の ようすが…！`}
+            </T>
+          </p>
+        </section>
+      )}
       {invite && invite.state !== "no" && (
         <section className={`window invite ${invite.state === "ask" ? "asking" : "got"}`} aria-live="polite">
           <img src={ENEMIES[invite.id].image} alt="" width={120} height={120} />
