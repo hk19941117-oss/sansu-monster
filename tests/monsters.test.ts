@@ -23,7 +23,7 @@ it("どの種類・段階にも、外部を読みに行かない絵がある", (
     // 図鑑の説明は短く、たかさとおもさには単位がつく
     expect(t.desc.replace(/\{([^|}]+)\|[^}]+\}/g, "$1").length).toBeLessThanOrEqual(50);
     expect(t.height).toMatch(/^[\d.]+(cm|m)$/);
-    expect(t.weight).toMatch(/(g|kg)/);
+    expect(t.weight).toMatch(/(g|kg|t)$|重い|軽い/);
     expect(Object.keys(ELEMENTS)).toContain(t.element);
     expect(readFileSync(`src/assets/things/${t.id}.svg`, "utf8")).not.toMatch(/NaN|undefined|href=/);
     if (t.next) expect(THINGS.map((x) => x.id)).toContain(t.next);

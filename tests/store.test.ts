@@ -134,7 +134,7 @@ describe("保存", () => {
   it("いっしょにたたかう仲間にも経験値が入り、たまるとバトルのあとで進化する。進化しない仲間はそのまま", async () => {
     const store = new Store(new AppDB("friend2"));
     const m = await store.chooseEgg("mebumo");
-    await store.db.monsters.update(m.id, { friends: ["nejineji", "yakanta"], partner: "nejineji", friendXp: { nejineji: 280 } });
+    await store.db.monsters.update(m.id, { friends: ["nejineji", "gearon"], partner: "nejineji", friendXp: { nejineji: 280 } });
     const win = async () => {
       const me = (await store.load()).monster!;
       const s = await store.startSession(me, { unit: "kuku", level: 3, dans: [], count: 5 });
@@ -144,12 +144,12 @@ describe("保存", () => {
     const s = await win();
     expect(s.friendEvolved).toEqual({ from: "nejineji", to: "boruton" });
     let me = (await store.load()).monster!;
-    expect([me.friends, me.partner, me.friendXp?.boruton, me.xp > m.xp]).toEqual([["boruton", "yakanta"], "boruton", 0, true]);
+    expect([me.friends, me.partner, me.friendXp?.boruton, me.xp > m.xp]).toEqual([["boruton", "gearon"], "boruton", 0, true]);
     expect((await store.seen()).has("boruton")).toBe(true);
-    await store.setPartner(me.id, "yakanta");
-    await store.db.monsters.update(me.id, { friendXp: { ...me.friendXp, yakanta: 900 } });
+    await store.setPartner(me.id, "gearon");
+    await store.db.monsters.update(me.id, { friendXp: { ...me.friendXp, gearon: 900 } });
     expect((await win()).friendEvolved).toBeUndefined();
     me = (await store.load()).monster!;
-    expect(me.friends).toEqual(["boruton", "yakanta"]);
+    expect(me.friends).toEqual(["boruton", "gearon"]);
   });
 });

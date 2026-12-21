@@ -5,6 +5,8 @@ import { enemies } from "./enemies.mjs";
 import { grown } from "./grow.mjs";
 import { mkdirSync } from "node:fs";
 import { DRAW } from "./things.mjs";
+import { evolved } from "./evolve.mjs";
+import { readFileSync } from "node:fs";
 
 const out = new URL("../src/assets/monsters/", import.meta.url);
 for (const sp of ["hidamo", "shizumo", "mebumo"]) {
@@ -16,3 +18,12 @@ for (const [id, draw] of Object.entries(enemies)) writeFileSync(new URL(`enemy_$
 const things = new URL("../src/assets/things/", import.meta.url);
 mkdirSync(things, { recursive: true });
 for (const [id, draw] of Object.entries(DRAW)) writeFileSync(new URL(`${id}.svg`, things), draw());
+
+// 1だんだけだったモンスターの進化したすがた（things.ts の「ここから」より後）
+const src = readFileSync(new URL("../src/monsters/things.ts", import.meta.url), "utf8");
+const list = src.slice(src.indexOf("// ここから、1だんだけだった"));
+for (const m of list.matchAll(/\{ id: "([a-z]+)", name: "[^"]+", element: "([a-z]+)"/g)) {
+  const [, id, element] = m;
+  const base = [...src.matchAll(new RegExp(`\\{ id: "([a-z]+)"[^\\n]*next: "${id}"`, "g"))][0][1];
+  writeFileSync(new URL(`${id}.svg`, things), evolved(id, DRAW[base](), element));
+}
