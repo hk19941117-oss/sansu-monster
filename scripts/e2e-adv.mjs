@@ -45,8 +45,8 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // 冒険
   await page.locator(".btn.adv").click();
   await page.locator(".area").first().waitFor();
-  assert.equal(await page.locator(".area").count(), 10);
-  assert.equal(await page.locator(".area.locked").count(), 9);
+  assert.equal(await page.locator(".area").count(), 11);
+  assert.equal(await page.locator(".area.locked").count(), 10);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map.png` });
   // 洞くつ：画面のマップから道を調べて、矢印キーで1歩ずつ歩く。行き先は、かぎ→ボス
   const look = () =>
@@ -160,7 +160,8 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // 次のダンジョン（逆九九の洞くつ）が開いている。まちがえて解説を見つづけると、HPが0になってスタートから
   await page.locator(".btn.adv").click();
   await page.locator(".area").first().waitFor();
-  assert.equal(await page.locator(".area.locked").count(), 8);
+  assert.equal(await page.locator(".area.locked").count(), 9);
+  assert.equal(await page.locator(".area").first().locator(".stars").innerText(), "★★");
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map2.png` });
   await page.locator(".area").nth(1).locator(".btn", { hasText: "ダンジョン" }).click();

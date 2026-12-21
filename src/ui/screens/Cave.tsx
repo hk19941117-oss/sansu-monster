@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { caveOf, dungeonOf, newRun, placeOf, type Dir, type Run, type StepEvent } from "../../engine/adventure";
+import { caveOf, dungeonOf, isUra, newRun, placeOf, rankOf, type Dir, type Run, type StepEvent } from "../../engine/adventure";
 import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import type { Monster, Store } from "../../storage/db";
@@ -180,12 +180,13 @@ export function Cave({ store, monster, myMax, dungeon, onBack, onFight }: { stor
   };
 
   return (
-    <main className="page cave" style={{ "--el": el } as CSSProperties}>
+    <main className="page cave" data-ura={isUra(d) || undefined} style={{ "--el": el } as CSSProperties}>
       <header className="top">
         <Btn onClick={onBack}>マップへ</Btn>
         <h1>
           {run.medal && <Medal size={28} />}
           <T>{d.name}</T>
+          {rankOf(d, run) > 0 && <span className="stars">{"★".repeat(rankOf(d, run) + 1)}</span>}
         </h1>
       </header>
       <div className="cave-hud">

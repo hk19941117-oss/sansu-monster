@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { afterFloor, caveOf, DUNGEONS, floorSetting, FLOORS, newRun, placeOf, step, type Dir, type Dungeon, type Run } from "../src/engine/adventure";
-import { battleOf } from "../src/engine/battle";
+import { afterFloor, caveOf, DUNGEONS, fightSetting, floorSetting, FLOORS, isOpen, newRun, placeOf, rankOf, step, type Dir, type Dungeon, type Run } from "../src/engine/adventure";
+import { battleOf, powerOf, timeOf } from "../src/engine/battle";
 import { ENEMIES } from "../src/monsters/catalog";
 import { THINGS } from "../src/monsters/things";
 import { UNITS } from "../src/engine/units";
@@ -126,6 +126,27 @@ describe("冒険", () => {
     expect(afterFloor(r, true, "win", 10).run).toMatchObject({ at: null, key: false, door: false, opened: [], hp: null, medal: true, clears: 1, wins: 0 });
     expect(afterFloor({ ...r, fight: "enemy" }, false, "rest", 0).run).toMatchObject({ at: null, key: true, opened: [12], hp: null, fight: null, medal: false });
     expect(afterFloor({ ...r, fight: "enemy" }, false, null, 30).run).toMatchObject({ at: 40, fight: "enemy", hp: 30 });
+  });
+  it("ボスをたおすたびに強さ★が上がる。制限時間が短く、ダメージが大きく、問題もむずかしく", () => {
+    const d = DUNGEONS[0];
+    const r = (clears: number): Run => ({ ...newRun(d.id), clears, fight: "enemy", at: 20 });
+    expect([0, 1, 2, 9].map((c) => rankOf(d, r(c)))).toEqual([0, 1, 2, 4]);
+    expect([timeOf(0), timeOf(1), timeOf(4)]).toEqual([1, 0.9, 0.6]);
+    expect([powerOf(0), powerOf(1), powerOf(4)]).toEqual([1, 1.5, 2]);
+    const w = DUNGEONS[2]; // わり算
+    const rw = (clears: number): Run => ({ ...newRun(w.id), clears, fight: "enemy", at: 20 });
+    expect(fightSetting(w, rw(0)).level).toBe(1);
+    expect(fightSetting(w, rw(1)).level).toBe(2);
+    expect(fightSetting(w, rw(2))).toMatchObject({ level: 3, count: 5 });
+    expect(battleOf(5, 100, [{ outcome: "explained", again: false }], { power: 1.5 }).myHp).toBe(85);
+  });
+  it("うらのダンジョンは、10のメダルがそろうと開き、はじめから★5", () => {
+    const ura = DUNGEONS.findIndex((d) => d.id === "ura");
+    expect(ura).toBe(10);
+    const runs = Object.fromEntries(DUNGEONS.slice(0, 10).map((d) => [d.id, { ...newRun(d.id), medal: true }]));
+    expect(isOpen(runs, ura)).toBe(true);
+    expect(isOpen({ ...runs, mix: newRun("mix") }, ura)).toBe(false);
+    expect(rankOf(DUNGEONS[ura], undefined)).toBe(4);
   });
   it("前の作り（すごろく）の記録は、入口から始める", () => {
     const old = { ...newRun("kuku"), at: undefined, pos: 12, fight: undefined, floor: 3 } as Run;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DUNGEONS, isOpen, newRun, placeOf, type Dungeon, type Run } from "../../engine/adventure";
+import { DUNGEONS, isOpen, isUra, newRun, placeOf, rankOf, type Dungeon, type Run } from "../../engine/adventure";
 import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import type { Monster, Store } from "../../storage/db";
@@ -20,7 +20,7 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
   }, [runs]);
   if (!runs) return <main className="page" aria-busy="true" />;
   // 今いるダンジョン：開いているうち、まだメダルがないいちばん先。全部メダルなら最後
-  const cur = [...DUNGEONS.keys()].filter((i) => isOpen(runs, i)).find((i) => !runs[DUNGEONS[i].id]?.medal) ?? DUNGEONS.length - 1;
+  const cur = [...DUNGEONS.keys()].filter((i) => isOpen(runs, i)).find((i) => !runs[DUNGEONS[i].id]?.medal) ?? [...DUNGEONS.keys()].filter((i) => isOpen(runs, i)).pop() ?? 0;
   const best = runs.tower?.best ?? 0;
   return (
     <main className="page adventure">
@@ -46,11 +46,18 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
         {DUNGEONS.map((d, i) => {
           const r = runs[d.id] ?? newRun(d.id);
           const open = isOpen(runs, i);
+          const ura = isUra(d);
+          const rank = rankOf(d, r);
           return (
-            <section key={d.id} ref={i === cur ? here : undefined} className={`area${open ? "" : " locked"}`} style={{ "--el": color(d) } as React.CSSProperties}>
+            <section key={d.id} ref={i === cur ? here : undefined} className={`area${open ? "" : " locked"}${ura ? " ura" : ""}`} style={{ "--el": color(d) } as React.CSSProperties}>
               <h2>
                 {r.medal && <Medal size={30} />}
-                <T>{d.name}</T>
+                <T>{ura && !open ? "？？？" : d.name}</T>
+                {open && rank > 0 && (
+                  <span className="stars" aria-label={`つよさ ほし${rank + 1}`}>
+                    {"★".repeat(rank + 1)}
+                  </span>
+                )}
                 {r.medal && (
                   <small>
                     <T>{`クリア ${r.clears}{回|かい}`}</T>
@@ -63,6 +70,8 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
                   <T>
                     {!open
                       ? ""
+                      : rank > 0 && !placeOf(r, d).fight && !r.key
+                        ? `つよさ★${rank + 1}。{制限|せいげん}時間が{短|みじか}く、{受|う}けるダメージが大きいぞ`
                       : placeOf(r, d).fight
                         ? "バトルのとちゅう！"
                         : r.key
@@ -70,7 +79,7 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
                           : "どうくつのどこかにある、ボスのへやのかぎをさがそう"}
                   </T>
                 </p>
-                <img src={ENEMIES[d.boss].image} alt="" className={`goal${r.medal ? "" : " silhouette"}`} />
+                {!(ura && !open) && <img src={ENEMIES[d.boss].image} alt="" className={`goal${r.medal ? "" : " silhouette"}`} />}
               </div>
               {open ? (
                 <div className="area-go">
@@ -80,7 +89,7 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
                 </div>
               ) : (
                 <p className="lock-note">
-                  <T>{`${DUNGEONS[i - 1] ? DUNGEONS[i - 1].name : ""}のボスをたおすと{開|ひら}くよ`}</T>
+                  <T>{ura ? "10のダンジョンのメダルを{全部|ぜんぶ}あつめると、なにかが{起|お}こる…" : `${DUNGEONS[i - 1] ? DUNGEONS[i - 1].name : ""}のボスをたおすと{開|ひら}くよ`}</T>
                 </p>
               )}
             </section>

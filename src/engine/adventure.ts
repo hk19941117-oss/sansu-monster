@@ -15,6 +15,8 @@ export const DUNGEONS: Dungeon[] = [
   { id: "tani", unit: "tani", name: "{単位|たんい}の{工場|こうじょう}", element: "tetsu", boss: "gearon" },
   { id: "tokei", unit: "tokei", name: "時こくの{図書館|としょかん}", element: "kami", boss: "jishooru" },
   { id: "mix", unit: "mix", name: "まぜこぜの{城|しろ}", element: null, boss: "goturou" },
+  // 10のダンジョンのメダルがそろうと出てくる、うらのダンジョン。はじめから強さ★5
+  { id: "ura", unit: "mix", name: "まぼろしの{迷宮|めいきゅう}", element: null, boss: "randosero" },
 ];
 export const FLOORS = 5;
 export const dungeonOf = (id: string) => DUNGEONS.find((d) => d.id === id) ?? DUNGEONS[0];
@@ -181,10 +183,17 @@ export function placeOf(run: Run, d: Dungeon): { at: number; fight: "enemy" | "b
   return { at: run.at ?? cave.start, fight: fresh ? null : (run.fight ?? null), key: !!run.key, door: !!run.door, opened: run.opened ?? [], wins: run.wins ?? 0 };
 }
 
-/** そのダンジョンに入れるか。1つ目と、前のボスをたおしたあと。一度入ったところは、ずっと入れる */
+/** うらのダンジョン（まぼろしの迷宮）か */
+export const isUra = (d: Dungeon) => d.id === "ura";
+
+/** ダンジョンの強さ（★の数−1）。ボスをたおすたびに1つ上がる。うらのダンジョンは、はじめからいちばん強い */
+export const rankOf = (d: Dungeon, run: Run | undefined) => (isUra(d) ? GAME.rank.max : Math.min(GAME.rank.max, run?.clears ?? 0));
+
+/** そのダンジョンに入れるか。1つ目と、前のボスをたおしたあと。一度入ったところは、ずっと入れる。うらは、ほかの10のメダルがそろったら */
 export function isOpen(runs: Record<string, Run>, i: number): boolean {
   const d = DUNGEONS[i];
   const r = runs[d.id];
+  if (isUra(d)) return DUNGEONS.filter((x) => !isUra(x)).every((x) => runs[x.id]?.medal);
   return i === 0 || !!runs[DUNGEONS[i - 1].id]?.medal || !!r?.medal || !!r?.last;
 }
 
@@ -226,10 +235,17 @@ export function step(run: Run, d: Dungeon, dir: Dir, myMax: number, rng: () => n
   return { run: { ...moved, next: left }, event: "move", heal: 0 };
 }
 
-/** バトルのむずかしさ。勝ったバトルが多いほどむずかしく（4回目から同じ）。ボスはいちばんむずかしい */
+/**
+ * バトルのむずかしさ。勝ったバトルが多いほどむずかしく（4回目から同じ）。ボスはいちばんむずかしい。
+ * ★2からは、はじめから「ふつう」、★3からは、ふつうのバトルも「むずかしい」
+ */
 export function fightSetting(d: Dungeon, run: Run): PracticeSetting {
   const p = placeOf(run, d);
-  return floorSetting(d, p.fight === "boss" ? FLOORS : Math.min(FLOORS - 1, p.wins + 1));
+  const rank = rankOf(d, run);
+  if (p.fight === "boss") return floorSetting(d, FLOORS);
+  const floor = Math.min(FLOORS - 1, p.wins + 1);
+  if (rank >= 2) return { ...floorSetting(d, FLOORS), count: GAME.adventure.floorCount, floor };
+  return floorSetting(d, rank >= 1 ? Math.max(3, floor) : floor);
 }
 
 export type FloorResult = { kind: "next" | "medal" | "fail" | "stay"; floor: number; hp: number | null; healed: number };

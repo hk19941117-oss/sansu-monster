@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { battleOf } from "../../engine/battle";
+import { battleOf, optsOf } from "../../engine/battle";
 import { bondOf } from "../../engine/bond";
 import { growthOf } from "../../engine/progress";
 import { dungeonOf, type FloorResult } from "../../engine/adventure";
@@ -45,7 +45,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   const n = list.filter((a) => !a.again).length;
   const fl = p.floor;
   const dun = p.session.setting.mode === "adventure" ? dungeonOf(p.session.setting.dungeon ?? "") : null;
-  const { end } = battleOf(p.session.setting.count, p.session.myMax, list, { start: p.session.myStart, boss: p.session.boss });
+  const { end } = battleOf(p.session.setting.count, p.session.myMax, list, optsOf(p.session));
   const enemy = enemyOf(p.session.enemy).name;
   const first = list.filter((a) => a.outcome === "first").length;
   const solved = list.filter((a) => a.outcome !== "explained").length;

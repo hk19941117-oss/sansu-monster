@@ -6,14 +6,20 @@ export type BattleState = { enemyHp: number; enemyMax: number; myHp: number; myM
 /** レベルが上がると、自分のHPも少しずつ増える */
 export const maxHpOf = (level: number) => GAME.battle.baseHp + GAME.battle.hpPerLevel * level;
 
+/** ダンジョンの強さ（★）。rank 0 が1周目。受けるダメージの倍率と、制限時間の倍率 */
+export const powerOf = (rank = 0) => Math.min(GAME.rank.maxPower, 1 + GAME.rank.powerStep * rank);
+export const timeOf = (rank = 0) => Math.max(GAME.rank.minTime, 1 - GAME.rank.timeStep * rank);
+/** 記録されたバトルから、計算に使う条件を取り出す */
+export const optsOf = (s: { myStart?: number; boss?: boolean; rank?: number }) => ({ start: s.myStart, boss: s.boss, power: powerOf(s.rank) });
+
 /**
  * 解答記録だけから、バトルの様子を決める。閉じて開き直しても同じ場面に戻る。
  * ・自力、考え直し、ヒントのどれで正解しても、相手に同じダメージ。
  * ・自分のHPは、まちがえた時（1問につき1回）と、解説を見た時・時間切れの時に減る。正解しても戻らない。
  *   ヒントを見るだけなら減らない（わからない時は、当てずっぽうよりヒント）。
- * ・start：冒険で持ちこしたHP。boss：相手のHPが半分を切ると怒り、ダメージが2倍
+ * ・start：冒険で持ちこしたHP。boss：相手のHPが半分を切ると怒り、ダメージが2倍。power：強いダンジョンでのダメージの倍率
  */
-export function battleOf(target: number, myMax: number, done: { outcome: Outcome; again: boolean; inputs?: number[] }[], opt: { start?: number; boss?: boolean } = {}): BattleState {
+export function battleOf(target: number, myMax: number, done: { outcome: Outcome; again: boolean; inputs?: number[] }[], opt: { start?: number; boss?: boolean; power?: number } = {}): BattleState {
   const { hit } = GAME.battle;
   const enemyMax = target * hit;
   // done は出た順に並んでいること（怒っていたかどうかを、その時の相手のHPで決める）
@@ -26,6 +32,6 @@ export function battleOf(target: number, myMax: number, done: { outcome: Outcome
     if (a.outcome !== "explained") solved++;
   }
   const enemyHp = Math.max(0, target - solved) * hit;
-  const myHp = Math.max(0, Math.min(myMax, opt.start ?? myMax) - lost * hit);
+  const myHp = Math.max(0, Math.min(myMax, opt.start ?? myMax) - Math.round(lost * hit * (opt.power ?? 1)));
   return { enemyHp, enemyMax, myHp, myMax, end: enemyHp === 0 ? "win" : myHp === 0 ? "rest" : null, angry: !!opt.boss && enemyHp <= enemyMax / 2 && enemyHp > 0 };
 }

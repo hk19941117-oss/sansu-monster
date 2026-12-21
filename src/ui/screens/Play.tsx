@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties 
 import { GAME } from "../../config/game";
 import { dungeonOf } from "../../engine/adventure";
 import { towerLimitMs } from "../../engine/tower";
-import { battleOf } from "../../engine/battle";
+import { battleOf, optsOf, powerOf, timeOf } from "../../engine/battle";
 import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { growthOf, outcomeOf } from "../../engine/progress";
 import type { Outcome, Question } from "../../engine/types";
@@ -67,11 +67,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const count = parts.length - 1;
   const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
   const full = raws.every(Boolean);
-  const state = battleOf(session.setting.count, session.myMax, done, { start: session.myStart, boss: session.boss });
+  const state = battleOf(session.setting.count, session.myMax, done, optsOf(session));
   const tower = session.setting.mode === "tower";
   /** 無限タワーで、今いる階（正解した数＋1） */
   const floor = done.filter((d) => d.outcome === "first").length + 1;
-  const limit = tower ? towerLimitMs(floor, question.unit) : (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * 1000;
+  const limit = tower ? towerLimitMs(floor, question.unit) : (GAME.time.base[session.setting.level] ?? 20) * (GAME.time.pace[question.unit] ?? 1) * timeOf(session.rank) * 1000;
 
   useEffect(() => {
     const f = () => document.hidden && (hidden.current = true);
@@ -247,7 +247,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // まちがえた時は1問につき1回だけ減る（答え終わると記録から計算した値になる）
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
   // ボスがおこっている時は、まちがいのダメージが2倍
-  const dmg = GAME.battle.hit * (state.angry ? 2 : 1);
+  const dmg = Math.round(GAME.battle.hit * (state.angry ? 2 : 1) * powerOf(session.rank));
   const myHp = Math.max(0, state.myHp - (missed ? dmg : 0));
   const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
   // タワーでは、階ごとにちがう相手が出る
@@ -287,7 +287,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const tag = tower
     ? `{無限|むげん}タワー　${floor}{階|かい}`
     : session.setting.mode === "adventure"
-      ? `${dungeonOf(session.setting.dungeon ?? "").name}${session.boss ? "　ボス" : ""}`
+      ? `${dungeonOf(session.setting.dungeon ?? "").name}${session.rank ? `　${"★".repeat(session.rank + 1)}` : ""}${session.boss ? "　ボス" : ""}`
       : "";
 
   return (

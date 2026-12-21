@@ -612,3 +612,12 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
   .ways-chart .stat-num{grid-row:1;grid-column:2;font-size:22px}
 }
 @media(max-width:480px){.sheet .type{font-size:13px;width:auto;height:auto;padding:1px 9px;border-radius:10px;vertical-align:0}.sheet .type *{display:revert}}
+/* ===== ダンジョンの強さ（★）と、うらのダンジョン ===== */
+.area h2 .stars{color:#f2b01e;font-size:18px;letter-spacing:1px;text-shadow:0 1px 0 #8a5a00}
+.area.ura{background:linear-gradient(160deg,#2a1745,#120c22);color:#fff;border-color:#b57bff;box-shadow:0 0 0 3px rgb(181 123 255/.25),0 0 24px rgb(181 123 255/.35)}
+.area.ura .quest,.area.ura .lock-note{color:#d9c7ff}
+.area.ura.locked{opacity:1;filter:none}
+.area.ura .goal{filter:drop-shadow(0 0 10px #b57bff)}
+.cave[data-ura] .tile.floor{background:#6a5896}.cave[data-ura] .tile.floor:nth-child(3n){background:#64538e}
+.cave[data-ura] .tile.wall{background:#0e0918}
+.cave h1 .stars{color:#f2b01e;font-size:17px;letter-spacing:1px}

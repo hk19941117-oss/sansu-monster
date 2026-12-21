@@ -1,7 +1,7 @@
 import type { Theme } from "../ui/Skins";
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
-import { battleOf, maxHpOf } from "../engine/battle";
+import { battleOf, maxHpOf, optsOf } from "../engine/battle";
 import { canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
 import { growthOf, localDay, xpFor, type Stage } from "../engine/progress";
 import { restUntil } from "../engine/rest";
@@ -9,7 +9,7 @@ import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
 import { towerQuestions } from "../engine/tower";
-import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, step, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
+import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, rankOf, step, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
 import { THINGS } from "../monsters/things";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
@@ -57,6 +57,8 @@ export type Session = {
   myMax: number;
   /** 冒険で、前の階から持ちこしたHP */
   myStart?: number;
+  /** 冒険のダンジョンの強さ（★）。0 か なし が1周目 */
+  rank?: number;
   /** 冒険の5階（ボス） */
   boss?: boolean;
 };
@@ -170,7 +172,7 @@ export class Store {
     return m;
   }
 
-  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date(), given?: Question[], extra: { enemy?: EnemyId; myStart?: number; boss?: boolean } = {}): Promise<Session> {
+  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date(), given?: Question[], extra: { enemy?: EnemyId; myStart?: number; boss?: boolean; rank?: number } = {}): Promise<Session> {
     // 前と同じ相手が続けて出ないようにする
     const prev = (await this.db.sessions.orderBy("startedAt").last())?.enemy;
     const enemies = ENEMY_IDS.filter((e) => e !== prev);
@@ -188,6 +190,7 @@ export class Store {
       myMax: maxHpOf(growthOf(monster.xp).level),
       ...(extra.myStart !== undefined ? { myStart: extra.myStart } : {}),
       ...(extra.boss ? { boss: true } : {}),
+      ...(extra.rank ? { rank: extra.rank } : {}),
     };
     await this.db.transaction("rw", this.db.sessions, this.db.settings, async () => {
       const open = await this.db.sessions.filter((x) => !x.endedAt).toArray();
@@ -255,7 +258,7 @@ export class Store {
       // 無限タワーは、まちがえた問題を出し直さずに次へ
       if (outcome === "explained" && s.setting.mode !== "tower") questions.splice(again ? questions.length : Math.min(next + GAME.battle.againAfter, questions.length), 0, { ...question, again: true });
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
-      const { end } = battleOf(s.setting.count, s.myMax, done, { start: s.myStart, boss: s.boss });
+      const { end } = battleOf(s.setting.count, s.myMax, done, optsOf(s));
       await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}) });
       const m = await db.monsters.get(s.monsterId);
       if (m) await db.monsters.update(m.id, { xp: m.xp + a.xp });
@@ -308,7 +311,7 @@ export class Store {
     }
     const pool = THINGS.filter((t) => (d.element ? t.element === d.element : true) && t.id !== d.boss).map((t) => t.id);
     const enemy = boss ? d.boss : pool[Math.floor(rng() * pool.length)];
-    return this.startSession(monster, setting, rng, now, questions, { enemy, myStart: run.hp ?? undefined, boss });
+    return this.startSession(monster, setting, rng, now, questions, { enemy, myStart: run.hp ?? undefined, boss, rank: rankOf(d, run) });
   }
 
   /** 冒険の階が終わったら、進み具合を決めて残す。同じバトルで2回呼んでも、1回分だけ */
@@ -319,7 +322,7 @@ export class Store {
       if (!s || s.setting.mode !== "adventure" || !s.setting.dungeon || s.setting.floor === undefined) return null;
       const run = (await db.adventure.get(s.setting.dungeon)) ?? newRun(s.setting.dungeon);
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
-      const b = battleOf(s.setting.count, s.myMax, done, { start: s.myStart, boss: s.boss });
+      const b = battleOf(s.setting.count, s.myMax, done, optsOf(s));
       const next = afterFloor(run, !!s.boss, b.end, b.myHp, s.setting.floor);
       if (run.last === sessionId) return { result: next.result, run };
       const saved = { ...next.run, last: sessionId, clearedAt: next.result.kind === "medal" ? new Date().toISOString() : run.clearedAt };
