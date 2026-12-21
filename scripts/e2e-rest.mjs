@@ -7,6 +7,8 @@ const PORT = Number(process.env.PORT ?? 4180);
 const server = await preview({ preview: { port: PORT } });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+// 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
+await page.addInitScript(() => new MutationObserver(() => document.querySelector(".invite.asking .btn:not(.main)")?.click()).observe(document, { childList: true, subtree: true }));
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.clock.install({ time: new Date("2026-12-18T09:00:00+09:00") });

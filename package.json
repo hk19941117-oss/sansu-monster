@@ -8,7 +8,7 @@
     "build:single": "SINGLE=1 vite build --outDir dist-single",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "node scripts/e2e.mjs && node scripts/e2e-rest.mjs && node scripts/e2e-grow.mjs && node scripts/e2e-adv.mjs"
+    "e2e": "node scripts/e2e.mjs && node scripts/e2e-rest.mjs && node scripts/e2e-grow.mjs && node scripts/e2e-adv.mjs && node scripts/e2e-friend.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

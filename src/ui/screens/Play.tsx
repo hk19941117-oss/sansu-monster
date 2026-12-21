@@ -7,9 +7,9 @@ import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { growthOf, outcomeOf } from "../../engine/progress";
 import type { Outcome, Question } from "../../engine/types";
 import { UNITS } from "../../engine/units";
-import { ENEMIES, ENEMY_IDS, enemyOf, formOf, SPECIES } from "../../monsters/catalog";
+import { ENEMIES, ENEMY_IDS, enemyOf } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
-import { Bar, Btn, Clock, Dots, Hissan, MonsterArt, plain, T } from "../bits";
+import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, plain, T } from "../bits";
 import { Typed } from "../Typed";
 import { ELEMENTS } from "../../monsters/elements";
 import { Backdrop } from "../Scene";
@@ -252,7 +252,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
   // タワーでは、階ごとにちがう相手が出る
   const enemy = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
-  const me = formOf(monster.species, monster.seenStage, monster.branch);
+  const buddy = buddyOf(monster);
   const level = growthOf(monster.xp).level;
   // カプセルが開いたら「いけっ」と出す（最初の1回だけ）
   const [out, setOut] = useState(false);
@@ -261,7 +261,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     return () => clearTimeout(id);
   }, [session.id]);
   // 戦いのメッセージ（昔ながらのRPGのように）
-  const meName = plain(me.name);
+  const meName = plain(buddy.name);
   const en = plain(enemy.name);
   const fresh = phase === "answer" && inputs.length === 0 && hintStep === 0;
   const message =
@@ -296,7 +296,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
         <Backdrop />
         <div className="veil" aria-hidden />
         {/* 始めに、カプセルが飛んできて開き、自分のモンスターが出てくる */}
-        <div className="ball-intro" aria-hidden style={{ "--el": ELEMENTS[SPECIES[monster.species].type].color } as CSSProperties}>
+        <div className="ball-intro" aria-hidden style={{ "--el": ELEMENTS[buddy.element].color } as CSSProperties}>
           <div className="capsule">
             <svg viewBox="0 0 100 100" width="100%" height="100%">
               <g className="cap-left">
@@ -315,24 +315,24 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           </div>
           <i className="flash" />
           <div className="out">
-            <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={200} />
+            <Buddy monster={monster} size={200} />
           </div>
         </div>
         <div className={`fighter me${hurt ? " hurt" : ""}`}>
           <div className={`body ${phase === "right" ? "attack" : hurt ? "hurt" : ""}`}>
             <span className="in">
-              <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={64} />
+              <Buddy monster={monster} size={64} />
             </span>
           </div>
           <div className="hp">
             <b>
-              <em className="type" style={{ background: ELEMENTS[SPECIES[monster.species].type].color }}>
-                <T>{ELEMENTS[SPECIES[monster.species].type].name}</T>
+              <em className="type" style={{ background: ELEMENTS[buddy.element].color }}>
+                <T>{ELEMENTS[buddy.element].name}</T>
               </em>
-              <T>{me.name}</T>
+              <T>{buddy.name}</T>
               {monster.seenStage !== "egg" && <small className="lv">Lv{level}</small>}
             </b>
-            <Bar value={myHp} max={state.myMax} label={`${plain(me.name)}のHP`} />
+            <Bar value={myHp} max={state.myMax} label={`${plain(buddy.name)}のHP`} />
             <span>
               HP {myHp}
               <small>／{state.myMax}</small>

@@ -57,6 +57,9 @@ export type Session = {
   myMax: number;
   /** 冒険で、前の階から持ちこしたHP */
   myStart?: number;
+  /** 勝ったあと、仲間になりたがっている相手。answered：はい・いいえを答えた */
+  invite?: EnemyId;
+  inviteAnswered?: boolean;
   /** 冒険のダンジョンの強さ（★）。0 か なし が1周目 */
   rank?: number;
   /** 冒険の5階（ボス） */
@@ -72,6 +75,10 @@ export type Monster = {
   seenStage: Stage;
   /** 成長期の学び方。成長期になる前はない */
   branch?: Branch;
+  /** 仲間になったモンスター（出会った順） */
+  friends?: EnemyId[];
+  /** バトルと洞くつで、代わりに出る仲間。なしなら自分のモンスター */
+  partner?: EnemyId | null;
 };
 export type Evolution = {
   id: string;
@@ -211,6 +218,7 @@ export class Store {
     index: number,
     r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean; timedOut?: boolean; activeMs?: number },
     now = new Date(),
+    rng = Math.random,
   ): Promise<Attempt | null> {
     const { db } = this;
     return db.transaction("rw", db.attempts, db.sessions, db.monsters, async () => {
@@ -259,11 +267,34 @@ export class Store {
       if (outcome === "explained" && s.setting.mode !== "tower") questions.splice(again ? questions.length : Math.min(next + GAME.battle.againAfter, questions.length), 0, { ...question, again: true });
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
       const { end } = battleOf(s.setting.count, s.myMax, done, optsOf(s));
-      await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}) });
       const m = await db.monsters.get(s.monsterId);
+      // 勝った時、たまに相手が仲間になりたがる（無限タワーでは出ない）
+      const invite = end === "win" && s.setting.mode !== "tower" && m && !(m.friends ?? []).includes(s.enemy) && rng() < (s.boss ? GAME.friend.boss : GAME.friend.chance);
+      await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}), ...(invite ? { invite: s.enemy } : {}) });
       if (m) await db.monsters.update(m.id, { xp: m.xp + a.xp });
       return a;
     });
+  }
+
+  /** 仲間になりたがっている相手に、はい・いいえを答える。2回目からは何もしない */
+  async answerInvite(sessionId: string, yes: boolean): Promise<EnemyId | null> {
+    const { db } = this;
+    return db.transaction("rw", db.sessions, db.monsters, async () => {
+      const s = await db.sessions.get(sessionId);
+      if (!s?.invite || s.inviteAnswered) return null;
+      await db.sessions.update(sessionId, { inviteAnswered: true });
+      if (!yes) return null;
+      const m = await db.monsters.get(s.monsterId);
+      if (m && !(m.friends ?? []).includes(s.invite)) await db.monsters.update(m.id, { friends: [...(m.friends ?? []), s.invite] });
+      return s.invite;
+    });
+  }
+
+  /** いっしょにたたかう仲間を決める。null で自分のモンスターにもどす */
+  async setPartner(monsterId: string, partner: EnemyId | null) {
+    const m = await this.db.monsters.get(monsterId);
+    if (!m || (partner && !(m.friends ?? []).includes(partner))) return;
+    await this.db.monsters.update(monsterId, { partner });
   }
 
   async endSession(id: string, now = new Date()) {

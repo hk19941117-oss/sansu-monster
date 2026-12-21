@@ -11,6 +11,8 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 const errors = [];
 for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 820 }, phone: { width: 375, height: 667 } })) {
   const page = await browser.newPage({ viewport });
+  // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
+  await page.addInitScript(() => new MutationObserver(() => document.querySelector(".invite.asking .btn:not(.main)")?.click()).observe(document, { childList: true, subtree: true }));
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.clock.install({ time: new Date("2026-12-18T09:00:00+09:00") });
   await page.goto(`http://localhost:${PORT}/?title=0`);

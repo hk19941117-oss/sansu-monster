@@ -105,4 +105,30 @@ describe("保存", () => {
     await store.wipe();
     expect((await store.load()).monster).toBeNull();
   });
+  it("勝つと、たまに相手が仲間になりたがる。はいで仲間になり、いっしょにたたかう仲間に選べる", async () => {
+    const store = new Store(new AppDB("friend1"));
+    const m = await store.chooseEgg("hidamo");
+    const win = async (rng: number) => {
+      const s = await store.startSession(m, { unit: "kuku", level: 1, dans: [2], count: 5 });
+      for (let i = 0; i < 5; i++) await store.finishQuestion(s.id, i, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false }, new Date(), () => rng);
+      return (await store.session(s.id))!;
+    };
+    expect((await win(0.99)).invite).toBeUndefined();
+    const s = await win(0);
+    expect(s.invite).toBe(s.enemy);
+    expect(await store.answerInvite(s.id, true)).toBe(s.enemy);
+    expect(await store.answerInvite(s.id, true)).toBeNull();
+    let me = (await store.load()).monster!;
+    expect(me.friends).toEqual([s.enemy]);
+    await store.setPartner(me.id, s.enemy);
+    me = (await store.load()).monster!;
+    expect(me.partner).toBe(s.enemy);
+    // 仲間でないモンスターは選べない
+    await store.setPartner(me.id, "nejineji" === s.enemy ? "yakanta" : "nejineji");
+    expect((await store.load()).monster!.partner).toBe(s.enemy);
+    const n = await win(0);
+    if (n.enemy === s.enemy) expect(n.invite).toBeUndefined();
+    const no = (await win(0));
+    if (no.invite) expect(await store.answerInvite(no.id, false)).toBeNull();
+  });
 });

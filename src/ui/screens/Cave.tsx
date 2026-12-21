@@ -3,7 +3,7 @@ import { caveOf, dungeonOf, isUra, newRun, placeOf, rankOf, type Dir, type Run, 
 import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import type { Monster, Store } from "../../storage/db";
-import { Bar, Btn, Medal, MonsterArt, T } from "../bits";
+import { Bar, Btn, Buddy, Medal, T } from "../bits";
 import { Typed } from "../Typed";
 
 /** 見える広さ（マスの数）。せまい画面では 7×7、広い画面では 11×7 */
@@ -222,7 +222,7 @@ export function Cave({ store, monster, myMax, dungeon, onBack, onFight }: { stor
             );
           })}
           <div key={bump} className={`hero${bump ? " bump" : ""}`} data-at={p.at} style={{ left: `calc(var(--t) * ${hx})`, top: `calc(var(--t) * ${hy})` }}>
-            <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={64} />
+            <Buddy monster={monster} size={64} />
           </div>
         </div>
         <div className="torch" style={{ "--sx": hx - cx + 0.5, "--sy": hy - cy + 0.5 } as CSSProperties} />

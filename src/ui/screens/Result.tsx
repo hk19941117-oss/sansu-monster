@@ -4,7 +4,7 @@ import { bondOf } from "../../engine/bond";
 import { growthOf } from "../../engine/progress";
 import { dungeonOf, type FloorResult } from "../../engine/adventure";
 import { UNITS } from "../../engine/units";
-import { enemyOf } from "../../monsters/catalog";
+import { ENEMIES, enemyOf, type EnemyId } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
 import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
 
@@ -16,6 +16,17 @@ export type TowerResult = { floor: number; best: number; record: boolean };
 export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onBoard: () => void; onAdventure: () => void; onZukan: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const [bondUp, setBondUp] = useState<number | null>(null);
+  // 仲間になりたがっている相手。ask：まだ答えていない
+  const [invite, setInvite] = useState<{ id: EnemyId; state: "ask" | "joined" | "no" } | null>(null);
+  useEffect(() => {
+    void p.store.session(p.session.id).then((s) => {
+      if (s?.invite && !s.inviteAnswered) setInvite({ id: s.invite, state: "ask" });
+    });
+  }, [p.store, p.session.id]);
+  const answer = (yes: boolean) => {
+    if (!invite) return;
+    void p.store.answerInvite(p.session.id, yes).then(() => setInvite({ ...invite, state: yes ? "joined" : "no" }));
+  };
   // 前回（同じ練習・同じむずかしさ）との比べ。よい・わるいは言わず、数だけ並べる
   const [prev, setPrev] = useState<{ n: number; self: number } | null>(null);
   useEffect(() => {
@@ -85,6 +96,28 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
                     : `${n}{問|もん}に取り組んだよ`}
         </T>
       </h1>
+      {invite && invite.state !== "no" && (
+        <section className={`window invite ${invite.state === "ask" ? "asking" : "got"}`} aria-live="polite">
+          <img src={ENEMIES[invite.id].image} alt="" width={120} height={120} />
+          <div>
+            <p className="say">
+              <T>
+                {invite.state === "ask"
+                  ? `${ENEMIES[invite.id].name}が {仲間|なかま}に なりたそうに こちらを 見ている！`
+                  : `${ENEMIES[invite.id].name}が {仲間|なかま}に なった！ ずかんで えらぶと、いっしょに たたかえるよ。`}
+              </T>
+            </p>
+            {invite.state === "ask" && (
+              <div className="row two">
+                <Btn kind="main" onClick={() => answer(true)}>
+                  <T>{"{仲間|なかま}にする"}</T>
+                </Btn>
+                <Btn onClick={() => answer(false)}>やめておく</Btn>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       {fl && (
         <section className={`window floor-result ${fl.kind}`}>
           {fl.kind === "medal" && <Medal size={96} />}
@@ -198,7 +231,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           </Btn>
         </section>
       )}
-      {hatch || p.grow ? (
+      {invite?.state === "ask" ? null : hatch || p.grow ? (
         <nav className="row two after">
           <Btn kind="main" onClick={hatch ? p.onHatch : p.onGrow}>
             {hatch ? "たまごを見る" : "ようすを見る"}

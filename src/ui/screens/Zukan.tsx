@@ -3,8 +3,8 @@ import { DUNGEONS, type Run } from "../../engine/adventure";
 import { ENEMIES, ENEMY_IDS } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import { FIRST_THREE, THINGS } from "../../monsters/things";
-import type { Store } from "../../storage/db";
-import { Btn, Medal, T } from "../bits";
+import type { Monster, Store } from "../../storage/db";
+import { Btn, buddyOf, Medal, T } from "../bits";
 
 /** 図鑑にのせる中身。はじめの3体と、身近なもののモンスター */
 const INFO: Record<string, { from: string; desc: string; height: string; weight: string; next?: string }> = { ...FIRST_THREE, ...Object.fromEntries(THINGS.map((t) => [t.id, t])) };
@@ -12,7 +12,9 @@ const INFO: Record<string, { from: string; desc: string; height: string; weight:
 const PREV: Record<string, string> = Object.fromEntries(THINGS.filter((t) => t.next).map((t) => [t.next!, t.id]));
 
 /** 図鑑：バトルで出会ったモンスターと、冒険のメダル。まだ出会っていないものは影だけ */
-export function Zukan({ store, onBack }: { store: Store; onBack: () => void }) {
+export function Zukan({ store, monster, onBack, onPartner }: { store: Store; monster: Monster; onBack: () => void; onPartner: (id: string | null) => void }) {
+  const friends = monster.friends ?? [];
+  const partner = buddyOf(monster).partner;
   const [seen, setSeen] = useState<Set<string> | null>(null);
   const [runs, setRuns] = useState<Record<string, Run>>({});
   const [sel, setSel] = useState<string | null>(null);
@@ -71,6 +73,24 @@ export function Zukan({ store, onBack }: { store: Store; onBack: () => void }) {
                 <T>{info.weight}</T>
               </dd>
             </dl>
+            {friends.includes(sel) && (
+              <div className="partner-pick">
+                {partner === sel ? (
+                  <>
+                    <b>
+                      <T>{"いっしょに たたかっている！"}</T>
+                    </b>
+                    <Btn onClick={() => onPartner(null)}>
+                      <T>{`${buddyOf({ ...monster, partner: null }).name}に もどす`}</T>
+                    </Btn>
+                  </>
+                ) : (
+                  <Btn kind="main" onClick={() => onPartner(sel)}>
+                    <T>{"いっしょに たたかう"}</T>
+                  </Btn>
+                )}
+              </div>
+            )}
             {(info.next || PREV[sel]) && (
               <p className="evo">
                 <T>{PREV[sel] ? `${name(PREV[sel])}が{進化|しんか}したすがた。` : ""}</T>
@@ -81,15 +101,16 @@ export function Zukan({ store, onBack }: { store: Store; onBack: () => void }) {
         </section>
       )}
       <p className="small">
-        <T>{`{出会|であ}ったモンスター　${ENEMY_IDS.filter((id) => seen.has(id)).length}／${ENEMY_IDS.length}`}</T>
+        <T>{`{出会|であ}ったモンスター　${ENEMY_IDS.filter((id) => seen.has(id)).length}／${ENEMY_IDS.length}　{仲間|なかま}　${friends.length}`}</T>
       </p>
       <div className="zukan-grid">
         {ENEMY_IDS.map((id, i) => {
           const e = ENEMIES[id];
           const met = seen.has(id);
           return (
-            <button key={id} type="button" className={`entry${met ? "" : " unknown"}${sel === id ? " sel" : ""}`} disabled={!met} onClick={() => setSel(id)}>
+            <button key={id} type="button" className={`entry${met ? "" : " unknown"}${sel === id ? " sel" : ""}${friends.includes(id) ? " friend" : ""}`} disabled={!met} onClick={() => setSel(id)}>
               <small>{String(i + 1).padStart(3, "0")}</small>
+              {friends.includes(id) && <em className="friend-tag">{partner === id ? "いっしょ" : "なかま"}</em>}
               <img src={e.image} alt={met ? e.name : "まだ出会っていない"} className={met ? "" : "silhouette"} width={72} height={72} />
               <span>{met ? e.name : "？？？"}</span>
             </button>

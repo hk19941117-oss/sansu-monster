@@ -153,6 +153,12 @@ function Status({ monster, stats }: { monster: Monster; stats: Stats }) {
           )}
         </dd>
         <dt>
+          <T>{"{仲間|なかま}"}</T>
+        </dt>
+        <dd>
+          <T>{`${(monster.friends ?? []).length}{体|たい}`}</T>
+        </dd>
+        <dt>
           <T>{"といた{数|かず}"}</T>
         </dt>
         <dd>

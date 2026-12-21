@@ -1,5 +1,5 @@
 import { Fragment, createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { formOf, type SpeciesId } from "../monsters/catalog";
+import { ENEMIES, formOf, SPECIES, type EnemyId, type SpeciesId } from "../monsters/catalog";
 import type { Branch } from "../engine/evolve";
 import { ELEMENTS, type ElementId } from "../monsters/elements";
 import type { Stage } from "../engine/progress";
@@ -213,4 +213,17 @@ export function Medal({ size, off = false }: { size: number; off?: boolean }) {
       <path d="M24 21l2.8 5.6 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z" fill={off ? "#d6dce5" : "#fff6c8"} />
     </svg>
   );
+}
+
+/** バトルと洞くつに出るモンスター。仲間を選んでいればその仲間、そうでなければ自分のモンスター */
+type BuddySource = { species: SpeciesId; seenStage: Stage; branch?: Branch | null; partner?: EnemyId | null; friends?: EnemyId[] };
+export function buddyOf(m: BuddySource): { name: string; element: ElementId; partner: EnemyId | null } {
+  const p = m.partner && (m.friends ?? []).includes(m.partner) ? m.partner : null;
+  if (p) return { name: ENEMIES[p].name, element: ENEMIES[p].element, partner: p };
+  return { name: formOf(m.species, m.seenStage, m.branch).name, element: SPECIES[m.species].type, partner: null };
+}
+export function Buddy({ monster, size }: { monster: BuddySource; size: number }) {
+  const b = buddyOf(monster);
+  if (b.partner) return <img className="monster" src={ENEMIES[b.partner].image} alt={b.name} width={size} height={size} draggable={false} />;
+  return <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={size} />;
 }

@@ -16,6 +16,8 @@ const only = process.env.ONLY;
 for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) => !only || n === only)) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch });
   const page = await ctx.newPage();
+  // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
+  await page.addInitScript(() => new MutationObserver(() => document.querySelector(".invite.asking .btn:not(.main)")?.click()).observe(document, { childList: true, subtree: true }));
   const errors = [];
   const outside = [];
   page.on("pageerror", (e) => errors.push(String(e)));
