@@ -36,6 +36,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
     if ((m = f.match(/^([\d.]+)([×÷])([\d.]+)＝/))) return m[2] === "×" ? Number(m[1]) * Number(m[3]) : Number(m[1]) / Number(m[3]);
     throw new Error(`わからない式: ${f}`);
   };
+  let shotWhy = false;
   const decimal = async () => (await page.locator(".slot").count()) === 2;
   const answer = async () => {
     let v = await answerOf();
@@ -49,7 +50,13 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
       await page.keyboard.type(String(v[1]));
     } else await page.keyboard.type(String(v));
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.right"), null, { timeout: 8000 }).catch(async (e) => {
+    await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.right"), null, { timeout: 8000 })
+      .then(async () => {
+        if (!shotWhy && (await page.locator(".why").count())) {
+          shotWhy = true;
+          await page.screenshot({ path: `${SHOTS}/${name}-f-why.png` });
+        }
+      }).catch(async (e) => {
       await page.screenshot({ path: `${SHOTS}/${name}-f-fail.png` });
       throw e;
     });
@@ -89,6 +96,19 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.waitForTimeout(400);
   await shot("decimal");
   assert.equal(await page.locator(".slot").count(), 2);
+  assert.ok((await page.locator(".bridge").innerText()).includes("3年"), "3年のどの学習とつながるかを出す");
+  // わざとまちがえて解説を見る：つながり → しくみ → 答え の順
+  await page.keyboard.type("0");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("0");
+  await page.keyboard.press("Enter");
+  await press("解説");
+  await page.waitForTimeout(300);
+  assert.ok((await page.locator(".say").innerText()).startsWith("つながり：3年"));
+  await shot("explain");
+  await press("つぎへ");
+  await page.locator(".slot.answer").first().waitFor();
+  // 正解すると、しくみの一言が出る
   await clear();
   await page.locator(".train-gain").waitFor();
   await shot("result");

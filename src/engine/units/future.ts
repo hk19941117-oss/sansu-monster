@@ -6,7 +6,7 @@ import type { Hint, PracticeSetting, Question, UnitModule } from "../types";
 import { range, rounds } from "./pick";
 
 const t = (...xs: string[]): Hint[] => xs.map((text) => ({ text, facts: [] }));
-const dec = (n: number) => `${Math.floor(n / 10)}.${n % 10}`; // 0.1 が n こ
+export const dec = (n: number) => `${Math.floor(n / 10)}.${n % 10}`; // 0.1 が n こ
 const pair = (n: number) => ({ kind: "pair" as const, value: Math.floor(n / 10), second: n % 10 });
 const DEC_PARTS = (head: string) => [head, ".", ""];
 
@@ -46,7 +46,7 @@ export const kake2: UnitModule = {
 
 /* ===== 何十・何百のわり算（4年）：10や100のまとまりで、九九の逆 ===== */
 // conv：まとまり（"10" か "100"）。100÷2 のような数も、10のまとまりで考えられるように持っておく
-const zerosOf = (q: Question) => Number(q.conv ?? 10);
+export const zerosOf = (q: Question) => Number(q.conv ?? 10);
 export const waru10: UnitModule = {
   id: "waru10",
   grade: 4,
@@ -137,9 +137,11 @@ export const showari: UnitModule = {
   full: (q) => (q.blank === "front" ? `${dec(q.a)}÷${dec(q.b)}＝${q.a / q.b}` : `${dec(q.a)}÷${q.b}＝${dec(q.a / q.b)}`),
   answer: (q) => (q.blank === "front" ? { kind: "int", value: q.a / q.b } : pair(q.a / q.b)),
   generate: (s, rng) => {
-    const small = range(2, 9).flatMap((b) => range(1, 9).map((x): Question => ({ unit: "showari", a: b * x, b })));
-    const big = range(2, 4).flatMap((b) => range(11, 24).filter((x) => x % 10 !== 0 && b * x < 100).map((x): Question => ({ unit: "showari", a: b * x, b })));
-    const dd = range(2, 9).flatMap((b) => range(2, 9).map((x): Question => ({ unit: "showari", a: b * x, b, blank: "front" })));
+    // わられる数は、2.0 のような ちょうどの数にしない（整数÷整数で小数になるのは、べつの考え方なので）
+    const ok = (a: number) => a % 10 !== 0;
+    const small = range(2, 9).flatMap((b) => range(1, 9).filter((x) => ok(b * x)).map((x): Question => ({ unit: "showari", a: b * x, b })));
+    const big = range(2, 4).flatMap((b) => range(11, 24).filter((x) => x % 10 !== 0 && b * x < 100 && ok(b * x)).map((x): Question => ({ unit: "showari", a: b * x, b })));
+    const dd = range(2, 9).flatMap((b) => range(2, 9).filter((x) => ok(b * x)).map((x): Question => ({ unit: "showari", a: b * x, b, blank: "front" })));
     return rounds(s.level === 1 ? small : s.level === 2 ? big : dd, s.count, rng);
   },
   hints: (q) => {
@@ -156,9 +158,9 @@ export const showari: UnitModule = {
 
 /* ===== 小数のたし算・ひき算（3年）：0.1 が何こ分かで、たし算・ひき算（筆算は小数点をそろえる） ===== */
 // a・b：0.1 が何こ分か（2.4 → 24）。blank "back" はひき算。整数（50 など）は「5」と書く
-const sd = (n: number) => (n % 10 === 0 ? `${n / 10}` : dec(n));
-const sub = (q: Question) => q.blank === "back";
-const sAns = (q: Question) => (sub(q) ? q.a - q.b : q.a + q.b);
+export const sd = (n: number) => (n % 10 === 0 ? `${n / 10}` : dec(n));
+export const sub = (q: Question) => q.blank === "back";
+export const sAns = (q: Question) => (sub(q) ? q.a - q.b : q.a + q.b);
 export const shotashi: UnitModule = {
   id: "shotashi",
   grade: 3,
@@ -195,13 +197,13 @@ export const shotashi: UnitModule = {
 
 /* ===== 分数（3年・6年）：分母が同じなら、分子のたし算・ひき算・かけ算・わり算 ===== */
 // a：分子、b：分母、conv：ほかの分子（たし算・ひき算）か、かける数・わる数。blank "back" はひき算、conv の頭 "x" はかけ算、"d" はわり算
-const fracOp = (q: Question) => (q.conv?.[0] === "x" ? "×" : q.conv?.[0] === "d" ? "÷" : q.blank === "back" ? "−" : "＋");
-const fracN = (q: Question) => Number(q.conv!.replace(/^[xd]/, ""));
-const fracAns = (q: Question) => {
+export const fracOp = (q: Question) => (q.conv?.[0] === "x" ? "×" : q.conv?.[0] === "d" ? "÷" : q.blank === "back" ? "−" : "＋");
+export const fracN = (q: Question) => Number(q.conv!.replace(/^[xd]/, ""));
+export const fracAns = (q: Question) => {
   const n = fracN(q);
   return { "＋": q.a + n, "−": q.a - n, "×": q.a * n, "÷": q.a / n }[fracOp(q)];
 };
-const fr = (b: number, a: number) => `${b}分の${a}`;
+export const fr = (b: number, a: number) => `${b}分の${a}`;
 export const bunsu: UnitModule = {
   id: "bunsu",
   grade: 3,
@@ -255,11 +257,11 @@ export const bunsu: UnitModule = {
 /* ===== 大きな数（3年・4年）：万や億を1つのまとまりにして、たし算・ひき算・九九 ===== */
 // a・b：何万（何億）の数。conv：記号（+ − × ÷）と、まとまり（万・億）
 const OKI_UNITS = ["万", "億"];
-const okiOp = (q: Question) => q.conv![0] as "+" | "-" | "x" | "/";
-const okiU = (q: Question) => q.conv!.slice(1);
-const okiSign = { "+": "＋", "-": "−", x: "×", "/": "÷" } as const;
-const okiAns = (q: Question) => ({ "+": q.a + q.b, "-": q.a - q.b, x: q.a * q.b, "/": q.a / q.b })[okiOp(q)];
-const okiLeft = (q: Question) => (okiOp(q) === "x" || okiOp(q) === "/" ? `${q.a}${okiU(q)}${okiSign[okiOp(q)]}${q.b}` : `${q.a}${okiU(q)}${okiSign[okiOp(q)]}${q.b}${okiU(q)}`);
+export const okiOp = (q: Question) => q.conv![0] as "+" | "-" | "x" | "/";
+export const okiU = (q: Question) => q.conv!.slice(1);
+export const okiSign = { "+": "＋", "-": "−", x: "×", "/": "÷" } as const;
+export const okiAns = (q: Question) => ({ "+": q.a + q.b, "-": q.a - q.b, x: q.a * q.b, "/": q.a / q.b })[okiOp(q)];
+export const okiLeft = (q: Question) => (okiOp(q) === "x" || okiOp(q) === "/" ? `${q.a}${okiU(q)}${okiSign[okiOp(q)]}${q.b}` : `${q.a}${okiU(q)}${okiSign[okiOp(q)]}${q.b}${okiU(q)}`);
 export const oki: UnitModule = {
   id: "oki",
   grade: 3,
@@ -308,7 +310,7 @@ export const oki: UnitModule = {
 
 /* ===== 面積（4年）：たて×よこ（九九）・面積÷たて（九九の逆）・単位 ===== */
 // a・b：たて・よこ（cm）。conv "back" はよこをもとめる。conv "m2" など は単位の問題（a が数）
-const AREA: Record<string, { big: string; small: string; rate: number }> = {
+export const AREA: Record<string, { big: string; small: string; rate: number }> = {
   m2: { big: "m²", small: "cm²", rate: 10000 },
   a: { big: "a", small: "m²", rate: 100 },
   ha: { big: "ha", small: "a", rate: 100 },
@@ -358,7 +360,7 @@ export const menseki: UnitModule = {
 
 /* ===== 時間（3年・5年・6年）：1分＝60秒、1時間＝60分を、小数や分数で ===== */
 // a・b と conv で問題を決める。"ms"：a分b秒→秒（3年）。"dh"：0.a時間→分（5年、a は10倍）。"dm"：0.a分→秒。"fh"：b分のa時間→分（6年）。"fm"：b分のa分→秒
-const JIKAN: Record<string, { big: string; small: string; text: (q: Question) => string; ans: (q: Question) => number }> = {
+export const JIKAN: Record<string, { big: string; small: string; text: (q: Question) => string; ans: (q: Question) => number }> = {
   ms: { big: "分", small: "{秒|びょう}", text: (q) => `${q.a}分${q.b ? `${q.b}{秒|びょう}` : ""}`, ans: (q) => q.a * 60 + q.b },
   dh: { big: "時間", small: "分", text: (q) => `${dec(q.a)}時間`, ans: (q) => q.a * 6 },
   dm: { big: "分", small: "{秒|びょう}", text: (q) => `${dec(q.a)}分`, ans: (q) => q.a * 6 },
@@ -407,4 +409,6 @@ export const jikan: UnitModule = {
   },
 };
 
-export const FUTURE_LIST = [kake2, waru10, shokake, showari, bunsu, oki, menseki, jikan, shotashi];
+import { TEACH } from "./teach";
+/** 教え方（ヒント・解説・つながり）は teach.ts のものを使う */
+export const FUTURE_LIST: UnitModule[] = [kake2, waru10, shokake, showari, bunsu, oki, menseki, jikan, shotashi].map((u) => ({ ...u, ...TEACH[u.id] }));

@@ -63,6 +63,16 @@ export function Prepare({ last, train, onStart, onBack }: { last: PracticeSettin
           </div>
         </div>
       </fieldset>
+      {unit.idea && (
+        <section className="window idea-card">
+          <h2>
+            <T>{"3年と つながる しくみ"}</T>
+          </h2>
+          <p>
+            <T>{unit.idea}</T>
+          </p>
+        </section>
+      )}
       <WazaCard unit={unitId} train={train} />
       <fieldset>
         <legend>むずかしさ</legend>

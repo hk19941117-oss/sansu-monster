@@ -26,6 +26,9 @@ describe("未来の大陸の問題", () => {
           expect(u.hints(q).length).toBe(3);
           expect(u.explain(q).text.length).toBeGreaterThan(0);
           expect(u.full(q)).toContain("＝");
+          // 3年のどの学習とつながるかを、毎回ことばで出す
+          expect(u.bridge?.(q)?.from).toMatch(/3年「/);
+          expect(u.explain(q).text.startsWith("つながり：")).toBe(true);
         }
       }
   });

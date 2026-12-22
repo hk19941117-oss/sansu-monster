@@ -68,6 +68,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const unit = UNITS[question.unit];
   const hints = unit.hints(question);
   const explain = unit.explain(question);
+  // 未来の大陸の問題：3年のどの学習とつながっているか。正解した時は、しくみの一言を出す
+  const link = unit.bridge?.(question) ?? null;
+  const linked = !!link && session.setting.mode !== "tower";
   const parts = unit.parts(question);
   const count = parts.length - 1;
   const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
@@ -204,9 +207,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const won = state.end === "win";
   useEffect(() => {
     if (phase !== "right") return;
-    const id = setTimeout(() => void next(), won ? 1900 : inputs.length > 1 ? 1500 : 850);
+    const id = setTimeout(() => void next(), linked ? 3200 : won ? 1900 : inputs.length > 1 ? 1500 : 850);
     return () => clearTimeout(id);
-  }, [phase, next, inputs.length, won]);
+  }, [phase, next, inputs.length, won, linked]);
 
   const press = (k: string) => {
     const max = (i: number) => unit.maxLength?.[i] ?? 4;
@@ -405,6 +408,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               </button>
             )}
           </div>
+          {link && !tower && phase !== "explain" && (
+            <p className="bridge">
+              <T>{`つながり：${link.from.replace(/（[^）]*）/g, "")}`}</T>
+            </p>
+          )}
           {unit.lead && (
             <p className="lead">
               <T>{unit.lead(question)}</T>
@@ -443,6 +451,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               <p className="good">
                 <T>{won ? `${enemy.name}をたおした！` : PRAISE[outcome as keyof typeof PRAISE]}</T>
               </p>
+            )}
+            {phase === "right" && link && !tower && (
+              <button type="button" className="why" onClick={() => !won && void next()}>
+                <T>{`しくみ：${link.why}`}</T>
+              </button>
             )}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
             {phase === "explain" && (

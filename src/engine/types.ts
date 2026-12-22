@@ -14,7 +14,7 @@ export type Answer = { kind: "int"; value: number } | { kind: "pair"; value: num
 /** 検算できるように、ヒントや解説に出す式は文と別に持つ */
 export type Fact = { a: number; op: "×" | "+" | "−" | "÷"; b: number; result: number };
 /** plain は、下に式を書かない（答えが見えてしまう時） */
-export type DotArray = { rows: number; groups: number[]; plain?: boolean; extra?: number };
+export type DotArray = { rows: number; groups: number[]; plain?: boolean; extra?: number; note?: string };
 /** 筆算の図。done は、一の位から何けた分の答えを見せるか */
 export type Column = { a: number; b: number; op: "＋" | "−"; done: number };
 export type Hint = { text: string; facts: Fact[]; dots?: DotArray; column?: Column; clock?: { h: number; m: number } };
@@ -59,4 +59,8 @@ export interface UnitModule {
   generate(setting: PracticeSetting, rng: () => number): Question[];
   hints(q: Question): Hint[];
   explain(q: Question): Hint;
+  /** 未来の大陸：3年のどの学習と、どんな考え方でつながっているか（単元ぜんたい） */
+  idea?: string;
+  /** その問題がつながる3年の学習（from）と、しくみの一言（why：正解した時に出す） */
+  bridge?(q: Question): { from: string; why: string } | null;
 }

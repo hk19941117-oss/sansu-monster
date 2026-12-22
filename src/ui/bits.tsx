@@ -89,7 +89,7 @@ export function Fighter({ side, name, type, hp, max, act, pop, good = false, cls
 }
 
 /** かけ算の図。たてが1つ分、横がいくつ分 */
-export function Dots({ rows, groups, plain, extra = 0 }: DotArray) {
+export function Dots({ rows, groups, plain, extra = 0, note }: DotArray) {
   const caption = !plain;
   const s = 22;
   const gap = 14;
@@ -127,12 +127,17 @@ export function Dots({ rows, groups, plain, extra = 0 }: DotArray) {
   }
   // 列が少ない時も、下の式が切れない幅をとる
   const last = cols.at(-1)! * s;
-  const w = x - gap + (caption && last < 46 ? (46 - last) / 2 : 0) + (extra ? 44 : 0);
-  const h = rows * s + (caption ? 28 : 0);
+  const w = Math.max(x - gap + (caption && last < 46 ? (46 - last) / 2 : 0) + (extra ? 44 : 0), note ? note.length * 13 : 0);
+  const h = rows * s + (caption ? 28 : 0) + (note ? 22 : 0);
   const pad = caption && cols[0] * s < 46 ? (46 - cols[0] * s) / 2 : 0;
   return (
     <svg className="dots" viewBox={`${-pad} 0 ${w + pad} ${h}`} style={{ maxWidth: w + pad }} role="img" aria-label={caption ? cols.map((n) => `${rows}×${n}`).join("と") + "の図" : `たてに${rows}こずつならべた図`}>
       {parts}
+      {note && (
+        <text className="dots-note" x={0} y={h - 4}>
+          {note}
+        </text>
+      )}
     </svg>
   );
 }
