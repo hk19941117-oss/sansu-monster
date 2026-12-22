@@ -22,9 +22,9 @@ const answer = async () => {
 };
 await page.locator(".egg").first().click();
 await press("このたまごにする");
-await press("算数の");
+await press("しゅぎょう");
 await page.locator(".five .chip", { hasText: /^50$/ }).click();
-await press("バトルを");
+await press("かいし");
 // 4分ごとに1問。20分をこえた問題のあとで休けいになる
 for (let i = 0; i <= 5; i++) {
   await answer();

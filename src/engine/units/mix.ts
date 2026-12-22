@@ -2,14 +2,14 @@ import type { PracticeSetting, Question, UnitId, UnitModule } from "../types";
 import { range, shuffle } from "./pick";
 
 /** ほかの練習をまぜて出す。1問ずつの中身は、元の単元がそのまま受け持つ */
-export function makeMix(units: UnitModule[]): UnitModule {
+export function makeMix(units: UnitModule[], id: "mix" | "mirai" = "mix", name = "まぜこぜ", grade = 3): UnitModule {
   const by = (q: Question) => units.find((u) => u.id === q.unit)!;
   const settingOf = (id: UnitId, s: PracticeSetting): PracticeSetting =>
     id === "kuku" ? { ...s, unit: id, level: s.level === 1 ? 2 : 3, dans: s.level === 1 ? [2, 3, 4, 5] : [] } : { ...s, unit: id, dans: [] };
   return {
-    id: "mix",
-    grade: 3,
-    name: "まぜこぜ",
+    id,
+    grade,
+    name,
     xpKind: "fact",
     levels: ["どれも{}やさしい", "どれも{}ふつう", "どれも{}むずかしい"],
     dans: false,

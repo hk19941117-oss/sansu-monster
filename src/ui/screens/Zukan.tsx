@@ -40,7 +40,7 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
         <div className="medal-row">
           {DUNGEONS.map((d) => (
             <figure key={d.id} className={runs[d.id]?.medal ? "got" : ""}>
-              <Medal size={48} off={!runs[d.id]?.medal} />
+              <Medal size={48} off={!runs[d.id]?.medal} true={!!runs[d.id]?.trueMedal} />
               <figcaption>
                 <T>{d.name}</T>
               </figcaption>

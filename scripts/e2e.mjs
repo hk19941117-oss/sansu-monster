@@ -99,12 +99,12 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await press("このたまごにする");
   await page.locator(".hud").waitFor();
   await shot("2-home-egg");
-  await press("算数の");
+  await press("しゅぎょう");
   await page.locator(".dans .chip", { hasText: /^7$/ }).click();
   await page.locator(".five .chip", { hasText: /^5$/ }).click();
   await shot("3-prepare");
   await noOverflow("prepare");
-  await press("める");
+  await press("かいし");
 
   // 1問目：自力。ボタンを押さなくても次へ進む
   await moved(50);
@@ -222,13 +222,13 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   for (const [i, [u, unit]] of [["逆", "gyaku"], ["わり算", "warizan"], ["たし算", "tashizan"], ["ひき算", "hikizan"], ["単位", "tani"], ["あまり", "amari"], ["何十", "nanju"], ["時こく", "tokei"], ["まぜこぜ", "mix"]].entries()) {
     const lv = (i + Object.keys(sizes).indexOf(name)) % 3;
     for (const level of ["tani", "tokei", "amari"].includes(unit) ? [0, 1, 2] : [lv]) {
-      await press("算数の");
+      await press("しゅぎょう");
       await page.locator(".units").first().locator(".chip", { hasText: new RegExp(`^${u}`) }).click();
       await page.locator(".three .chip").nth(level).click();
       await page.locator(".five:not(.units) .chip", { hasText: /^5$/ }).click();
       await shot(`20-${unit}-prepare`);
       assert.ok(await page.locator("footer .btn").evaluate((b) => b.getBoundingClientRect().bottom <= innerHeight), `${name}: ${unit}の「始める」が見えない`);
-      await press("める");
+      await press("かいし");
       await moved(50);
       await page.waitForTimeout(850);
       const v = await answerOf();
@@ -257,15 +257,15 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
       }
       await page.locator(".result").waitFor();
       await noOverflow(`${unit} 結果`);
-      await press("今日は");
+      await press("ここまで");
     }
   }
   // 解説ばかり見ていると、自分のHPが0になって、ひと休み
   if (name === "tablet") {
-    await press("算数の");
+    await press("しゅぎょう");
     await page.locator(".units").first().locator(".chip", { hasText: /^九九$/ }).click();
     await page.locator(".five .chip", { hasText: /^10$/ }).click();
-    await press("める");
+    await press("かいし");
     await moved(100);
     for (let i = 0; i < 40 && !(await page.locator(".result").count()); i++) {
       await page.waitForTimeout(820);
@@ -277,7 +277,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
     }
     await page.getByRole("heading", { name: "ひと" }).waitFor();
     await shot("13-rest");
-    await press("今日は");
+    await press("ここまで");
   }
   await press("設定");
   await page.locator(".switch").first().click();

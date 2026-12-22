@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { maxHpOf } from "../../engine/battle";
+import { myMaxOf, STAT_NAME, statOf, TRAIN, wazaOf, type Stat, type Train } from "../../engine/train";
+import { FUTURE } from "../../engine/units";
+import { TITLES, type TitleCtx } from "../../engine/titles";
+import type { Run } from "../../engine/adventure";
 import { bondOf, type Bond } from "../../engine/bond";
 import { MARK, type Mastery, type MasteryState } from "../../engine/mastery";
 import { growthOf } from "../../engine/progress";
@@ -13,8 +16,8 @@ import { WAYS } from "../../monsters/ways";
 import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
 import { describe } from "./describe";
 
-type Tab = "ways" | "map" | "past";
-type Stats = { questions: number; days: number; bond: Bond; medals: number; tower: number };
+type Tab = "train" | "titles" | "ways" | "map" | "past";
+type Stats = { questions: number; days: number; bond: Bond; medals: number; tower: number; runs: Record<string, Run> };
 const STATE_NAME: Record<MasteryState, string> = { none: "まだ", practice: "れんしゅう{中|ちゅう}", mastered: "できる", review: "もう一度" };
 const md = (day: string) => day.slice(5).replace(/^0/, "").replace("-0", "/").replace("-", "/");
 const ORDER: UnitId[] = ["gyaku", "warizan", "amari", "nanju", "tashizan", "hikizan", "tani", "tokei"];
@@ -27,8 +30,8 @@ const ask = (m: Mastery) => {
 };
 
 /** 学習の記録。RPGのステータス画面のように、上にモンスターのつよさ、下に学び方・できること・これまで */
-export function Record({ store, monster, onBack, onPractice, onWeak }: { store: Store; monster: Monster; onBack: () => void; onPractice: (s: PracticeSetting) => void; onWeak: () => void }) {
-  const [tab, setTab] = useState<Tab>("ways");
+export function Record({ store, monster, title, onTitle, onBack, onPractice, onWeak }: { store: Store; monster: Monster; title?: string | null; onTitle: (id: string | null) => void; onBack: () => void; onPractice: (s: PracticeSetting) => void; onWeak: () => void }) {
+  const [tab, setTab] = useState<Tab>("train");
   const [stats, setStats] = useState<Stats | null>(null);
   const [m, setM] = useState<Map<string, Mastery> | null>(null);
   const [trend, setTrend] = useState<{ now: TrendBar[]; before: TrendBar[] | null } | null>(null);
@@ -46,6 +49,7 @@ export function Record({ store, monster, onBack, onPractice, onWeak }: { store: 
         bond: bondOf(all),
         medals: Object.values(runs).filter((r) => r.medal).length,
         tower: runs.tower?.best ?? 0,
+        runs,
       });
       setPast(ss.map((s) => { const xs = all.filter((a) => a.sessionId === s.id && !a.again); return { s, n: xs.length, self: xs.filter((a) => a.outcome === "first").length }; }).filter((x) => x.n > 0));
     })();
@@ -55,15 +59,17 @@ export function Record({ store, monster, onBack, onPractice, onWeak }: { store: 
     <main className="page record">
       <header className="top">
         <Btn onClick={onBack}>もどる</Btn>
-        <h1>ステータス</h1>
+        <h1>つよさ</h1>
       </header>
       {stats && <Status monster={monster} stats={stats} />}
       <div className="tabs" role="tablist">
         {(
           [
-            ["ways", "学び方"],
+            ["train", "しゅぎょう"],
+            ["titles", "しょうごう"],
+            ["ways", "まなびかた"],
             ["map", "できること"],
-            ["past", "これまで"],
+            ["past", "きろく"],
           ] as [Tab, string][]
         ).map(([k, name]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className="chip" onClick={() => setTab(k)}>
@@ -71,6 +77,14 @@ export function Record({ store, monster, onBack, onPractice, onWeak }: { store: 
           </button>
         ))}
       </div>
+      {tab === "train" && <TrainTab train={monster.train} />}
+      {tab === "titles" && stats && (
+        <TitlesTab
+          ctx={{ train: monster.train, runs: stats.runs, friends: (monster.friends ?? []).length, bond: stats.bond.level, bondMax: stats.bond.max, questions: stats.questions, days: stats.days }}
+          title={title}
+          onTitle={onTitle}
+        />
+      )}
       {tab === "map" && m && <MapTab m={m} onPractice={onPractice} onWeak={onWeak} />}
       {tab === "ways" && trend && <WaysTab trend={trend} />}
       {tab === "past" && past && (
@@ -127,7 +141,11 @@ function Status({ monster, stats }: { monster: Monster; stats: Stats }) {
           </>
         )}
         <dt>HP</dt>
-        <dd>{egg ? "−" : maxHpOf(g.level)}</dd>
+        <dd>{egg ? "−" : myMaxOf(g.level, monster.train)}</dd>
+        <dt>こうげき</dt>
+        <dd>{`Lv ${statOf(monster.train, "atk").level}`}</dd>
+        <dt>まもり</dt>
+        <dd>{`Lv ${statOf(monster.train, "def").level}`}</dd>
         <dt>
           <T>{"{経験値|けいけんち}"}</T>
         </dt>
@@ -325,6 +343,85 @@ function WaysTab({ trend }: { trend: { now: TrendBar[]; before: TrendBar[] | nul
           </div>
         );
       })}
+    </section>
+  );
+}
+
+/** しゅぎょう：上がった力と、おぼえた わざ。練習（しゅぎょう）で正解するとたまる */
+function TrainTab({ train }: { train: Train | undefined }) {
+  const units = (Object.keys(TRAIN) as UnitId[]).filter((u) => u !== "mix" && u !== "mirai");
+  return (
+    <>
+      <section className="window train-stats">
+        <h2>
+          <T>{"しゅぎょうで {上|あ}がる{力|ちから}"}</T>
+        </h2>
+        {(["atk", "def", "hp"] as Stat[]).map((st) => {
+          const v = statOf(train, st);
+          return (
+            <div key={st} className="train-row">
+              <b>{STAT_NAME[st]}</b>
+              <span>Lv {v.level}</span>
+              <Bar value={v.into} max={v.need} label={STAT_NAME[st]} />
+            </div>
+          );
+        })}
+        <p className="small">
+          <T>{"かけ算の しゅぎょうで こうげき、わり算で まもり、ほかは たいりょくが {上|あ}がるよ。"}</T>
+        </p>
+      </section>
+      <section className="window waza-list">
+        <h2>わざ</h2>
+        <ul>
+          {units.map((u) => {
+            const w = wazaOf(train, u);
+            return (
+              <li key={u} className={w.level ? "got" : ""}>
+                <b>{w.level ? TRAIN[u].waza : "？？？"}</b>
+                <small>
+                  <T>{`${UNITS[u].name}${FUTURE.includes(u) ? "（{未来|みらい}）" : ""}`}</T>
+                </small>
+                <span>{w.level ? `Lv${w.level}` : w.next ? `あと${w.next - w.count}もん` : ""}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="small">
+          <T>{"バトルで、その{問題|もんだい}を3{問|もん}つづけて{自分|じぶん}の{力|ちから}で{正解|せいかい}すると、わざが{出|で}るよ。"}</T>
+        </p>
+      </section>
+    </>
+  );
+}
+
+/** 称号：もらったものは つけられる。まだのものは、もらい方だけ見せる */
+function TitlesTab({ ctx, title, onTitle }: { ctx: TitleCtx; title?: string | null; onTitle: (id: string | null) => void }) {
+  const got = TITLES.filter((t) => t.got(ctx));
+  return (
+    <section className="window titles">
+      <h2>
+        <T>{`しょうごう　${got.length}／${TITLES.length}`}</T>
+      </h2>
+      <ul>
+        {TITLES.map((t) => {
+          const on = t.got(ctx);
+          return (
+            <li key={t.id} className={`${on ? "got" : ""}${title === t.id ? " on" : ""}`}>
+              <b>
+                <T>{on ? t.name : "？？？"}</T>
+              </b>
+              <small>
+                <T>{t.how}</T>
+              </small>
+              {on && (
+                <button type="button" className="chip" aria-pressed={title === t.id} onClick={() => onTitle(title === t.id ? null : t.id)}>
+                  {title === t.id ? "つけている" : "つける"}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

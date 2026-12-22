@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { DUNGEONS, isOpen, isUra, newRun, placeOf, rankOf, type Dungeon, type Run } from "../../engine/adventure";
 import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
@@ -8,7 +8,7 @@ import { Btn, Medal, MonsterArt, T } from "../bits";
 const color = (d: Dungeon) => (d.element ? ELEMENTS[d.element].color : "#7d6be0");
 
 /** 冒険のマップ。ステージを道にそって進み、ボスをたおすと次のダンジョンが開く */
-export function Adventure({ store, monster, onBack, onGo, onTower }: { store: Store; monster: Monster; onBack: () => void; onGo: (dungeon: string) => void; onTower: () => void }) {
+export function Adventure({ store, monster, onBack, onGo, onTower, onTrue }: { store: Store; monster: Monster; onBack: () => void; onGo: (dungeon: string) => void; onTower: () => void; onTrue: (dungeon: string) => void }) {
   const [runs, setRuns] = useState<Record<string, Run> | null>(null);
   const here = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
       <header className="top">
         <Btn onClick={onBack}>もどる</Btn>
         <h1>
-          <T>{"{冒険|ぼうけん}マップ"}</T>
+          <T>{"せかいちず"}</T>
         </h1>
       </header>
       <button type="button" className="tower-banner" onClick={onTower}>
@@ -44,14 +44,27 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
       </p>
       <div className="map">
         {DUNGEONS.map((d, i) => {
+          const sea = d.land === "mirai" && DUNGEONS[i - 1]?.land !== "mirai";
           const r = runs[d.id] ?? newRun(d.id);
           const open = isOpen(runs, i);
           const ura = isUra(d);
           const rank = rankOf(d, r);
           return (
-            <section key={d.id} ref={i === cur ? here : undefined} className={`area${open ? "" : " locked"}${ura ? " ura" : ""}`} style={{ "--el": color(d) } as React.CSSProperties}>
+            <Fragment key={d.id}>
+            {sea && (
+              <header className="land-head">
+                <h2>
+                  <T>{"{未来|みらい}の{大陸|たいりく}"}</T>
+                </h2>
+                <p>
+                  <T>{"これから{習|なら}う{問題|もんだい}で たたかう{大陸|たいりく}。でも、つかう{考|かんが}え{方|かた}は、もう{知|し}っているものばかり。"}</T>
+                </p>
+              </header>
+            )}
+            <section ref={i === cur ? here : undefined} className={`area${open ? "" : " locked"}${ura ? " ura" : ""}${d.land ? " mirai" : ""}`} style={{ "--el": color(d) } as React.CSSProperties}>
               <h2>
                 {r.medal && <Medal size={30} />}
+                {r.trueMedal && <Medal size={30} true />}
                 <T>{ura && !open ? "？？？" : d.name}</T>
                 {open && rank > 0 && (
                   <span className="stars" aria-label={`つよさ ほし${rank + 1}`}>
@@ -63,6 +76,7 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
                     <T>{`クリア ${r.clears}{回|かい}`}</T>
                   </small>
                 )}
+                {d.grade && <em className="grade-tag">{d.grade}</em>}
               </h2>
               <div className="area-row">
                 {open && <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={56} />}
@@ -83,16 +97,22 @@ export function Adventure({ store, monster, onBack, onGo, onTower }: { store: St
               </div>
               {open ? (
                 <div className="area-go">
+                  {r.medal && (
+                    <Btn className="true-btn" onClick={() => onTrue(d.id)}>
+                      <T>{r.trueMedal ? "{真|しん}の{姿|すがた}と もう一度" : "ボスの {真|しん}の{姿|すがた}に いどむ"}</T>
+                    </Btn>
+                  )}
                   <Btn kind={i === cur ? "main" : undefined} onClick={() => onGo(d.id)}>
-                    ダンジョンに入る
+                    ダンジョンへ すすむ
                   </Btn>
                 </div>
               ) : (
                 <p className="lock-note">
-                  <T>{ura ? "10のダンジョンのメダルを{全部|ぜんぶ}あつめると、なにかが{起|お}こる…" : `${DUNGEONS[i - 1] ? DUNGEONS[i - 1].name : ""}のボスをたおすと{開|ひら}くよ`}</T>
+                  <T>{ura ? "10のダンジョンのメダルを{全部|ぜんぶ}あつめると、なにかが{起|お}こる…" : sea ? "はじまりの{大陸|たいりく}の、10のメダルを あつめると、{海|うみ}をわたれる" : `${DUNGEONS[i - 1] ? DUNGEONS[i - 1].name : ""}のボスをたおすと{開|ひら}くよ`}</T>
                 </p>
               )}
             </section>
+            </Fragment>
           );
         })}
       </div>

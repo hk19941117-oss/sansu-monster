@@ -42,10 +42,10 @@ export const GAME = {
   /** 1問の制限時間（秒）。むずかしさ（1〜3）ごとの長さに、練習ごとの倍率をかける。時間切れはHPが減って次の問題へ */
   time: {
     base: { 1: 15, 2: 10, 3: 8 } as Record<number, number>,
-    pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1 } as Record<string, number>,
+    pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1, kake2: 1.8, waru10: 1.5, shokake: 1.6, showari: 1.6, bunsu: 1.5, oki: 1.5, menseki: 1.6, jikan: 1.8, mirai: 1.6 } as Record<string, number>,
   },
   /** 冒険：1〜5階のむずかしさ、問題の数、次の階へ進む時に回復するHP、ボスにまぜる苦手な問題の数 */
-  adventure: { levels: [1, 1, 2, 2, 3], floorCount: 5, bossCount: 15, heal: 20, bossWeak: 5 },
+  adventure: { levels: [1, 1, 2, 2, 3], floorCount: 5, bossCount: 15, heal: 20, bossWeak: 5, trueCount: 20 },
   /** 無限タワー：はじめの制限時間（秒）、1階ごとに短くする秒、いちばん短い秒、用意しておく問題の数 */
   /** バトルに勝った時、相手が仲間になりたがる確率（まだ仲間でない時だけ）。ボスは少し高い */
   friend: { chance: 0.12, boss: 0.34, evolveXp: 300 },
@@ -54,6 +54,13 @@ export const GAME = {
   /** ボスをたおしたあとの強さ（★）。rank は 0 から。2周目からは、制限時間が短く、受けるダメージが大きい */
   rank: { max: 4, timeStep: 0.1, minTime: 0.6, powerStep: 0.5, maxPower: 2 },
   tower: { startSec: 12, perFloorSec: 0.2, minSec: 4, length: 400 },
+  /**
+   * しゅぎょう（練習モード）のごほうび。per：力が1つ上がるのに いる正解の数。max：力のいちばん上のレベル。
+   * waza：わざをおぼえる・強くなる正解の数。wazaPower：わざのダメージの倍率。
+   * atkStep：こうげき1つで、あたえるダメージが何倍ふえるか。defStep：まもり1つで、受けるダメージが何倍へるか。hpStep：たいりょく1つでふえるHP。
+   * streak：わざが出る、続けて自分の力で正解した数
+   */
+  train: { per: 25, max: 10, waza: [20, 60, 120], wazaPower: [2, 2.5, 3], atkStep: 0.05, defStep: 0.04, hpStep: 3, streak: 3 },
   /** 苦手克服で、1回に出す問題の数（多くても） */
   weakMax: 10,
   /** 仲良し度：答えている時間だけを数える。1日の上限（分）と、レベルごとに必要な合計（分） */

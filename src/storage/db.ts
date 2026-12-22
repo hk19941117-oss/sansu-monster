@@ -10,11 +10,12 @@ import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
 import { towerQuestions } from "../engine/tower";
-import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, rankOf, step, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
+import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, rankOf, step, trueSetting, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
 import { ENEMY_IDS, NEXT, type EnemyId, type SpeciesId } from "../monsters/catalog";
 import { THINGS } from "../monsters/things";
+import { myMaxOf, powerOfTrain, type Train } from "../engine/train";
 
 export const DATA_VERSION = 3;
 const PROFILE = "p1"; // 将来の複数利用に備えて、最初から全記録に持たせる
@@ -67,6 +68,12 @@ export type Session = {
   rank?: number;
   /** 冒険の5階（ボス） */
   boss?: boolean;
+  /** しゅぎょうで上がった力（始めた時のまま使う）。こうげき・まもりの倍率と、わざの倍率 */
+  atk?: number;
+  def?: number;
+  waza?: Partial<Record<UnitId, number>>;
+  /** ボスの真の姿とのバトル */
+  trueBoss?: boolean;
 };
 export type Monster = {
   id: string;
@@ -86,6 +93,8 @@ export type Monster = {
   partner?: EnemyId | null;
   /** 仲間の経験値（いっしょにたたかった時にたまる。進化すると0から） */
   friendXp?: Record<string, number>;
+  /** しゅぎょう（練習モード）で正解した数。単元ごと */
+  train?: Train;
 };
 export type Evolution = {
   id: string;
@@ -97,7 +106,7 @@ export type Evolution = {
   /** judge：判定に使った数・点・目安値をそのまま残す。あとで目安値を変えても、過去の理由は変わらない。picked：児童が選んだ時の学び方 */
   evidence: { questions: number; days: number; judge?: Judgement; picked?: Branch };
 };
-export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null; theme?: Theme; hero?: HeroLook };
+export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null; theme?: Theme; hero?: HeroLook; title?: string | null };
 type Meta = { key: string; value: string | number };
 
 export class AppDB extends Dexie {
@@ -140,6 +149,12 @@ export class AppDB extends Dexie {
       this.meta.add({ key: "dataVersion", value: DATA_VERSION });
     });
   }
+}
+
+/** しゅぎょうの力を、バトルの記録に写す（力がなければ何も書かない） */
+function trainOpts(train: Train | undefined): Pick<Session, "atk" | "def" | "waza"> {
+  const p = powerOfTrain(train);
+  return { ...(p.atk !== 1 ? { atk: p.atk } : {}), ...(p.def !== 1 ? { def: p.def } : {}), ...(Object.keys(p.waza).length ? { waza: p.waza } : {}) };
 }
 
 export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true, last: null, theme: "standard" };
@@ -218,7 +233,7 @@ export class Store {
     return m;
   }
 
-  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date(), given?: Question[], extra: { enemy?: EnemyId; myStart?: number; boss?: boolean; rank?: number } = {}): Promise<Session> {
+  async startSession(monster: Monster, setting: PracticeSetting, rng = Math.random, now = new Date(), given?: Question[], extra: { enemy?: EnemyId; myStart?: number; boss?: boolean; rank?: number; trueBoss?: boolean } = {}): Promise<Session> {
     // 前と同じ相手が続けて出ないようにする
     const prev = (await this.db.sessions.orderBy("startedAt").last())?.enemy;
     const enemies = ENEMY_IDS.filter((e) => e !== prev);
@@ -233,10 +248,12 @@ export class Store {
       index: 0,
       xpBefore: monster.xp,
       enemy: extra.enemy ?? enemies[Math.floor(rng() * enemies.length)],
-      myMax: maxHpOf(growthOf(monster.xp).level),
+      myMax: myMaxOf(growthOf(monster.xp).level, monster.train),
+      ...trainOpts(monster.train),
       ...(extra.myStart !== undefined ? { myStart: extra.myStart } : {}),
       ...(extra.boss ? { boss: true } : {}),
       ...(extra.rank ? { rank: extra.rank } : {}),
+      ...(extra.trueBoss ? { trueBoss: true } : {}),
     };
     await this.db.transaction("rw", this.db.sessions, this.db.settings, async () => {
       const open = await this.db.sessions.filter((x) => !x.endedAt).toArray();
@@ -312,6 +329,8 @@ export class Store {
       // いっしょにたたかった仲間にも経験値が入り、たまると、バトルのあとで進化する
       const partner = m?.partner && (m.friends ?? []).includes(m.partner) ? m.partner : null;
       const patch: Partial<Monster> = m ? { xp: m.xp + a.xp } : {};
+      // しゅぎょう（練習・苦手克服）で正解すると、その単元のしゅぎょうがたまる
+      if (m && (!s.setting.mode || s.setting.mode === "nigate") && outcome !== "explained") patch.train = { ...(m.train ?? {}), [question.unit]: (m.train?.[question.unit] ?? 0) + 1 };
       let friendEvolved: { from: EnemyId; to: EnemyId } | undefined;
       if (m && partner) {
         const fx = { ...(m.friendXp ?? {}), [partner]: (m.friendXp?.[partner] ?? 0) + a.xp };
@@ -400,6 +419,18 @@ export class Store {
     return this.startSession(monster, setting, rng, now, questions, { enemy, myStart: run.hp ?? undefined, boss, rank: rankOf(d, run) });
   }
 
+  /** ボスの真の姿にいどむ。メダルを取ったダンジョンだけ。苦手な問題もまぜる */
+  async startTrue(monster: Monster, dungeonId: string, rng = Math.random, now = new Date()): Promise<Session | null> {
+    const d = dungeonOf(dungeonId);
+    const run = await this.db.adventure.get(d.id);
+    if (!run?.medal) return null;
+    const setting = trueSetting(d);
+    const weak = weakOf(await this.mastery(now), 99).filter((w) => d.unit === "mix" || d.unit === "mirai" || w.unit === d.unit).slice(0, GAME.adventure.bossWeak);
+    const questions = [...weak.map((w) => ({ ...w.last, again: undefined })), ...UNITS[setting.unit].generate(setting, rng)].slice(0, setting.count);
+    const mixed = questions.map((q) => [rng(), q] as const).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
+    return this.startSession(monster, setting, rng, now, mixed, { enemy: d.boss as EnemyId, boss: true, rank: GAME.rank.max, trueBoss: true });
+  }
+
   /** 冒険の階が終わったら、進み具合を決めて残す。同じバトルで2回呼んでも、1回分だけ */
   async finishFloor(sessionId: string): Promise<{ result: FloorResult; run: Run } | null> {
     const { db } = this;
@@ -409,6 +440,14 @@ export class Store {
       const run = (await db.adventure.get(s.setting.dungeon)) ?? newRun(s.setting.dungeon);
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
       const b = battleOf(s.setting.count, s.myMax, done, optsOf(s));
+      // 真の姿：洞くつの進み具合はそのまま。勝つと真のメダル
+      if (s.trueBoss) {
+        const result: FloorResult = { kind: b.end === "win" ? "true" : "truefail", floor: s.setting.floor, hp: null, healed: 0 };
+        if (run.lastTrue === sessionId) return { result, run };
+        const saved = { ...run, lastTrue: sessionId, ...(b.end === "win" ? { trueMedal: true, trueClears: (run.trueClears ?? 0) + 1 } : {}) };
+        await db.adventure.put(saved);
+        return { result, run: saved };
+      }
       const next = afterFloor(run, !!s.boss, b.end, b.myHp, s.setting.floor);
       if (run.last === sessionId) return { result: next.result, run };
       const saved = { ...next.run, last: sessionId, clearedAt: next.result.kind === "medal" ? new Date().toISOString() : run.clearedAt };

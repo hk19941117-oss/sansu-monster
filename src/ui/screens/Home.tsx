@@ -11,6 +11,7 @@ import { ENEMIES, type EnemyId } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
+import { titleOf } from "../../engine/titles";
 import { BookIcon, GearIcon, HangerIcon, PenIcon, PeopleIcon, ShieldIcon, SwordIcon, TargetIcon } from "../icons";
 
 export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => void; onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void }) {
@@ -75,6 +76,11 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
             </h1>
             {!egg && <b>レベル {p.growth.level}</b>}
           </div>
+          {titleOf(settings.title) && (
+            <p className="hud-title">
+              <T>{`しょうごう：${titleOf(settings.title)!.name}`}</T>
+            </p>
+          )}
           {ready ? (
             <p>たまごが、ことこと動いているよ。</p>
           ) : (
@@ -153,9 +159,9 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
             <Btn kind="adv" className="tile" onClick={p.onAdventure}>
               <SwordIcon className="deco" />
               <span>
-                <T>{"{冒険|ぼうけん}"}</T>
+                <T>{"{冒険|ぼうけん}に {出|で}る"}</T>
                 <small>
-                  <T>{"どうくつのおくで、ボスが{待|ま}っている"}</T>
+                  <T>{"どうくつの おくで、ボスが {待|ま}っている"}</T>
                 </small>
               </span>
             </Btn>
@@ -163,9 +169,9 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
           <Btn kind={first ? "plain" : "main"} className="tile prac" onClick={p.onPrepare}>
             <PenIcon className="deco" />
             <span>
-              <T>{"算数の{練習|れんしゅう}"}</T>
+              <T>{"しゅぎょう"}</T>
               <small>
-                <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>
+                <T>{"わざを おぼえて、{強|つよ}くなろう"}</T>
               </small>
             </span>
           </Btn>
@@ -174,7 +180,7 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
               <>
                 <Btn className="icon-btn" onClick={p.onWeak} disabled={p.snap.weak === 0}>
                   <TargetIcon />
-                  <T>{"{苦手|にがて}"}</T>
+                  <T>{"リベンジ"}</T>
                   {p.snap.weak > 0 && <em className="badge">{Math.min(p.snap.weak, 10)}</em>}
                 </Btn>
                 <Btn className="icon-btn" onClick={p.onZukan}>
@@ -183,13 +189,13 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
                 </Btn>
                 <Btn className="icon-btn" onClick={p.onRecord}>
                   <ShieldIcon />
-                  ステータス
+                  つよさ
                 </Btn>
               </>
             )}
             <Btn className="icon-btn family-btn" onClick={p.onFamily}>
               <PeopleIcon />
-              <T>{"だれかと"}</T>
+              <T>{"ふたりで"}</T>
             </Btn>
           </div>
           {daily && !daily.hatched && (

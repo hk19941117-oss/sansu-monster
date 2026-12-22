@@ -107,3 +107,56 @@ body{background:var(--night)}
 
 /* 主人公をえらぶ画面の背景も、夕ぐれに */
 .hero-stage{background:linear-gradient(#2a2f6e,#6a4f8e 62%,#2b5e5a 62%);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px var(--night)}
+
+/* わざが出た時：大きな数字と、光るほとばしり */
+.pop.waza{font-size:clamp(48px,14cqh,84px);color:#ffe08a;-webkit-text-stroke:3px #7c2033;text-shadow:0 0 18px #ffcf3a,0 4px 0 #7c2033;animation:wazaPop .9s ease-out both}
+@keyframes wazaPop{0%{scale:.3;opacity:0}30%{scale:1.3;opacity:1}100%{scale:1}}
+.rpg.waza::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 45%,#fff8 0,#ffcf3a55 30%,transparent 65%);animation:wazaFlash .7s ease-out both}
+@keyframes wazaFlash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+
+/* しゅぎょう */
+.train-gain{display:grid;gap:6px}
+.train-gain h2{margin:0}
+.train-row{display:grid;grid-template-columns:6em 4em 1fr;align-items:center;gap:4px 10px}
+.train-row .up{grid-column:1/-1;font-style:normal;font-weight:800;color:#b8424a}
+.waza-new{font-weight:800;color:#7c2033;background:linear-gradient(90deg,#ffe08a,transparent);border-radius:8px;padding:2px 10px}
+.train-card{display:grid;gap:4px}
+.train-card .waza-name{font-size:20px;color:#7c2033}
+.train-card .bar{margin:2px 0}
+.unit-group{display:grid;gap:8px}
+.unit-group h3{margin:4px 0 0;font-size:16px;color:#ffe7a6}
+.chip .grade{display:block;font-size:11px;font-weight:700;color:var(--cream-soft)}
+.chip[aria-pressed=true] .grade{color:#4a3510}
+
+/* 未来の大陸 */
+.land-head{margin:22px 0 4px;padding:16px 18px;border-radius:14px;background:linear-gradient(135deg,#3b2a78,#10153a 60%,#1f4a6e);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #10153a,0 6px 0 rgb(0 0 0/.35);color:var(--cream)}
+.land-head h2{margin:0;color:#ffe7a6;font-size:24px;letter-spacing:.08em}
+.land-head p{font-size:14px;color:var(--cream-soft);margin-top:4px}
+.grade-tag{font-style:normal;font-size:12px;font-weight:800;padding:1px 8px;border-radius:8px;background:#3b2a78;color:#fff;margin-left:auto}
+.record .train-stats,.record .waza-list{display:grid;gap:8px}
+.record .train-row .bar{background:#0b1030}
+.waza-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.waza-list li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;padding:6px 10px;border-radius:10px;background:#0b1030;border:1.5px solid #3a3f70;color:#7b84b8}
+.waza-list li small{grid-column:1;font-size:12px;color:#7b84b8}
+.waza-list li span{grid-row:1/3;grid-column:2;font-weight:800}
+.waza-list li.got{border-color:var(--gold);color:#ffe7a6;background:linear-gradient(90deg,#2a2f6e,#121944)}
+.waza-list li.got span{color:#ffe08a}
+
+/* ボスの真の姿：むらさきのオーラ */
+.rpg.true{background:radial-gradient(ellipse at 50% 40%,#4a2a8a,#120a2a 75%)}
+.rpg.true .sky{opacity:.25;filter:hue-rotate(220deg) saturate(.6)}
+.rpg.true .fighter.enemy .monster{filter:drop-shadow(0 0 14px #b98cff) drop-shadow(0 0 30px #6a3ac0) saturate(1.25) contrast(1.08);scale:1.35}
+.rpg.true .fighter.enemy .body::before{content:"";position:absolute;inset:-4% -10% 0;border-radius:50%;background:radial-gradient(#b98cff66,transparent 62%);z-index:-1;animation:pulse 1.2s ease-in-out infinite alternate}
+.true-btn{background:linear-gradient(#7a4ad6,#3b1e8a)!important;color:#fff!important;border-color:var(--gold)!important;--d:#1d0d4a!important}
+.area-go{gap:10px;flex-wrap:wrap}
+.medal.true{filter:drop-shadow(0 0 6px #b98cff)}
+
+/* 称号 */
+.hud .hud-title{font-size:13px;font-weight:800;color:#ffe08a;margin:-2px 0 2px}
+.record .titles ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.record .titles li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:8px 12px;border-radius:10px;background:#0b1030;border:1.5px solid #3a3f70;color:#7b84b8}
+.record .titles li b{font-size:16px}
+.record .titles li small{grid-column:1;font-size:12px;color:#8a93c0}
+.record .titles li .chip{grid-row:1/3;grid-column:2;min-height:40px;font-size:14px;padding:2px 12px}
+.record .titles li.got{border-color:var(--gold);color:#ffe7a6;background:linear-gradient(90deg,#2a2f6e,#121944)}
+.record .titles li.on{box-shadow:0 0 0 3px #ffe08a}

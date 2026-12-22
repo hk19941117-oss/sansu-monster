@@ -205,12 +205,14 @@ export function Heart({ on }: { on: boolean }) {
 }
 
 /** 冒険のメダル */
-export function Medal({ size, off = false }: { size: number; off?: boolean }) {
+/** メダル。true は「真のメダル」（ボスの真の姿をたおした時）。むらさきのリボンと、にじ色の光 */
+export function Medal({ size, off = false, true: real = false }: { size: number; off?: boolean; true?: boolean }) {
   return (
-    <svg className={off ? "medal off" : "medal"} width={size} height={size} viewBox="0 0 48 48" aria-hidden>
-      <path d="M14 2h8l4 12h-8zM34 2h-8l-4 12h8z" fill={off ? "#d6dce5" : "#e05a5a"} />
-      <circle cx="24" cy="30" r="15" fill={off ? "#e3e8ef" : "#ffcf3a"} stroke={off ? "#c4ccd8" : "#c98a12"} strokeWidth="3" />
-      <path d="M24 21l2.8 5.6 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z" fill={off ? "#d6dce5" : "#fff6c8"} />
+    <svg className={`medal${off ? " off" : ""}${real ? " true" : ""}`} width={size} height={size} viewBox="0 0 48 48" aria-hidden>
+      <path d="M14 2h8l4 12h-8zM34 2h-8l-4 12h8z" fill={off ? "#d6dce5" : real ? "#6a3ac0" : "#e05a5a"} />
+      {real && !off && <circle cx="24" cy="30" r="18" fill="none" stroke="#b98cff" strokeWidth="2" opacity=".8" />}
+      <circle cx="24" cy="30" r="15" fill={off ? "#e3e8ef" : real ? "#e9ddff" : "#ffcf3a"} stroke={off ? "#c4ccd8" : real ? "#6a3ac0" : "#c98a12"} strokeWidth="3" />
+      <path d="M24 21l2.8 5.6 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z" fill={off ? "#d6dce5" : real ? "#8a4cff" : "#fff6c8"} />
     </svg>
   );
 }

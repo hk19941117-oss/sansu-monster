@@ -42,9 +42,9 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".daily-egg").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-home-hero.png`, fullPage: true });
   // ホワイトボード：かいて、答えにもどる
-  await press("算数の");
+  await press("しゅぎょう");
   await page.locator(".five .chip", { hasText: /^5$/ }).click();
-  await press("バトルを");
+  await press("かいし");
   await page.locator(".wb-open").click();
   const c = await page.locator(".wb-canvas").boundingBox();
   await page.mouse.move(c.x + 60, c.y + 80);
@@ -60,9 +60,9 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await press("たまごを見る").catch(() => {});
   await page.waitForTimeout(2500);
   await page.goto(`http://localhost:${PORT}/?title=0`);
-  await press("算数の");
+  await press("しゅぎょう");
   await page.locator(".five .chip", { hasText: /^5$/ }).click();
-  await press("バトルを");
+  await press("かいし");
   await clear();
   await page.goto(`http://localhost:${PORT}/?title=0`);
   await page.locator(".daily-egg.ready").waitFor();

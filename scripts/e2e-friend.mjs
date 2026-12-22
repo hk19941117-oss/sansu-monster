@@ -31,9 +31,9 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   };
   await page.locator(".egg").first().click();
   await press("このたまごにする");
-  await press("算数の");
+  await press("しゅぎょう");
   await page.locator(".five .chip", { hasText: /^5$/ }).click();
-  await press("バトルを");
+  await press("かいし");
   const enemy = await page.locator(".enemy .hp b").innerText();
   await clear();
   await page.locator(".invite.asking").waitFor();

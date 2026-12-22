@@ -1,4 +1,6 @@
-export type UnitId = "kuku" | "gyaku" | "warizan" | "tashizan" | "hikizan" | "tani" | "amari" | "nanju" | "tokei" | "mix";
+export type UnitId = "kuku" | "gyaku" | "warizan" | "tashizan" | "hikizan" | "tani" | "amari" | "nanju" | "tokei" | "mix" | FutureId;
+/** 未来の大陸：これから習う問題（今の単元と同じ考え方で解ける） */
+export type FutureId = "kake2" | "waru10" | "shokake" | "showari" | "bunsu" | "oki" | "menseki" | "jikan" | "mirai";
 export type XpKind = "fact" | "division" | "written";
 export type Level = 1 | 2 | 3;
 

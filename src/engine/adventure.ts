@@ -3,7 +3,8 @@ import type { ElementId } from "../monsters/elements";
 import type { Level, PracticeSetting, UnitId } from "./types";
 
 /** 冒険のダンジョン。練習ごとに1つ。5階がボス */
-export type Dungeon = { id: string; unit: UnitId; name: string; element: ElementId | null; boss: string };
+/** land "mirai" は未来の大陸（これから習う問題）。はじまりの大陸の10のメダルがそろうと、わたれる */
+export type Dungeon = { id: string; unit: UnitId; name: string; element: ElementId | null; boss: string; land?: "mirai"; grade?: string };
 export const DUNGEONS: Dungeon[] = [
   { id: "kuku", unit: "kuku", name: "九九の{塔|とう}", element: "honoo", boss: "rantanta" },
   { id: "gyaku", unit: "gyaku", name: "{逆|ぎゃく}九九の{洞|どう}くつ", element: "denki", boss: "uturun" },
@@ -17,7 +18,19 @@ export const DUNGEONS: Dungeon[] = [
   { id: "mix", unit: "mix", name: "まぜこぜの{城|しろ}", element: null, boss: "goturou" },
   // 10のダンジョンのメダルがそろうと出てくる、うらのダンジョン。はじめから強さ★5
   { id: "ura", unit: "mix", name: "まぼろしの{迷宮|めいきゅう}", element: null, boss: "randosero" },
+  // 未来の大陸。うしろに足していく（迷路の形は、ならび順で決まる）
+  { id: "m-kake2", unit: "kake2", name: "かけ算の{火山|かざん}", element: "honoo", boss: "juwachuuka", land: "mirai", grade: "3年" },
+  { id: "m-bunsu", unit: "bunsu", name: "分数の{花園|はなぞの}", element: "kusa", boss: "tsumikyassuru", land: "mirai", grade: "3年・6年" },
+  { id: "m-oki", unit: "oki", name: "大きな数の{砂漠|さばく}", element: "tsuchi", boss: "dorodangoorudo", land: "mirai", grade: "3年・4年" },
+  { id: "m-jikan", unit: "jikan", name: "時の{神殿|しんでん}", element: "denki", boss: "tokeitou", land: "mirai", grade: "3年〜6年" },
+  { id: "m-waru10", unit: "waru10", name: "わり算の{湖|みずうみ}", element: "mizu", boss: "ootakin", land: "mirai", grade: "4年" },
+  { id: "m-menseki", unit: "menseki", name: "{面積|めんせき}の{都|みやこ}", element: "tetsu", boss: "makijakun", land: "mirai", grade: "4年" },
+  { id: "m-shokake", unit: "shokake", name: "小数の{空|そら}", element: "kaze", boss: "kikyuun", land: "mirai", grade: "4年・5年" },
+  { id: "m-showari", unit: "showari", name: "小数の{氷河|ひょうが}", element: "koori", boss: "hyougan", land: "mirai", grade: "4年・5年" },
+  { id: "m-mirai", unit: "mirai", name: "{未来|みらい}の{王城|おうじょう}", element: null, boss: "randoseroodo", land: "mirai", grade: "3年〜6年" },
 ];
+/** はじまりの大陸（3年の問題）の10のダンジョン */
+export const isHome = (d: Dungeon) => !d.land && d.id !== "ura";
 export const FLOORS = 5;
 export const dungeonOf = (id: string) => DUNGEONS.find((d) => d.id === id) ?? DUNGEONS[0];
 
@@ -173,6 +186,10 @@ export type Run = {
   clearedAt: string | null;
   best: number;
   last: string | null;
+  /** ボスの真の姿をたおしたか（真のメダル）と、たおした回数・さいごに数えたバトル */
+  trueMedal?: boolean;
+  trueClears?: number;
+  lastTrue?: string | null;
 };
 export const newRun = (id: string): Run => ({ id, floor: 1, at: null, fight: null, key: false, door: false, opened: [], next: 0, wins: 0, hp: null, medal: false, clears: 0, clearedAt: null, best: 0, last: null });
 
@@ -193,7 +210,11 @@ export const rankOf = (d: Dungeon, run: Run | undefined) => (isUra(d) ? GAME.ran
 export function isOpen(runs: Record<string, Run>, i: number): boolean {
   const d = DUNGEONS[i];
   const r = runs[d.id];
-  if (isUra(d)) return DUNGEONS.filter((x) => !isUra(x)).every((x) => runs[x.id]?.medal);
+  const homeDone = DUNGEONS.filter(isHome).every((x) => runs[x.id]?.medal);
+  if (isUra(d)) return homeDone;
+  // 未来の大陸の1つ目は、はじまりの大陸の10のメダルがそろったら。あとは、前のボスをたおしたら
+  const firstMirai = DUNGEONS.findIndex((x) => x.land === "mirai");
+  if (i === firstMirai) return homeDone || !!r?.medal || !!r?.last;
   return i === 0 || !!runs[DUNGEONS[i - 1].id]?.medal || !!r?.medal || !!r?.last;
 }
 
@@ -248,7 +269,12 @@ export function fightSetting(d: Dungeon, run: Run): PracticeSetting {
   return floorSetting(d, rank >= 1 ? Math.max(3, floor) : floor);
 }
 
-export type FloorResult = { kind: "next" | "medal" | "fail" | "stay"; floor: number; hp: number | null; healed: number };
+export type FloorResult = { kind: "next" | "medal" | "fail" | "stay" | "true" | "truefail"; floor: number; hp: number | null; healed: number };
+
+/** ボスの真の姿：メダルを取ったダンジョンで、いちばん強い★のボスと、多めの問題でたたかう */
+export function trueSetting(d: Dungeon): PracticeSetting {
+  return { ...floorSetting(d, FLOORS), count: GAME.adventure.trueCount };
+}
 
 /**
  * バトルが終わった時に、進み具合を決める。

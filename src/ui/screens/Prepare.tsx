@@ -3,10 +3,12 @@ import { GAME } from "../../config/game";
 import { DANS, SPECIAL } from "../../engine/units/kuku";
 import type { Level, PracticeSetting, UnitId } from "../../engine/types";
 import { UNITS } from "../../engine/units";
-import { Btn, T } from "../bits";
+import { Bar, Btn, T } from "../bits";
+import { STAT_NAME, TRAIN, wazaOf, type Train } from "../../engine/train";
+import { FUTURE } from "../../engine/units";
 import { LEVEL_NAME } from "./describe";
 
-export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | null; onStart: (s: PracticeSetting) => Promise<void>; onBack: () => void }) {
+export function Prepare({ last, train, onStart, onBack }: { last: PracticeSetting | null; train?: Train; onStart: (s: PracticeSetting) => Promise<void>; onBack: () => void }) {
   const [unitId, setUnit] = useState<UnitId>(last?.unit ?? "kuku");
   const unit = UNITS[unitId];
   const [level, setLevel] = useState<Level>(last?.level ?? 1);
@@ -29,21 +31,39 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
           もどる
         </Btn>
         <h1>
-          <T>{"算数の{練習|れんしゅう}"}</T>
+          <T>{"しゅぎょうの{間|ま}"}</T>
         </h1>
       </header>
       <fieldset>
         <legend>
-          <T>{"何を{練習|れんしゅう}する？"}</T>
+          <T>{"どの しゅぎょうを する？"}</T>
         </legend>
-        <div className="row units">
-          {Object.values(UNITS).map((u) => (
-            <button key={u.id} type="button" className="chip" aria-pressed={unitId === u.id} onClick={() => setUnit(u.id)}>
-              <T>{u.name}</T>
-            </button>
-          ))}
+        <div className="unit-group">
+          <div className="row units">
+            {Object.values(UNITS)
+              .filter((u) => !FUTURE.includes(u.id))
+              .map((u) => (
+                <button key={u.id} type="button" className="chip" aria-pressed={unitId === u.id} onClick={() => setUnit(u.id)}>
+                  <T>{u.name}</T>
+                </button>
+              ))}
+          </div>
+          <h3>
+            <T>{"{未来|みらい}の{大陸|たいりく}（これから{習|なら}う{問題|もんだい}）"}</T>
+          </h3>
+          <div className="row units">
+            {FUTURE.map((id) => UNITS[id]).map((u) => (
+              <button key={u.id} type="button" className="chip" aria-pressed={unitId === u.id} onClick={() => setUnit(u.id)}>
+                <T>{u.name}</T>
+                <span className="grade">
+                  <T>{`${u.grade}{年|ねん}から`}</T>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </fieldset>
+      <WazaCard unit={unitId} train={train} />
       <fieldset>
         <legend>むずかしさ</legend>
         <div className="row three">
@@ -74,9 +94,9 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
       {unit.topics && (
         <fieldset>
           <legend>
-            <T>{unitId === "mix" ? "どれをまぜる？（いくつでも）" : "どの{単位|たんい}にする？（いくつでも）"}</T>
+            <T>{unitId === "mix" || unitId === "mirai" ? "どれをまぜる？（いくつでも）" : "どの{単位|たんい}にする？（いくつでも）"}</T>
           </legend>
-          <div className={unitId === "mix" ? "row units" : "row four"}>
+          <div className={unitId === "mix" || unitId === "mirai" ? "row units" : "row four"}>
             {unit.topics.map((t, i) => (
               <button key={t} type="button" className="chip" aria-pressed={kinds.includes(i + 1)} onClick={() => toggle(i + 1)}>
                 <T>{t}</T>
@@ -109,9 +129,36 @@ export function Prepare({ last, onStart, onBack }: { last: PracticeSetting | nul
             onStart({ unit: unitId, level, dans: unit.topics ? kinds : !unit.dans ? [] : level === 3 ? DANS : level === 1 ? [one] : many, count }).catch(() => setBusy(false));
           }}
         >
-          <T>{"バトルを{始|はじ}める"}</T>
+          <T>{"しゅぎょう かいし！"}</T>
         </Btn>
       </footer>
     </main>
+  );
+}
+
+/** えらんだ しゅぎょうで おぼえる わざと、上がる力 */
+function WazaCard({ unit, train }: { unit: UnitId; train?: Train }) {
+  const t = TRAIN[unit];
+  const w = wazaOf(train, unit);
+  return (
+    <section className="window train-card">
+      <p>
+        <b className="waza-name">{`わざ「${t.waza}」`}</b>
+        {w.level ? `　Lv${w.level}` : "　まだ おぼえていない"}
+      </p>
+      {w.next ? (
+        <>
+          <Bar value={w.count} max={w.next} label="わざ" />
+          <p className="small">
+            <T>{`あと${w.next - w.count}{問|もん} {正解|せいかい}すると、${w.level ? `Lv${w.level + 1}に なる` : "おぼえる"}よ。`}</T>
+          </p>
+        </>
+      ) : (
+        <p className="small">さいこうの レベル！</p>
+      )}
+      <p className="small">
+        <T>{`{正解|せいかい}するたびに、${STAT_NAME[t.stat]}も {上|あ}がる。バトルで3{問|もん}つづけて{自分|じぶん}の{力|ちから}で{正解|せいかい}すると、わざが {出|で}るよ。`}</T>
+      </p>
+    </section>
   );
 }

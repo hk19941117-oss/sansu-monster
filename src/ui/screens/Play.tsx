@@ -3,9 +3,10 @@ import { GAME } from "../../config/game";
 import { dungeonOf } from "../../engine/adventure";
 import { towerLimitMs } from "../../engine/tower";
 import { battleOf, optsOf, powerOf, timeOf } from "../../engine/battle";
+import { TRAIN } from "../../engine/train";
 import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { growthOf, outcomeOf } from "../../engine/progress";
-import type { Outcome, Question } from "../../engine/types";
+import type { Outcome, Question, UnitId } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import { ENEMIES, ENEMY_IDS, enemyOf } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
@@ -19,7 +20,7 @@ type Phase = "answer" | "choose" | "right" | "explain" | "timeout";
 /** 答えの欄の文字と、今書いている欄 */
 type Typed = { v: string[]; at: number };
 const EMPTY: Typed = { v: [], at: 0 };
-type Done = { outcome: Outcome; again: boolean; inputs?: number[] };
+type Done = { outcome: Outcome; again: boolean; inputs?: number[]; unit?: UnitId };
 const PRAISE = { first: "{正解|せいかい}！", retry: "もう一度考えて、できたね！", hint: "ヒントを手がかりに、できたね！" } as const;
 
 type Props = { store: Store; session: Session; monster: Monster; onDone: () => void; onRest: () => void; onError: (e: unknown) => void };
@@ -87,7 +88,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     (p: { inputs: number[]; explained: boolean; timedOut?: boolean }) => {
       if (saving.current) return;
       const outcome = outcomeOf({ tries: p.inputs.length, hintSteps: hintStep, explained: p.explained });
-      setDone((d) => [...d, { outcome, again, inputs: p.inputs }]);
+      setDone((d) => [...d, { outcome: again && outcome === "first" ? "retry" : outcome, again, inputs: p.inputs, unit: question.unit }]);
       saving.current = store
         .finishQuestion(session.id, index, {
           inputs: p.inputs,
@@ -100,7 +101,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
         })
         .catch(onError);
     },
-    [store, session.id, index, hintStep, again, onError],
+    [store, session.id, index, hintStep, again, onError, question.unit],
   );
 
   // 保存が終わってから次へ進む。急いで押しても、最後の1問が消えないようにする
@@ -253,11 +254,16 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // まちがえた時は1問につき1回だけ減る（答え終わると記録から計算した値になる）
   const missed = inputs.length > 0 && (phase === "answer" || phase === "choose");
   // ボスがおこっている時は、まちがいのダメージが2倍
-  const dmg = Math.round(GAME.battle.hit * (state.angry ? 2 : 1) * powerOf(session.rank));
+  const dmg = Math.round(GAME.battle.hit * (state.angry ? 2 : 1) * powerOf(session.rank) * (session.def ?? 1));
+  // 正解した時に あたえたダメージ。わざが出ると大きい
+  const hitNow = state.last || Math.round(GAME.battle.hit * (session.atk ?? 1));
+  const wazaNow = phase === "right" && state.waza;
   const myHp = Math.max(0, state.myHp - (missed ? dmg : 0));
   const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
   // タワーでは、階ごとにちがう相手が出る
-  const enemy = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
+  const base = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
+  // ボスの真の姿は、名前に「真・」がつく
+  const enemy = session.trueBoss ? { ...base, name: `{真|しん}・${base.name}` } : base;
   const buddy = buddyOf(monster);
   const level = growthOf(monster.xp).level;
   // カプセルが開いたら「いけっ」と出す（最初の1回だけ）
@@ -274,7 +280,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     phase === "right"
       ? won
         ? `${en}を たおした！`
-        : `${meName}の こうげき！ ${en}に ${GAME.battle.hit}の ダメージ！`
+        : wazaNow
+          ? `${meName}の ${TRAIN[question.unit].waza}！ かいしんの いちげき！ ${en}に ${hitNow}の ダメージ！`
+          : `${meName}の こうげき！ ${en}に ${hitNow}の ダメージ！`
       : phase === "choose"
         ? inputs.length === 1
           ? `${en}の こうげき！ ${meName}は ${dmg}の ダメージを うけた！`
@@ -293,12 +301,12 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const tag = tower
     ? `{無限|むげん}タワー　${floor}{階|かい}`
     : session.setting.mode === "adventure"
-      ? `${dungeonOf(session.setting.dungeon ?? "").name}${session.rank ? `　${"★".repeat(session.rank + 1)}` : ""}${session.boss ? "　ボス" : ""}`
+      ? `${dungeonOf(session.setting.dungeon ?? "").name}${session.trueBoss ? "　{真|しん}の{姿|すがた}" : `${session.rank ? `　${"★".repeat(session.rank + 1)}` : ""}${session.boss ? "　ボス" : ""}`}`
       : "";
 
   return (
     <main className="play">
-      <header key={session.id} className={`arena rpg${session.boss ? " boss" : ""}${state.angry ? " angry" : ""}${hurt ? " shake" : ""}`}>
+      <header key={session.id} className={`arena rpg${session.boss ? " boss" : ""}${state.angry ? " angry" : ""}${hurt ? " shake" : ""}${wazaNow ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>
         <Backdrop />
         <div className="veil" aria-hidden />
         {/* 始めに、カプセルが飛んできて開き、自分のモンスターが出てくる */}
@@ -366,11 +374,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           </div>
           <div key={tower ? floor : "one"} className="appear">
             <div className={`body ${phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""}`}>
-              <img className="monster" src={enemy.image} alt={enemy.name} width={240} height={240} draggable={false} />
+              <img className="monster" src={enemy.image} alt={plain(enemy.name)} width={240} height={240} draggable={false} />
               {phase === "right" && <i className="slash" aria-hidden />}
             </div>
           </div>
-          {phase === "right" && <i className="pop">−{GAME.battle.hit}</i>}
+          {phase === "right" && <i className={`pop${wazaNow ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>−{hitNow}</i>}
         </div>
         <div className="msg" role="status">
           {tag && (
@@ -514,7 +522,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 <T>{"{消|け}す"}</T>
               </button>
               <button type="button" className="key word go" onClick={submit} disabled={(!full && !raws[typed.at]) || phase !== "answer"}>
-                {full || count === 1 ? "答える" : "つぎの□"}
+                {full || count === 1 ? "こうげき" : "つぎの□"}
               </button>
             </div>
           )}

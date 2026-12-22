@@ -32,10 +32,10 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   };
   await page.locator(".egg").first().click();
   await press("このたまごにする");
-  await press("算数の");
+  await press("しゅぎょう");
   await page.locator(".five .chip", { hasText: /^20$/ }).click();
   await page.locator(".row", { hasText: "むずかしい" }).locator(".chip", { hasText: "むずかしい" }).click();
-  await press("バトルを");
+  await press("かいし");
   for (let battle = 0; battle < 20; battle++) {
     while (!(await page.locator(".result").count())) await answer();
     if (await page.locator("button", { hasText: "ようすを見る" }).count()) break;
@@ -51,9 +51,10 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
     await page.locator(".formula").waitFor();
   }
   // 進化する前のステータス（学び方の数字が出ている）
-  await page.locator(".after .btn", { hasText: "今日は" }).click();
-  await page.locator("button", { hasText: "ステータス" }).click();
+  await page.locator(".after .btn", { hasText: "ここまで" }).click();
+  await page.locator("button", { hasText: "つよさ" }).click();
   await page.locator(".status .sheet").waitFor();
+  await page.locator(".tabs .chip", { hasText: "まなびかた" }).click();
   await page.locator(".stat-num", { hasText: /\d/ }).first().waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-rec-before.png`, fullPage: true });
   await press("もどる");
@@ -74,8 +75,11 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.reload();
   await page.getByRole("heading", { name: "ヒダガル" }).waitFor();
   // 学習の記録（ステータス）：つよさと学び方・できること・これまで
-  await page.locator("button", { hasText: "ステータス" }).click();
+  await page.locator("button", { hasText: "つよさ" }).click();
   await page.locator(".status .sheet").waitFor();
+  await page.locator(".waza-list").waitFor();
+  await page.screenshot({ path: `${SHOTS}/${name}-rec-train.png`, fullPage: true });
+  await page.locator(".tabs .chip", { hasText: "まなびかた" }).click();
   await page.locator(".trend").first().waitFor();
   assert.equal(await page.locator(".trend").count(), 6);
   await page.screenshot({ path: `${SHOTS}/${name}-rec-ways.png`, fullPage: true });
@@ -86,12 +90,12 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".kuku-map .cell:not([disabled])").first().click();
   await page.locator(".detail").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-rec-detail.png` });
-  await page.locator(".tabs .chip", { hasText: "これまで" }).click();
+  await page.locator(".tabs .chip", { hasText: "きろく" }).click();
   await page.locator(".past li").first().waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-rec-past.png` });
   await press("もどる");
   // 苦手克服：まちがえた問題から出る。ぜんぶ自分の力で解く
-  await page.locator("button", { hasText: "苦手" }).first().click();
+  await page.locator("button", { hasText: "リベンジ" }).first().click();
   await page.locator(".formula").waitFor();
   const asked = [];
   while (!(await page.locator(".result").count())) {

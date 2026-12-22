@@ -19,7 +19,7 @@ import { Adventure } from "./screens/Adventure";
 import { Zukan } from "./screens/Zukan";
 import type { FloorResult } from "../engine/adventure";
 import type { TowerResult } from "./screens/Result";
-import { maxHpOf } from "../engine/battle";
+import { myMaxOf } from "../engine/train";
 import { Result } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
 
@@ -72,6 +72,15 @@ export function App() {
     await refresh();
     setView({ at: "play", session });
   };
+  // ボスの真の姿にいどむ
+  const challenge = async (dungeon: string) => {
+    const m = snap?.monster;
+    if (!m) return;
+    if (await store.restUntil()) return home();
+    const session = await store.startTrue(m, dungeon);
+    await refresh();
+    if (session) setView({ at: "play", session });
+  };
   // 無限タワーを始める
   const climb = async () => {
     const m = snap?.monster;
@@ -112,7 +121,7 @@ export function App() {
         }}
       />
     );
-  else if (view.at === "prepare") body = <Prepare last={settings.last} onStart={start} onBack={home} />;
+  else if (view.at === "prepare") body = <Prepare last={settings.last} train={monster.train} onStart={start} onBack={home} />;
   else if (view.at === "settings")
     body = (
       <SettingsScreen
@@ -165,15 +174,16 @@ export function App() {
         onBoard={() => setView({ at: "cave", dungeon: view.session.setting.dungeon ?? "kuku" })}
         onAdventure={() => setView({ at: "adventure" })}
         onZukan={() => setView({ at: "zukan" })}
+        onTrue={() => void challenge(view.session.setting.dungeon ?? "kuku").catch(fail)}
       />
     );
-  else if (view.at === "adventure") body = <Adventure store={store} monster={monster} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} />;
-  else if (view.at === "cave") body = <Cave key={view.dungeon} store={store} monster={monster} hero={settings.hero} myMax={maxHpOf(growthOf(monster.xp).level)} dungeon={view.dungeon} onBack={() => setView({ at: "adventure" })} onFight={() => void go(view.dungeon).catch(fail)} />;
+  else if (view.at === "adventure") body = <Adventure store={store} monster={monster} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} onTrue={(d) => void challenge(d).catch(fail)} />;
+  else if (view.at === "cave") body = <Cave key={view.dungeon} store={store} monster={monster} hero={settings.hero} myMax={myMaxOf(growthOf(monster.xp).level, monster.train)} dungeon={view.dungeon} onBack={() => setView({ at: "adventure" })} onFight={() => void go(view.dungeon).catch(fail)} />;
   else if (view.at === "hero") body = <HeroEdit look={settings.hero} onBack={home} onDone={(hero) => void store.saveSettings({ ...settings, hero }).then(refresh).then(home).catch(fail)} />;
   else if (view.at === "family") body = <Family monster={monster} onBack={home} />;
   else if (view.at === "zukan") body = <Zukan store={store} monster={monster} onBack={home} onPartner={(id) => void store.setPartner(monster.id, id).then(refresh).catch(fail)} />;
   else if (view.at === "hatch") body = <Hatch store={store} monster={monster} onDone={home} />;
-  else if (view.at === "record") body = <Record store={store} monster={monster} onBack={home} onPractice={(s) => void start(s).catch(fail)} onWeak={() => void weak().catch(fail)} />;
+  else if (view.at === "record") body = <Record store={store} monster={monster} title={settings.title} onTitle={(title) => void store.saveSettings({ ...settings, title }).then(refresh).catch(fail)} onBack={home} onPractice={(s) => void start(s).catch(fail)} onWeak={() => void weak().catch(fail)} />;
   else if (view.at === "grow") body = <Grow store={store} monster={monster} onDone={home} onError={fail} />;
   else
     body = (

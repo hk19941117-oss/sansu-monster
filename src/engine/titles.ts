@@ -1,0 +1,64 @@
+/**
+ * 称号（しょうごう）。やりこむと もらえる名前。ホームの名前の下に1つつけられる。
+ * 判定に使うのは、しゅぎょうの数・冒険の進み具合・タワー・仲間・なかよし度・といた数と日数だけ（どれも記録にある）。
+ */
+import { DUNGEONS, isHome, type Run } from "./adventure";
+import { GAME } from "../config/game";
+import { statOf, TRAIN, wazaOf, type Train } from "./train";
+import type { UnitId } from "./types";
+
+export type TitleCtx = { train: Train | undefined; runs: Record<string, Run>; friends: number; bond: number; bondMax: number; questions: number; days: number };
+export type Title = { id: string; name: string; how: string; got: (c: TitleCtx) => boolean };
+
+const medals = (c: TitleCtx, f: (id: string) => boolean) => DUNGEONS.filter((d) => f(d.id) && c.runs[d.id]?.medal).length;
+const home = DUNGEONS.filter(isHome).map((d) => d.id);
+const mirai = DUNGEONS.filter((d) => d.land === "mirai").map((d) => d.id);
+const wazas = (c: TitleCtx) => (Object.keys(TRAIN) as UnitId[]).filter((u) => wazaOf(c.train, u).level > 0).length;
+const total = (c: TitleCtx) => Object.values(c.train ?? {}).reduce((n, x) => n + (x ?? 0), 0);
+
+/** 単元ごとの名人（わざがいちばん上のレベルになったら） */
+const MASTER: [UnitId, string][] = [
+  ["kuku", "九九の{王|おう}"],
+  ["gyaku", "{逆|ぎゃく}九九の{達人|たつじん}"],
+  ["warizan", "わり算マスター"],
+  ["amari", "あまりの{名人|めいじん}"],
+  ["nanju", "ゼロの{魔術師|まじゅつし}"],
+  ["tashizan", "たし算マスター"],
+  ["hikizan", "ひき算マスター"],
+  ["tani", "{単位|たんい}の{博士|はかせ}"],
+  ["tokei", "時の{番人|ばんにん}"],
+  ["kake2", "かけ算の{勇者|ゆうしゃ}"],
+  ["waru10", "わり算の{勇者|ゆうしゃ}"],
+  ["shokake", "小数の{魔法使|まほうつか}い"],
+  ["showari", "小数の{賢者|けんじゃ}"],
+  ["bunsu", "分数の{名人|めいじん}"],
+  ["oki", "{大|おお}きな数の{王|おう}"],
+  ["menseki", "{面積|めんせき}の{建築家|けんちくか}"],
+  ["jikan", "時をあやつる{者|もの}"],
+];
+
+export const TITLES: Title[] = [
+  { id: "first", name: "はじめの{一歩|いっぽ}", how: "1{問|もん}といた", got: (c) => c.questions >= 1 },
+  { id: "train50", name: "しゅぎょうの はじまり", how: "しゅぎょうで50{問|もん}{正解|せいかい}", got: (c) => total(c) >= 50 },
+  { id: "train500", name: "しゅぎょうの{鬼|おに}", how: "しゅぎょうで500{問|もん}{正解|せいかい}", got: (c) => total(c) >= 500 },
+  { id: "stat5", name: "しゅぎょうの{達人|たつじん}", how: "こうげき・まもり・たいりょくが {全部|ぜんぶ}Lv5", got: (c) => (["atk", "def", "hp"] as const).every((s) => statOf(c.train, s).level >= 5) },
+  { id: "statMax", name: "{最強|さいきょう}の しゅぎょう{者|しゃ}", how: `こうげき・まもり・たいりょくが {全部|ぜんぶ}Lv${GAME.train.max}`, got: (c) => (["atk", "def", "hp"] as const).every((s) => statOf(c.train, s).level >= GAME.train.max) },
+  { id: "waza3", name: "わざ{使|つか}い", how: "わざを3つ おぼえた", got: (c) => wazas(c) >= 3 },
+  { id: "waza10", name: "わざの{王|おう}", how: "わざを10こ おぼえた", got: (c) => wazas(c) >= 10 },
+  ...MASTER.map(([u, name]): Title => ({ id: `m-${u}`, name, how: `わざ「${TRAIN[u].waza}」が いちばん上のLv`, got: (c) => wazaOf(c.train, u).next === null })),
+  { id: "medal1", name: "ダンジョンの{勇者|ゆうしゃ}", how: "はじめてボスをたおした", got: (c) => medals(c, () => true) >= 1 },
+  { id: "home10", name: "はじまりの{大陸|たいりく}の{覇者|はしゃ}", how: "はじまりの{大陸|たいりく}のメダルを10こ", got: (c) => medals(c, (id) => home.includes(id)) >= home.length },
+  { id: "ura", name: "まぼろしを こえし{者|もの}", how: "まぼろしの{迷宮|めいきゅう}のボスをたおした", got: (c) => !!c.runs.ura?.medal },
+  { id: "mirai1", name: "{未来|みらい}の{旅人|たびびと}", how: "{未来|みらい}の{大陸|たいりく}で メダルを1こ", got: (c) => medals(c, (id) => mirai.includes(id)) >= 1 },
+  { id: "miraiAll", name: "{未来|みらい}の{王|おう}", how: "{未来|みらい}の{大陸|たいりく}のメダルを{全部|ぜんぶ}", got: (c) => medals(c, (id) => mirai.includes(id)) >= mirai.length },
+  { id: "true1", name: "{真|しん}の{勇者|ゆうしゃ}", how: "ボスの{真|しん}の{姿|すがた}を たおした", got: (c) => Object.values(c.runs).some((r) => r.trueMedal) },
+  { id: "true10", name: "{伝説|でんせつ}の{勇者|ゆうしゃ}", how: "{真|しん}のメダルを10こ", got: (c) => Object.values(c.runs).filter((r) => r.trueMedal).length >= 10 },
+  { id: "tower20", name: "タワーの{番人|ばんにん}", how: "{無限|むげん}タワー20{階|かい}", got: (c) => (c.runs.tower?.best ?? 0) >= 20 },
+  { id: "tower50", name: "{天空|てんくう}の{覇者|はしゃ}", how: "{無限|むげん}タワー50{階|かい}", got: (c) => (c.runs.tower?.best ?? 0) >= 50 },
+  { id: "friend10", name: "モンスターの{友|とも}", how: "{仲間|なかま}が10{体|たい}", got: (c) => c.friends >= 10 },
+  { id: "friend30", name: "モンスター{博士|はかせ}", how: "{仲間|なかま}が30{体|たい}", got: (c) => c.friends >= 30 },
+  { id: "bond", name: "なかよしの きずな", how: "なかよし{度|ど}が いちばん上", got: (c) => c.bond >= c.bondMax },
+  { id: "days20", name: "コツコツ{名人|めいじん}", how: "20日 といた", got: (c) => c.days >= 20 },
+];
+
+export const titleOf = (id: string | null | undefined) => TITLES.find((t) => t.id === id) ?? null;

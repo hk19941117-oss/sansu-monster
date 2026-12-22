@@ -7,13 +7,51 @@ import { UNITS } from "../../engine/units";
 import { ENEMIES, enemyOf, type EnemyId } from "../../monsters/catalog";
 import type { Attempt, Monster, Session, Store } from "../../storage/db";
 import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
+import { STAT_NAME, TRAIN, statOf, wazaOf, type Stat, type Train } from "../../engine/train";
+import type { UnitId } from "../../engine/types";
+
+/** しゅぎょうの せいか：上がった力と、おぼえた・強くなった わざ。まだの時は、あと何問かを出す */
+function TrainGain({ list, train }: { list: Attempt[]; train: Train | undefined }) {
+  const gained: Partial<Record<UnitId, number>> = {};
+  for (const a of list) if (a.outcome !== "explained") gained[a.unit] = (gained[a.unit] ?? 0) + 1;
+  const after: Train = { ...(train ?? {}) };
+  const before: Train = Object.fromEntries(Object.entries(after).map(([u, c]) => [u, Math.max(0, (c ?? 0) - (gained[u as UnitId] ?? 0))]));
+  const units = Object.keys(gained) as UnitId[];
+  if (!units.length) return null;
+  const stats = [...new Set(units.map((u) => TRAIN[u].stat))] as Stat[];
+  return (
+    <section className="window train-gain">
+      <h2>しゅぎょうの せいか</h2>
+      {stats.map((st) => {
+        const [b, a] = [statOf(before, st), statOf(after, st)];
+        return (
+          <div key={st} className="train-row">
+            <b>{STAT_NAME[st]}</b>
+            <span>Lv {a.level}</span>
+            <Bar value={a.into} max={a.need} label={STAT_NAME[st]} />
+            {a.level > b.level && <em className="up">▲ {STAT_NAME[st]}が 上がった！</em>}
+          </div>
+        );
+      })}
+      {units.map((u) => {
+        const [b, a] = [wazaOf(before, u), wazaOf(after, u)];
+        const name = `「${TRAIN[u].waza}」`;
+        return (
+          <p key={u} className={a.level > b.level ? "waza-new" : "small"}>
+            <T>{a.level > b.level ? (b.level === 0 ? `わざ${name}を おぼえた！` : `わざ${name}が Lv${a.level}に なった！`) : a.next ? `わざ${name}${a.level ? `Lv${a.level + 1}` : "を おぼえる"}まで、あと${a.next - a.count}{問|もん}` : `わざ${name}は さいこうの Lv${a.level}！`}</T>
+          </p>
+        );
+      })}
+    </section>
+  );
+}
 
 const label = (a: Attempt) => UNITS[a.unit].full(a.question);
 const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(a.question), a])).values()];
 
 export type TowerResult = { floor: number; best: number; record: boolean };
 
-export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onBoard: () => void; onAdventure: () => void; onZukan: () => void }) {
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onBoard: () => void; onAdventure: () => void; onZukan: () => void; onTrue: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const [bondUp, setBondUp] = useState<number | null>(null);
   // 仲間になりたがっている相手。ask：まだ答えていない
@@ -91,6 +129,10 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
         <T>
           {p.tower
             ? `${p.tower.floor}{階|かい}までのぼった！`
+            : fl?.kind === "true"
+            ? `{真|しん}の{姿|すがた}の ${enemy}を たおした！`
+            : fl?.kind === "truefail"
+            ? "{真|しん}の{姿|すがた}は、手ごわい…"
             : fl?.kind === "medal"
             ? "ボスをたおした！"
             : fl?.kind === "next"
@@ -144,9 +186,14 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
       {fl && (
         <section className={`window floor-result ${fl.kind}`}>
           {fl.kind === "medal" && <Medal size={96} />}
+          {fl.kind === "true" && <Medal size={96} true />}
           <p>
             <T>
-              {fl.kind === "medal"
+              {fl.kind === "true"
+                ? `${dun!.name}の {真|しん}のメダルを 手に入れた！ ずかんの メダルが かがやいている。`
+                : fl.kind === "truefail"
+                ? "しゅぎょうで こうげき・まもり・たいりょくを 上げたり、わざを おぼえたりして、また いどもう！"
+                : fl.kind === "medal"
                 ? `${dun!.name}のメダルをゲット！ ずかんにのったよ。`
                 : fl.kind === "next"
                   ? `のこりHP ${fl.hp}。どうくつの先へ、すすもう！`
@@ -211,7 +258,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
       {more.length > 0 && (
         <section>
           <h2>
-            <T>{"もう少し{練習|れんしゅう}したい"}</T>
+            <T>{"もう少し しゅぎょうしたい"}</T>
           </h2>
           <ul className="facts soft">
             {more.map((a) => (
@@ -237,6 +284,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           )}
         </div>
       </section>
+      {(!p.session.setting.mode || p.session.setting.mode === "nigate") && <TrainGain list={list} train={p.monster.train} />}
       {prev && (
         <section className="window compare">
           <p>
@@ -250,7 +298,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             <T>{`もう一度ためしたい{問題|もんだい}が${Math.min(p.weak, 10)}こあるよ。`}</T>
           </p>
           <Btn onClick={p.onWeak}>
-            <T>{"{苦手|にがて}{克服|こくふく}をする"}</T>
+            <T>{"リベンジする"}</T>
           </Btn>
         </section>
       )}
@@ -260,7 +308,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             {hatch ? "たまごを見る" : "ようすを見る"}
           </Btn>
           <Btn onClick={p.onHome}>
-            <T>{"今日は{終|お}わる"}</T>
+            <T>{"きょうは ここまで"}</T>
           </Btn>
         </nav>
       ) : p.tower ? (
@@ -269,40 +317,44 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             <T>{"もう一度のぼる"}</T>
           </Btn>
           <Btn onClick={p.onAdventure}>
-            <T>{"マップへ"}</T>
+            <T>{"せかいちずへ"}</T>
           </Btn>
           <Btn onClick={p.onHome}>
-            <T>{"今日は{終|お}わる"}</T>
+            <T>{"きょうは ここまで"}</T>
           </Btn>
         </nav>
       ) : fl ? (
         <nav className="row three after">
-          {fl.kind === "medal" ? (
+          {fl.kind === "medal" || fl.kind === "true" ? (
             <Btn kind="main" onClick={p.onZukan}>
               ずかんを見る
             </Btn>
+          ) : fl.kind === "truefail" ? (
+            <Btn kind="main" onClick={p.onTrue}>
+              <T>{"もう一度 いどむ"}</T>
+            </Btn>
           ) : (
             <Btn kind="main" onClick={fl.kind === "stay" ? p.onFloor : p.onBoard}>
-              <T>{fl.kind === "next" ? "ダンジョンにもどる" : fl.kind === "fail" ? "入口からちょうせん" : "バトルのつづき"}</T>
+              <T>{fl.kind === "next" ? "ダンジョンにもどる" : fl.kind === "fail" ? "入口から ちょうせん" : "バトルの つづき"}</T>
             </Btn>
           )}
           <Btn onClick={p.onAdventure}>
-            <T>{"マップへ"}</T>
+            <T>{"せかいちずへ"}</T>
           </Btn>
           <Btn onClick={p.onHome}>
-            <T>{"今日は{終|お}わる"}</T>
+            <T>{"きょうは ここまで"}</T>
           </Btn>
         </nav>
       ) : (
         <nav className="row three after">
           <Btn onClick={p.onAgain}>
-            <T>{"同じ{練習|れんしゅう}をもう一度"}</T>
+            <T>{"同じ しゅぎょうを もう一度"}</T>
           </Btn>
           <Btn onClick={p.onOther}>
-            <T>{"べつの{練習|れんしゅう}をする"}</T>
+            <T>{"べつの しゅぎょうを する"}</T>
           </Btn>
           <Btn onClick={p.onHome}>
-            <T>{"今日は{終|お}わる"}</T>
+            <T>{"きょうは ここまで"}</T>
           </Btn>
         </nav>
       )}
