@@ -6,10 +6,13 @@ import { linesOf } from "../../monsters/talk";
 import type { Snapshot } from "../../storage/db";
 import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
+import { Hero } from "../Hero";
+import { ENEMIES, type EnemyId } from "../../monsters/catalog";
+import { ELEMENTS } from "../../monsters/elements";
 import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
 
-export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void }) {
+export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => void; onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
@@ -34,6 +37,16 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
   const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, grow, open: !!open, playedToday: p.snap.playedToday, resting, bond: p.snap.bond.level }));
   const [said, setSaid] = useState(0);
   const [dress, setDress] = useState(false);
+  // きょうのたまごが かえるところ。shake：ゆれている、born：うまれた
+  const [birth, setBirth] = useState<{ id: string; born: boolean } | null>(null);
+  const daily = p.snap.daily;
+  const hatchDaily = () => {
+    void p.onDaily().then((id) => {
+      if (!id) return;
+      setBirth({ id, born: false });
+      setTimeout(() => setBirth({ id, born: true }), document.querySelector(".app.still") ? 0 : 1600);
+    });
+  };
   const theme = settings.theme ?? "standard";
   return (
     <main className={`home theme-${theme}`}>
@@ -44,18 +57,22 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
         <button type="button" className="gear" onClick={p.onSettings}>
           <T>{"{設定|せってい}"}</T>
         </button>
-        <button type="button" className="buddy" onClick={() => setSaid(said + 1)}>
-          {said > 0 && p.snap.bond.level >= 4 && (
+        <button type="button" className="hero-btn" onClick={p.onHero} aria-label="じぶんの すがたを かえる">
+          <Hero look={settings.hero} size={96} />
+        </button>
+        <button type="button" className="buddy" onClick={() => setSaid(said + 1)} aria-label="なでる">
+          {said > 0 && (
             <span key={`h${said}`} className="hearts-up" aria-hidden>
-              <Heart on />
-              <Heart on />
-              <Heart on />
+              {Array.from({ length: p.snap.bond.level >= 4 ? 3 : 1 }, (_, i) => (
+                <Heart key={i} on />
+              ))}
             </span>
           )}
+          {said === 0 && !resting && <span className="pet-hint">タッチで なでる</span>}
           <span key={said} className="bubble" aria-live="polite">
             <T>{lines[said % lines.length]}</T>
           </span>
-          <span key={`hop${said}`} className={said ? "hop" : undefined}>
+          <span key={`hop${said}`} className={said ? "hop pet" : undefined}>
             <MonsterArt species={m.species} stage={m.seenStage} branch={m.branch} size={240} idle />
           </span>
         </button>
@@ -158,6 +175,27 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
               </Btn>
             </div>
           )}
+          {daily && !daily.hatched && (
+            <button type="button" className={`daily-egg${daily.count >= daily.need ? " ready" : ""}`} onClick={daily.count >= daily.need ? hatchDaily : undefined} aria-disabled={daily.count < daily.need}>
+              <EggIcon color={ELEMENTS[ENEMIES[daily.id].element].color} />
+              <span className="daily-text">
+                <b>
+                  <T>{daily.count >= daily.need ? "きょうの たまごが かえる！" : "きょうの たまご"}</T>
+                </b>
+                <small>
+                  <T>{daily.count >= daily.need ? "タッチして かえそう" : `${ELEMENTS[ENEMIES[daily.id].element].name}の けはい…　どこで{正解|せいかい}しても そだつ`}</T>
+                </small>
+                {daily.count < daily.need && (
+                  <span className="daily-bar">
+                    <Bar value={daily.count} max={daily.need} label="きょうの たまご" />
+                    <small>
+                      <T>{`{正解|せいかい} ${daily.count}／${daily.need}`}</T>
+                    </small>
+                  </span>
+                )}
+              </span>
+            </button>
+          )}
           {!resting && (
             <Btn className="family-btn" onClick={p.onFamily}>
               <T>{"だれかと あそぶ"}</T>
@@ -167,6 +205,30 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
             </Btn>
           )}
         </nav>
+      )}
+      {birth && (
+        <div className="daily-birth" role="dialog" aria-label="きょうの たまご">
+          <section className="window">
+            {birth.born ? (
+              <>
+                <img className="born" src={ENEMIES[birth.id as EnemyId].image} alt="" width={160} height={160} />
+                <h2>
+                  <T>{`${ENEMIES[birth.id as EnemyId].name}が うまれた！`}</T>
+                </h2>
+                <p>
+                  <T>{"{仲間|なかま}に なったよ。ずかんで えらぶと、いっしょに たたかえる。"}</T>
+                </p>
+                <Btn kind="main" onClick={() => (setBirth(null), p.onRefresh())}>
+                  やったね！
+                </Btn>
+              </>
+            ) : (
+              <span className="shaking">
+                <EggIcon color={ELEMENTS[ENEMIES[birth.id as EnemyId].element].color} />
+              </span>
+            )}
+          </section>
+        </div>
       )}
       {dress && (
         <div className="dress" role="dialog" aria-label="きせかえ" onClick={() => setDress(false)}>
@@ -196,5 +258,18 @@ export function Home(p: { onTheme: (t: Theme) => void; snap: Snapshot; growth: G
         </div>
       )}
     </main>
+  );
+}
+
+/** きょうのたまご（属性の色の もよう） */
+function EggIcon({ color }: { color: string }) {
+  return (
+    <svg className="egg-icon" viewBox="0 0 60 72" aria-hidden>
+      <path d="M30 4C14 4 5 28 5 44c0 15 11 24 25 24s25-9 25-24C55 28 46 4 30 4z" fill="#fffaf0" stroke="#3a3346" strokeWidth="4" />
+      <circle cx="20" cy="38" r="6" fill={color} />
+      <circle cx="38" cy="26" r="5" fill={color} />
+      <circle cx="40" cy="50" r="7" fill={color} />
+      <circle cx="24" cy="58" r="3.5" fill={color} />
+    </svg>
   );
 }

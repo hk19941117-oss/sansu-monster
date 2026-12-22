@@ -1,4 +1,5 @@
 import type { Theme } from "../ui/Skins";
+import type { HeroLook } from "../ui/Hero";
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
 import { battleOf, maxHpOf, optsOf } from "../engine/battle";
@@ -10,10 +11,10 @@ import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
 import { towerQuestions } from "../engine/tower";
 import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, rankOf, step, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
-import { THINGS } from "../monsters/things";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
 import { ENEMY_IDS, NEXT, type EnemyId, type SpeciesId } from "../monsters/catalog";
+import { THINGS } from "../monsters/things";
 
 export const DATA_VERSION = 3;
 const PROFILE = "p1"; // 将来の複数利用に備えて、最初から全記録に持たせる
@@ -79,6 +80,8 @@ export type Monster = {
   branch?: Branch;
   /** 仲間になったモンスター（出会った順） */
   friends?: EnemyId[];
+  /** きょうのたまごが かえった日と、うまれたモンスター */
+  dailyEggs?: Record<string, EnemyId>;
   /** バトルと洞くつで、代わりに出る仲間。なしなら自分のモンスター */
   partner?: EnemyId | null;
   /** 仲間の経験値（いっしょにたたかった時にたまる。進化すると0から） */
@@ -94,7 +97,7 @@ export type Evolution = {
   /** judge：判定に使った数・点・目安値をそのまま残す。あとで目安値を変えても、過去の理由は変わらない。picked：児童が選んだ時の学び方 */
   evidence: { questions: number; days: number; judge?: Judgement; picked?: Branch };
 };
-export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null; theme?: Theme };
+export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null; theme?: Theme; hero?: HeroLook };
 type Meta = { key: string; value: string | number };
 
 export class AppDB extends Dexie {
@@ -143,7 +146,9 @@ export const DEFAULT_SETTINGS: Settings = { id: "main", ruby: true, motion: true
 let seq = 0;
 const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean; bond: Bond; weak: number };
+/** きょうのたまご。その日に正解した数で育ち、need で かえって仲間になる */
+export type DailyEgg = { day: string; id: EnemyId; count: number; need: number; hatched: boolean };
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean; bond: Bond; weak: number; daily: DailyEgg | null };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
@@ -163,7 +168,37 @@ export class Store {
       growReady: monster ? await this.growReady(monster) : false,
       bond: bondOf(monster ? await this.db.attempts.where("monsterId").equals(monster.id).toArray() : []),
       weak: weakOf(masteryOf(await this.db.attempts.toArray(), localDay(now)), GAME.weakMax).length,
+      daily: monster ? await this.dailyEgg(monster, now) : null,
     };
+  }
+
+  /**
+   * きょうのたまご。中みは日ごとに決まり（同じ日なら何回開いても同じ）、まだ仲間でない1だんめのモンスターから選ぶ。
+   * その日に、どこで正解しても育つ
+   */
+  async dailyEgg(m: Monster, now = new Date()): Promise<DailyEgg | null> {
+    const day = localDay(now);
+    const hatched = m.dailyEggs?.[day];
+    const evolved = new Set(Object.values(NEXT));
+    const pool = THINGS.map((t) => t.id).filter((id) => !evolved.has(id) && !(m.friends ?? []).includes(id));
+    const id = hatched ?? (pool.length ? pool[hashOf(day + m.id) % pool.length] : null);
+    if (!id) return null;
+    const today = await this.db.attempts.where("day").equals(day).toArray();
+    const count = today.filter((a) => a.monsterId === m.id && a.outcome !== "explained").length;
+    return { day, id, count, need: GAME.dailyEgg, hatched: !!hatched };
+  }
+
+  /** きょうのたまごを かえす。正解が足りない時と、もうかえした日は何もしない */
+  async hatchDaily(now = new Date()): Promise<EnemyId | null> {
+    const { db } = this;
+    return db.transaction("rw", db.monsters, db.attempts, async () => {
+      const m = await db.monsters.orderBy("startedAt").last();
+      if (!m) return null;
+      const egg = await this.dailyEgg(m, now);
+      if (!egg || egg.hatched || egg.count < egg.need) return null;
+      await db.monsters.update(m.id, { dailyEggs: { ...(m.dailyEggs ?? {}), [egg.day]: egg.id }, friends: [...new Set([...(m.friends ?? []), egg.id])] });
+      return egg.id;
+    });
   }
 
   /** 休けい中なら、終わる時こく（ミリ秒）。日をまたいでも続けて数える */
@@ -512,3 +547,10 @@ export class Store {
   }
 }
 export const RUSH = { ms: GAME.rushMs, count: GAME.rushCount };
+
+/** 文字から、いつも同じ数を作る（きょうのたまごの中みを決める） */
+function hashOf(s: string) {
+  let h = 2166136261;
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}

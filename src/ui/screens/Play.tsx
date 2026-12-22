@@ -11,6 +11,7 @@ import { ENEMIES, ENEMY_IDS, enemyOf } from "../../monsters/catalog";
 import type { Monster, Session, Store } from "../../storage/db";
 import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, plain, T } from "../bits";
 import { Typed } from "../Typed";
+import { Whiteboard, type Stroke } from "../Whiteboard";
 import { ELEMENTS } from "../../monsters/elements";
 import { Backdrop } from "../Scene";
 
@@ -46,6 +47,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   /** timeout の場面が、時間切れか（time）、タワーでのまちがいか（wrong） */
   const [miss, setMiss] = useState<"time" | "wrong">("time");
   const [round, setRound] = useState(0);
+  // ホワイトボード。開いている間は制限時間が止まる。かいたものは、その問題のあいだ残る
+  const [board, setBoard] = useState(false);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
   const shownAt = useRef(performance.now());
   const askedAt = useRef(performance.now());
   const firstMs = useRef<number | null>(null);
@@ -110,6 +114,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     moving.current = false;
     setAt({ index: s.index, questions: s.questions });
     setTyped(EMPTY);
+    setStrokes([]);
+    setBoard(false);
     setUsed(0);
     active.current = 0;
     setPhase("answer");
@@ -162,7 +168,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // バトルの始めは、カプセルからモンスターが出てくるまで進めない
   const introEnd = useRef(performance.now() + (document.querySelector(".app.still") ? 0 : 1800));
   useEffect(() => {
-    if (phase !== "answer") return;
+    if (phase !== "answer" || board) return;
     let last = performance.now();
     const id = setInterval(() => {
       const now = performance.now();
@@ -170,7 +176,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
       last = now;
     }, 100);
     return () => clearInterval(id);
-  }, [phase, round, index]);
+  }, [phase, round, index, board]);
   useEffect(() => {
     if (phase !== "answer" || used < limit) return;
     setMiss("time");
@@ -378,8 +384,18 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
 
       <div className="board">
         <section className="ask">
-          <div className={`timer${limit - used < Math.min(5000, limit / 3) ? " soon" : ""}`} role="timer" aria-label="のこり時間">
-            <i style={{ width: `${phase === "answer" ? Math.max(0, 100 - (used / limit) * 100) : phase === "timeout" ? 0 : 100}%` }} />
+          <div className="ask-top">
+            <div className={`timer${limit - used < Math.min(5000, limit / 3) ? " soon" : ""}`} role="timer" aria-label="のこり時間">
+              <i style={{ width: `${phase === "answer" ? Math.max(0, 100 - (used / limit) * 100) : phase === "timeout" ? 0 : 100}%` }} />
+            </div>
+            {!tower && !hint && (
+              <button type="button" className="wb-open" onClick={() => setBoard(true)} disabled={phase !== "answer"} style={phase === "answer" ? undefined : { visibility: "hidden" }}>
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M4 20l1-5L15 5l4 4L9 19z" fill="#ffd84a" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                </svg>
+                ホワイトボード{strokes.length > 0 ? "（かいたよ）" : ""}
+              </button>
+            )}
           </div>
           {unit.lead && (
             <p className="lead">
@@ -443,6 +459,25 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               </p>
             )}
           </div>
+          {board && (
+            <Whiteboard
+              title={
+                <>
+                  {unit.lead && (
+                    <span>
+                      <T>{unit.lead(question)}</T>
+                    </span>
+                  )}
+                  <b>
+                    <T>{parts.join("□")}</T>
+                  </b>
+                </>
+              }
+              strokes={strokes}
+              onChange={setStrokes}
+              onClose={() => setBoard(false)}
+            />
+          )}
           {shown?.dots && <Dots {...shown.dots} />}
           {shown?.clock && <Clock {...shown.clock} />}
           {shown?.column && <Hissan {...shown.column} />}

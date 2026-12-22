@@ -152,4 +152,24 @@ describe("保存", () => {
     me = (await store.load()).monster!;
     expect(me.friends).toEqual(["boruton", "gearon"]);
   });
+  it("きょうのたまごは、その日に10問正解するとかえって仲間になる。1日1こ。中みは日ごとに決まる", async () => {
+    const store = new Store(new AppDB("daily1"));
+    const m = await store.chooseEgg("hidamo");
+    const day = new Date("2026-12-24T10:00:00+09:00");
+    const egg = (await store.dailyEgg(m, day))!;
+    expect(egg).toMatchObject({ count: 0, need: 10, hatched: false });
+    expect((await store.dailyEgg(m, day))!.id).toBe(egg.id);
+    expect(await store.hatchDaily(day)).toBeNull();
+    const s = await store.startSession(m, { unit: "kuku", level: 3, dans: [], count: 12 }, Math.random, day);
+    for (let i = 0; i < 10; i++) await store.finishQuestion(s.id, i, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false }, day, () => 0.99);
+    expect((await store.dailyEgg(m, day))!.count).toBe(10);
+    expect(await store.hatchDaily(day)).toBe(egg.id);
+    expect(await store.hatchDaily(day)).toBeNull();
+    const me = (await store.load(day)).monster!;
+    expect(me.friends).toContain(egg.id);
+    expect((await store.dailyEgg(me, day))!.hatched).toBe(true);
+    const next = (await store.dailyEgg(me, new Date("2026-12-25T10:00:00+09:00")))!;
+    expect(next).toMatchObject({ count: 0, hatched: false });
+    expect(next.id).not.toBe(egg.id);
+  });
 });
