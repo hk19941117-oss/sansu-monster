@@ -168,7 +168,7 @@ export function App() {
       />
     );
   else if (view.at === "adventure") body = <Adventure store={store} monster={monster} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} />;
-  else if (view.at === "cave") body = <Cave key={view.dungeon} store={store} monster={monster} myMax={maxHpOf(growthOf(monster.xp).level)} dungeon={view.dungeon} onBack={() => setView({ at: "adventure" })} onFight={() => void go(view.dungeon).catch(fail)} />;
+  else if (view.at === "cave") body = <Cave key={view.dungeon} store={store} monster={monster} hero={settings.hero} myMax={maxHpOf(growthOf(monster.xp).level)} dungeon={view.dungeon} onBack={() => setView({ at: "adventure" })} onFight={() => void go(view.dungeon).catch(fail)} />;
   else if (view.at === "hero") body = <HeroEdit look={settings.hero} onBack={home} onDone={(hero) => void store.saveSettings({ ...settings, hero }).then(refresh).then(home).catch(fail)} />;
   else if (view.at === "family") body = <Family monster={monster} onBack={home} />;
   else if (view.at === "zukan") body = <Zukan store={store} monster={monster} onBack={home} onPartner={(id) => void store.setPartner(monster.id, id).then(refresh).catch(fail)} />;

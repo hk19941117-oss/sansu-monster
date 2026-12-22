@@ -778,3 +778,10 @@ legend{font-weight:800;font-size:19px;padding:0 0 4px}
 .daily-birth h2{margin:0;font-size:24px}
 .menu .daily-egg,.menu .family-btn{grid-column:1/-1}
 .pet-hint{bottom:calc(max(4cqh,30px) - 26px);z-index:2}
+/* 洞くつ：主人公が歩き、えらんだモンスターが1つ後ろをついてくる */
+.hero .avatar-kid{position:absolute;left:14%;bottom:2%;width:72%;height:auto;filter:drop-shadow(0 4px 0 rgb(0 0 0/.35));animation:walkbob .38s ease-in-out infinite alternate}
+.hero.left .avatar-kid{scale:-1 1}
+.hero.bump .avatar-kid{animation:bump .22s ease-in-out}
+.follower{position:absolute;width:var(--t);height:var(--t);z-index:1;transition:left .16s linear .05s,top .16s linear .05s,translate .2s;pointer-events:none}
+.follower .monster{position:absolute;left:10%;bottom:6%;width:80%;height:80%;filter:drop-shadow(0 4px 0 rgb(0 0 0/.35));animation:walkbob .38s .19s ease-in-out infinite alternate}
+.follower.beside{translate:-42% 8%}

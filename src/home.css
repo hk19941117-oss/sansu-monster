@@ -11,11 +11,11 @@
 .hud .heart path{fill:#2b3266}.hud .heart.on path{fill:#ff5d7a}
 
 /* きせかえ・設定：場面の左下に、絵つきの小さなボタン */
-.home-tools{position:absolute;z-index:2;left:14px;bottom:14px;display:flex;gap:10px}
+.home-tools{position:absolute;z-index:2;right:14px;top:14px;display:flex;gap:10px}
 .home-tools .gear,.home-tools .dress-btn{position:static;display:grid;place-items:center;align-content:center;gap:0;width:66px;height:66px;min-height:0;padding:4px;font-size:11px;line-height:1.2;box-shadow:0 5px 0 #050818}
 .home-tools .icon{width:32px;height:32px}
 .home-tools rt{font-size:.6em}
-.hero-btn{left:max(8%,calc(50% - 300px))}
+
 
 /* 右（または下）のボタン */
 .home>.menu.side{max-width:none;width:auto;margin:0;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
@@ -71,10 +71,10 @@
   .home .buddy .monster{width:180px;height:180px}
   .hud .who h1{font-size:20px}
   .hud p{font-size:12px}
-  .home-tools{left:auto;right:8px;bottom:8px;gap:6px}
+  .home-tools{top:auto;right:8px;bottom:8px;gap:6px}
   .home-tools .gear,.home-tools .dress-btn{width:52px;height:52px;font-size:9px}
   .home-tools .icon{width:24px;height:24px}
-  .hero-btn{left:8px}
+
   .side .tile-go{font-size:20px;padding:6px 14px;min-height:54px}
   .side .tile-go small{font-size:12px}
   .side .tile{font-size:20px;min-height:104px}
@@ -83,3 +83,8 @@
   .side .icon-btn{min-height:70px;font-size:11px;padding:6px 2px}
   .side .icon-btn .icon{width:30px;height:30px}
 }
+
+/* 主人公は、モンスターのとなりに、同じくらいの目線で立つ */
+.home .hero-btn{position:relative;left:auto;bottom:auto;align-self:flex-end;margin:0 -12px max(4cqh,30px) 0;z-index:1}
+.home .hero-btn .avatar-kid{width:clamp(110px,19dvh,180px)}
+@media (max-width:520px){.home .hero-btn{left:auto;margin-right:-8px}.home .hero-btn .avatar-kid{width:104px}}

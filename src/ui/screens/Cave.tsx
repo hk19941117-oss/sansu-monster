@@ -4,6 +4,7 @@ import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import type { Monster, Store } from "../../storage/db";
 import { Bar, Btn, Buddy, Medal, T } from "../bits";
+import { Hero, type HeroLook } from "../Hero";
 import { Typed } from "../Typed";
 
 /** 見える広さ（マスの数）。せまい画面では 7×7、広い画面では 11×7 */
@@ -81,7 +82,7 @@ const PAD: { dir: Dir; label: string; d: string }[] = [
 ];
 
 /** 洞くつのダンジョン。十字ボタンで1マスずつ歩き、ときどきモンスターに出会う。かぎを見つけて、おくのボスへ */
-export function Cave({ store, monster, myMax, dungeon, onBack, onFight }: { store: Store; monster: Monster; myMax: number; dungeon: string; onBack: () => void; onFight: () => void }) {
+export function Cave({ store, monster, hero, myMax, dungeon, onBack, onFight }: { store: Store; monster: Monster; hero?: HeroLook; myMax: number; dungeon: string; onBack: () => void; onFight: () => void }) {
   const d = dungeonOf(dungeon);
   const cave = caveOf(d);
   const { vc, vr } = useView();
@@ -151,6 +152,8 @@ export function Cave({ store, monster, myMax, dungeon, onBack, onFight }: { stor
     [store, d, myMax, boss, cave, meet],
   );
 
+  const trail = useRef({ at: -1, prev: -1, face: 1 });
+
   // 矢印キーでも歩ける
   useEffect(() => {
     const keys: Record<string, Dir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -168,6 +171,16 @@ export function Cave({ store, monster, myMax, dungeon, onBack, onFight }: { stor
   const p = placeOf(run, d);
   const hx = p.at % cave.w;
   const hy = Math.floor(p.at / cave.w);
+  // つれているモンスターは、主人公が1つ前にいたマスについてくる。入口にもどった時などは、となりにならぶ
+  const t = trail.current;
+  if (t.at !== p.at) {
+    const ox = t.at % cave.w, oy = Math.floor(t.at / cave.w);
+    const near = t.at >= 0 && Math.abs(ox - hx) + Math.abs(oy - hy) === 1;
+    trail.current = { at: p.at, prev: near ? t.at : p.at, face: near && ox !== hx ? (ox > hx ? -1 : 1) : t.face };
+  }
+  const { prev, face } = trail.current;
+  const fx = prev % cave.w;
+  const fy = Math.floor(prev / cave.w);
   const cx = clamp(hx - Math.floor(vc / 2), 0, cave.w - vc);
   const cy = clamp(hy - Math.floor(vr / 2), 0, cave.h - vr);
   const hp = run.hp ?? myMax;
@@ -221,8 +234,11 @@ export function Cave({ store, monster, myMax, dungeon, onBack, onFight }: { stor
               </div>
             );
           })}
-          <div key={bump} className={`hero${bump ? " bump" : ""}`} data-at={p.at} style={{ left: `calc(var(--t) * ${hx})`, top: `calc(var(--t) * ${hy})` }}>
+          <div className={`follower${fx === hx && fy === hy ? " beside" : ""}${face < 0 ? " left" : ""}`} style={{ left: `calc(var(--t) * ${fx})`, top: `calc(var(--t) * ${fy})` }}>
             <Buddy monster={monster} size={64} />
+          </div>
+          <div key={bump} className={`hero${bump ? " bump" : ""}${face < 0 ? " left" : ""}`} data-at={p.at} style={{ left: `calc(var(--t) * ${hx})`, top: `calc(var(--t) * ${hy})` }}>
+            <Hero look={hero} size={64} />
           </div>
         </div>
         <div className="torch" style={{ "--sx": hx - cx + 0.5, "--sy": hy - cy + 0.5 } as CSSProperties} />
