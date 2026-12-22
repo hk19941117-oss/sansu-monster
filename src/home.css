@@ -130,3 +130,9 @@
   .scene-fx .altar{width:96%}
   .home>.scene::after{inset:6px;border-radius:14px}
 }
+
+/* すこしリアルな主人公：モンスターより 2わりほど大きく */
+.home .hero-btn .avatar-kid.real{width:auto;height:min(330px,64dvh);filter:drop-shadow(0 6px 10px rgb(0 0 0/.35))}
+@media(min-width:768px) and (min-height:760px){.home .hero-btn .avatar-kid.real{height:min(420px,66dvh)}}
+@media(max-height:560px) and (min-width:800px){.home .hero-btn .avatar-kid.real{height:min(250px,62dvh)}}
+@media (max-width:520px){.home .hero-btn .avatar-kid.real{width:auto;height:min(220px,60dvh)}}

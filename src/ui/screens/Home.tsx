@@ -132,7 +132,7 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
           </button>
         </div>
         <button type="button" className="hero-btn" onClick={p.onHero} aria-label="じぶんの すがたを かえる">
-          <Hero look={settings.hero} size={96} />
+          <Hero look={settings.hero} size={96} real />
         </button>
         <button type="button" className="buddy" onClick={() => setSaid(said + 1)} aria-label="なでる">
           {said > 0 && (
