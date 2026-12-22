@@ -57,7 +57,10 @@ await page.locator(".say", { hasText: "時間切れ" }).waitFor();
 assert.ok(await page.locator(".enemy .body.attack").count());
 await page.screenshot({ path: `${process.env.SHOTS ?? "shots"}/timeout.png` });
 assert.notEqual(await page.locator(".me .hp span").innerText(), before);
+// 答えを見せたまま待つ。「次の問題へ」で進む
 await page.clock.fastForward("00:03");
+assert.equal(await page.locator(".slot.timeout").count(), 1);
+await page.locator(".btn.next").click();
 await page.locator(".slot.answer").waitFor();
 assert.equal((await page.locator(".slot.answer").innerText()).trim(), "");
 assert.deepEqual(errors, []);

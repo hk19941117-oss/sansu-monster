@@ -189,10 +189,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     finish({ inputs, explained: true, timedOut: true });
   }, [used, limit, phase, inputs, finish]);
   useEffect(() => {
-    if (phase !== "timeout") return;
+    // 時間切れで答えを見せた時は、読んでから「次の問題へ」で進む（無限タワーだけは、すぐ次へ）
+    if (phase !== "timeout" || !tower) return;
     const id = setTimeout(() => void next(), 2600);
     return () => clearTimeout(id);
-  }, [phase, next]);
+  }, [phase, next, tower]);
 
   const resume = (withHint: boolean) => {
     setRound((r) => r + 1);
@@ -206,8 +207,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // 正解の時は、ボタンを押さなくても次の問題へ進む
   const won = state.end === "win";
   useEffect(() => {
-    if (phase !== "right") return;
-    const id = setTimeout(() => void next(), linked ? 3200 : won ? 1900 : inputs.length > 1 ? 1500 : 850);
+    // 未来の大陸の「しくみ」が出た時は、ボタンを押すまで待つ
+    if (phase !== "right" || linked) return;
+    const id = setTimeout(() => void next(), won ? 1900 : inputs.length > 1 ? 1500 : 850);
     return () => clearTimeout(id);
   }, [phase, next, inputs.length, won, linked]);
 
@@ -238,10 +240,10 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           e.preventDefault();
           submit();
         }
-      } else if (phase === "right" && !won && e.key === "Enter") {
+      } else if (phase === "right" && (!won || linked) && e.key === "Enter" && !onButton) {
         e.preventDefault();
         void next();
-      } else if (phase === "explain" && e.key === "Enter" && !onButton) void next();
+      } else if ((phase === "explain" || (phase === "timeout" && !tower)) && e.key === "Enter" && !onButton) void next();
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
@@ -453,9 +455,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               </p>
             )}
             {phase === "right" && link && !tower && (
-              <button type="button" className="why" onClick={() => !won && void next()}>
+              <p className="why">
                 <T>{`しくみ：${link.why}`}</T>
-              </button>
+              </p>
             )}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
             {phase === "explain" && (
@@ -520,9 +522,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 <T>{"{正解|せいかい}と{解説|かいせつ}を見る"}</T>
               </Btn>
             </div>
-          ) : phase === "explain" ? (
-            <Btn kind="main" className="next" onClick={() => void next()}>
-              つぎへ
+          ) : phase === "explain" || (phase === "timeout" && !tower) || (phase === "right" && linked) ? (
+            <Btn kind="main" className="next" autoFocus onClick={() => void next()}>
+              <T>{phase === "right" && won ? "つぎへ" : "{次|つぎ}の{問題|もんだい}へ"}</T>
             </Btn>
           ) : (
             <div className="keys">

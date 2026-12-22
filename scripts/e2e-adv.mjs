@@ -11,7 +11,7 @@ const errors = [];
 for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 820 }, phone: { width: 375, height: 667 } })) {
   const page = await browser.newPage({ viewport });
   // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
-  await page.addInitScript(() => new MutationObserver(() => document.querySelector(".invite.asking .btn:not(.main)")?.click()).observe(document, { childList: true, subtree: true }));
+  await page.addInitScript(() => new MutationObserver(() => (document.querySelector(".invite.asking .btn:not(.main)")?.click(), document.querySelector(".slot.timeout") && document.querySelector(".btn.next")?.click())).observe(document, { childList: true, subtree: true }));
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(`http://localhost:${PORT}/?title=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
@@ -27,7 +27,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
     await page.keyboard.press("Enter");
     if (wrong) {
       await press("解説");
-      await press("つぎへ");
+      await page.locator(".btn.next").click();
     }
     await settle();
   };
@@ -144,7 +144,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-angry.png` });
   assert.equal(before - (await hp()), 20, "おこったボスのダメージ");
-  await press("つぎへ");
+  await page.locator(".btn.next").click();
   await settle();
   await clear();
   await page.locator(".floor-result.medal").waitFor();

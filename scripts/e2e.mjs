@@ -17,7 +17,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch });
   const page = await ctx.newPage();
   // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
-  await page.addInitScript(() => new MutationObserver(() => document.querySelector(".invite.asking .btn:not(.main)")?.click()).observe(document, { childList: true, subtree: true }));
+  await page.addInitScript(() => new MutationObserver(() => (document.querySelector(".invite.asking .btn:not(.main)")?.click(), document.querySelector(".slot.timeout") && document.querySelector(".btn.next")?.click())).observe(document, { childList: true, subtree: true }));
   const errors = [];
   const outside = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -161,7 +161,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await shot("7-explain");
   await noOverflow("explain");
   await fits("解説");
-  await press("つぎへ");
+  await page.locator(".btn.next").click();
   await moved(20);
   assert.equal(await hp("me"), 20);
   await solve();
@@ -249,7 +249,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
       await shot(`22-${unit}-${level + 1}-explain`);
       await noOverflow(`${unit} 解説`);
       await fits(`${unit} 解説`);
-      await press("つぎへ");
+      await page.locator(".btn.next").click();
       for (let k = 50; k > 0; k -= 10) {
         await moved(k);
         if (unit === "mix") await fits("まぜこぜの問題");
@@ -272,7 +272,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
       await type(96);
       await enter();
       await press("解説");
-      await press("つぎへ");
+      await page.locator(".btn.next").click();
       await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
     }
     await page.getByRole("heading", { name: "ひと" }).waitFor();

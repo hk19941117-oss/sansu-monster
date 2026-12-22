@@ -37,6 +37,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
     throw new Error(`わからない式: ${f}`);
   };
   let shotWhy = false;
+  let waited = false;
   const decimal = async () => (await page.locator(".slot").count()) === 2;
   const answer = async () => {
     let v = await answerOf();
@@ -55,6 +56,15 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
         if (!shotWhy && (await page.locator(".why").count())) {
           shotWhy = true;
           await page.screenshot({ path: `${SHOTS}/${name}-f-why.png` });
+        }
+        // しくみが出たら、「次の問題へ」を押すまで進まない（1回だけ、待って確かめる）
+        if (await page.locator(".why").count()) {
+          if (!waited) {
+            waited = true;
+            await page.waitForTimeout(3500);
+            assert.ok((await page.locator(".slot.right").count()) > 0, "時間では進まない");
+          }
+          await page.locator(".btn.next").click();
         }
       }).catch(async (e) => {
       await page.screenshot({ path: `${SHOTS}/${name}-f-fail.png` });
@@ -106,7 +116,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.waitForTimeout(300);
   assert.ok((await page.locator(".say").innerText()).startsWith("つながり：3年"));
   await shot("explain");
-  await press("つぎへ");
+  await page.locator(".btn.next").click();
   await page.locator(".slot.answer").first().waitFor();
   // 正解すると、しくみの一言が出る
   await clear();
