@@ -12,7 +12,7 @@ await page.addInitScript(() => new MutationObserver(() => document.querySelector
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.clock.install({ time: new Date("2026-12-18T09:00:00+09:00") });
-await page.goto(`http://localhost:${PORT}/?title=0`);
+await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
 const press = (t) => page.locator("button", { hasText: t }).first().click();
 const answer = async () => {
   await page.locator(".slot.answer").waitFor();
@@ -53,13 +53,14 @@ await answer();
 await page.locator(".slot.answer").waitFor();
 const before = await page.locator(".me .hp span").innerText();
 await page.clock.runFor(31_000);
-await page.locator(".say", { hasText: "時間切れ" }).waitFor();
+// しゅぎょうでは、時間切れのあと くわしい解説を出す（式とコメントは消す）
+await page.locator(".say .explain-doc").waitFor();
 assert.ok(await page.locator(".enemy .body.attack").count());
 await page.screenshot({ path: `${process.env.SHOTS ?? "shots"}/timeout.png` });
 assert.notEqual(await page.locator(".me .hp span").innerText(), before);
 // 答えを見せたまま待つ。「次の問題へ」で進む
 await page.clock.fastForward("00:03");
-assert.equal(await page.locator(".slot.timeout").count(), 1);
+assert.equal(await page.locator(".say .explain-doc").count(), 1);
 await page.locator(".btn.next").click();
 await page.locator(".slot.answer").waitFor();
 assert.equal((await page.locator(".slot.answer").innerText()).trim(), "");

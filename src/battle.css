@@ -101,3 +101,9 @@
 .say .why.big{font-size:17px;padding:8px 16px;margin:4px auto 8px;box-shadow:0 3px 0 #d9a33a}
 .play.doc .say{width:100%}
 @media(max-width:520px){.say .why.big{font-size:14px;padding:6px 12px}}
+/* 解説を読む時間：次の問題へ ボタンの場所に、金のゲージがたまっていく */
+.next-wait{position:relative;width:100%;min-height:76px;border-radius:22px;display:grid;place-items:center;overflow:hidden;font-size:20px;font-weight:800;color:var(--gold,#e8c25a);background:#10153a;border:3px solid #e8c25a66;box-sizing:border-box}
+.next-wait i{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(90deg,#e8c25a33,#e8c25a66);animation:readFill var(--wait,4s) linear forwards}
+.next-wait>:not(i){position:relative}
+@keyframes readFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.next-wait i{animation:none;opacity:.5}}

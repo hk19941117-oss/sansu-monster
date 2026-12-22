@@ -12,7 +12,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   const page = await browser.newPage({ viewport });
   await page.addInitScript(() => new MutationObserver(() => (document.querySelector(".invite.asking .btn:not(.main)")?.click(), document.querySelector(".slot.timeout") && document.querySelector(".btn.next")?.click())).observe(document, { childList: true, subtree: true }));
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
   const solve = async () => {
@@ -59,12 +59,12 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // もう1回で10問。きょうのたまごが かえる
   await press("たまごを見る").catch(() => {});
   await page.waitForTimeout(2500);
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   await press("しゅぎょう");
   await page.locator(".five .chip", { hasText: /^5$/ }).click();
   await press("かいし");
   await clear();
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   await page.locator(".daily-egg.ready").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-daily-ready.png`, fullPage: true });
   await page.locator(".daily-egg.ready").click();

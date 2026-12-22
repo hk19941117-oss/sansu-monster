@@ -13,7 +13,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
   await page.addInitScript(() => new MutationObserver(() => (document.querySelector(".invite.asking .btn:not(.main)")?.click(), document.querySelector(".slot.timeout") && document.querySelector(".btn.next")?.click())).observe(document, { childList: true, subtree: true }));
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
   // 九九「7×8＝□」、逆九九「□×7＝56」「3×□＝12」、わり算「56÷7＝□」
@@ -178,7 +178,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".tile[data-k=start]").waitFor();
   assert.equal(await page.locator(".hero").getAttribute("data-at"), String(await page.evaluate(() => [...document.querySelectorAll(".tile")].findIndex((t) => t.dataset.k === "start"))));
   // 無限タワー：3階までのぼって、あとはまちがえる。まちがいは答えを見せて次へ
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   await page.locator(".btn.adv").click();
   await page.locator(".tower-banner").click();
   await page.locator(".floor-tag.tower", { hasText: "1階" }).waitFor();

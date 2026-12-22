@@ -18,7 +18,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.addInitScript(() => {
     new MutationObserver(() => document.querySelectorAll(".invite.asking .btn:not(.main)").forEach((x) => x.click())).observe(document, { subtree: true, childList: true });
   });
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const shot = (s) => page.screenshot({ path: `${SHOTS}/${name}-f-${s}.png`, fullPage: true });
   /** 式から答えを出す。小数は [整数, 小数第一位] */
@@ -62,7 +62,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
           if (!waited) {
             waited = true;
             await page.waitForTimeout(3500);
-            assert.ok((await page.locator(".btn.next").count()) > 0, "時間では進まない");
+            assert.ok((await page.locator(".btn.next, .next-wait").count()) > 0, "時間では進まない");
             assert.equal(await page.locator(".formula").count(), 0, "正解のあとは式を消す");
             assert.equal(await page.locator(".say .explain-doc h3").count(), 4, "正解のあとも、くわしい解説を出す");
             await shot("right-doc");
@@ -134,11 +134,18 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   }
 
   // 3年の単元も、しゅぎょうでは、くわしい解説（前に習ったこと・考え方・たしかめ・この先）
+  // ここだけは、解説を読む時間を待つ ふつうの設定で開く
+  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.locator(".hud").waitFor();
   await practice("わり算");
   await page.waitForTimeout(2500);
   await page.keyboard.type("99");
   await page.keyboard.press("Enter");
   await press("解説");
+  await page.locator(".next-wait").waitFor();
+  await shot("explain3-wait");
+  assert.equal(await page.locator(".btn.next").count(), 0, "読む時間のあいだは、次の問題へ を出さない");
+  assert.equal(await page.locator(".play.doc .formula, .play.doc .ask-top, .play.doc .good").count(), 0, "解説の時は、式・タイマー・コメントを消す");
   await page.waitForTimeout(300);
   assert.equal(await page.locator(".explain-doc h3").count(), 4, "前に習ったこと・考え方・たしかめ・この先");
   assert.ok((await page.locator(".explain-doc").innerText()).includes("未来"), "この先で、未来の大陸とのつながりを出す");
@@ -147,6 +154,8 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.locator(".slot.answer").first().waitFor();
   await clear();
   await press("ここまで");
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
+  await page.locator(".hud").waitFor();
 
   // 小数のたし算・ひき算・分数・面積
   await practice("たし算・ひき算");

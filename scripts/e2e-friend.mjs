@@ -11,7 +11,7 @@ const errors = [];
 for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 820 }, phone: { width: 375, height: 667 } })) {
   const page = await browser.newPage({ viewport });
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
   const solve = async () => {

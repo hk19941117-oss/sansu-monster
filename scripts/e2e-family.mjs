@@ -11,7 +11,7 @@ const errors = [];
 for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 820 }, phone: { width: 375, height: 667 } })) {
   const page = await browser.newPage({ viewport });
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?title=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   /** その席の九九を解いて、数字ボタンで答える */
   const answer = async (seat) => {

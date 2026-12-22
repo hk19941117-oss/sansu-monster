@@ -84,7 +84,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   const fits = async (w) => (await apart(w), touch && assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${name}: ${w}で画面からはみ出す`));
 
   // スタート画面：ロゴとモンスターが出て、押すと始まる
-  await page.goto(url);
+  await page.goto(`${url}?wait=0`);
   await page.locator(".title .start").waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(900);
@@ -157,7 +157,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await type(97);
   await enter();
   await press("解説");
-  await slotIs("explain");
+  await page.locator(".explain-doc, .slot.explain").first().waitFor();
   await shot("7-explain");
   await noOverflow("explain");
   await fits("解説");
@@ -245,7 +245,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
         await enter();
       }
       await press("解説");
-      await slotIs("explain");
+      await page.locator(".explain-doc, .slot.explain").first().waitFor();
       await shot(`22-${unit}-${level + 1}-explain`);
       await noOverflow(`${unit} 解説`);
       await fits(`${unit} 解説`);

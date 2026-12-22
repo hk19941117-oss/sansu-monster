@@ -21,6 +21,8 @@ type Phase = "answer" | "choose" | "right" | "explain" | "timeout";
 type Typed = { v: string[]; at: number };
 const EMPTY: Typed = { v: [], at: 0 };
 type Done = { outcome: Outcome; again: boolean; inputs?: number[]; unit?: UnitId };
+/** ?wait=0 の時は、解説を読む時間を待たない（テスト用） */
+const READ_WAIT = typeof location !== "undefined" && new URLSearchParams(location.search).get("wait") === "0" ? 0 : 1;
 const PRAISE = { first: "{正解|せいかい}！", retry: "もう一度考えて、できたね！", hint: "ヒントを手がかりに、できたね！" } as const;
 
 type Props = { store: Store; session: Session; monster: Monster; onDone: () => void; onRest: () => void; onError: (e: unknown) => void };
@@ -82,6 +84,17 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     return () => clearTimeout(t);
   }, [phase, linked]);
   const rightDoc = why && phase === "right" && explain.text.startsWith("【");
+  // くわしい解説を出している時（式・コメント・タイマーは消して、解説だけを見せる）
+  const docMode = rightDoc || ((phase === "explain" || (phase === "timeout" && (linked || practice))) && explain.text.startsWith("【"));
+  // 「次の問題へ」は、解説を読む時間がたってから出す（長い解説ほど長く。2.5〜8秒）
+  const waitMs = docMode ? Math.min(8000, 2500 + explain.text.replace(/\|[^}]*\}|[{}]/g, "").length * 25) * READ_WAIT : 0;
+  const [readFor, setReadFor] = useState<{ q: unknown; ph: string } | null>(null);
+  useEffect(() => {
+    if (!docMode) return;
+    const t = setTimeout(() => setReadFor({ q: question, ph: phase }), waitMs);
+    return () => clearTimeout(t);
+  }, [docMode, waitMs, question, phase]);
+  const canNext = phase === "right" && linked && !why ? false : !docMode || (readFor?.q === question && readFor.ph === phase);
   const parts = unit.parts(question);
   const count = parts.length - 1;
   const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
@@ -251,6 +264,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           e.preventDefault();
           submit();
         }
+      } else if (!canNext) {
+        return;
       } else if (phase === "right" && (!won || linked) && e.key === "Enter" && !onButton) {
         e.preventDefault();
         void next();
@@ -258,7 +273,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
-  }, [phase, raws, typed.at, press, submit, next, won]);
+  }, [phase, raws, typed.at, press, submit, next, won, canNext]);
 
   const hint = hintStep > 0 ? hints[hintStep - 1] : null;
   const outcome = outcomeOf({ tries: inputs.length, hintSteps: hintStep, explained: false });
@@ -321,7 +336,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
       : "";
 
   return (
-    <main className={`play${rightDoc || ((phase === "explain" || (phase === "timeout" && (linked || practice))) && explain.text.startsWith("【")) ? " doc" : ""}`}>
+    <main className={`play${docMode ? " doc" : ""}`}>
       <header key={session.id} className={`arena rpg${session.boss ? " boss" : ""}${state.angry ? " angry" : ""}${hurt ? " shake" : ""}${wazaNow ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>
         <Backdrop />
         <div className="veil" aria-hidden />
@@ -408,7 +423,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
 
       <div className="board">
         <section className="ask">
-          <div className="ask-top">
+          {!docMode && <div className="ask-top">
             <div className={`timer${limit - used < Math.min(5000, limit / 3) ? " soon" : ""}`} role="timer" aria-label="のこり時間">
               <i style={{ width: `${phase === "answer" ? Math.max(0, 100 - (used / limit) * 100) : phase === "timeout" ? 0 : 100}%` }} />
             </div>
@@ -420,18 +435,18 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 ホワイトボード{strokes.length > 0 ? "（かいたよ）" : ""}
               </button>
             )}
-          </div>
-          {link && !tower && phase !== "explain" && !rightDoc && (
+          </div>}
+          {link && !tower && phase !== "explain" && !docMode && (
             <p className="bridge">
               <T>{`つながり：${link.from.replace(/（[^）]*）/g, "")}`}</T>
             </p>
           )}
-          {unit.lead && !rightDoc && (
+          {unit.lead && !docMode && (
             <p className="lead">
               <T>{unit.lead(question)}</T>
             </p>
           )}
-          {!rightDoc && <p className="formula" style={{ "--em": width, "--slot": `${slot}em` } as CSSProperties}>
+          {!docMode && <p className="formula" style={{ "--em": width, "--slot": `${slot}em` } as CSSProperties}>
             {parts.map((text, i) => (
               <Fragment key={i}>
                 {text && (
@@ -460,7 +475,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           </p>}
 
           <div className="say" role="status">
-            {phase === "right" && (
+            {phase === "right" && !docMode && (
               <p className="good">
                 <T>{won ? `${enemy.name}をたおした！` : PRAISE[outcome as keyof typeof PRAISE]}</T>
               </p>
@@ -475,7 +490,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
             )}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
             {phase === "explain" && (explain.text.startsWith("【") ? <ExplainDoc text={explain.text} /> : <p><T>{explain.text}</T></p>)}
-            {phase === "timeout" && (
+            {phase === "timeout" && !docMode && (
               <p>
                 <b>{miss === "wrong" ? "ざんねん！" : "時間切れ！"}</b>
                 <T>{`　答えは、${unit.full(question)}。${tower ? "" : "あとで、もう一度出るよ。"}`}</T>
@@ -532,6 +547,13 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               >
                 <T>{"{正解|せいかい}と{解説|かいせつ}を見る"}</T>
               </Btn>
+            </div>
+          ) : (phase === "explain" || (phase === "timeout" && !tower) || (phase === "right" && linked)) && !canNext ? (
+            <div key={`${phase}${docMode}`} className="next-wait" role="status" style={{ "--wait": `${waitMs}ms` } as CSSProperties}>
+              <i />
+              <span>
+                <T>{"よく{読|よ}んでね"}</T>
+              </span>
             </div>
           ) : phase === "explain" || (phase === "timeout" && !tower) || (phase === "right" && linked) ? (
             <Btn kind="main" className="next" autoFocus onClick={() => void next()}>

@@ -13,7 +13,23 @@ const mix = (c: string, to: string, t: number) => {
   return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join("");
 };
 
-export function heroRealSvg(look: HeroLook, uid: string): string {
+/** 主人公の かき方（頭の大きさ・体の長さ・顔のかき方・ぼうし） */
+export type HeroStyle = { head: number; body: number; wide: number; face: "real" | "anime"; hat?: boolean };
+export const HERO_STYLES: Record<string, HeroStyle> = {
+  real: { head: 1.16, body: 1, wide: 1, face: "real" },
+  A: { head: 1.4, body: 0.84, wide: 1.1, face: "anime" },
+  B: { head: 1.28, body: 0.95, wide: 1.04, face: "anime" },
+  C: { head: 1.6, body: 0.64, wide: 1.2, face: "anime", hat: true },
+};
+/** その かき方の時の、絵のはんい（頭の上から足もとまで） */
+export function heroView(st: HeroStyle): { view: string; ratio: number } {
+  const chin = 230 - (230 - 66) * st.body;
+  const top = Math.floor(chin - (66 - (st.hat ? 6 : 8)) * st.head) - 3;
+  const h = 240 - top;
+  return { view: `0 ${top} 120 ${h}`, ratio: h / 120 };
+}
+
+export function heroRealSvg(look: HeroLook, uid: string, st: HeroStyle = HERO_STYLES.real): string {
   const hc = HAIR_COLORS[look.hairColor] ?? HAIR_COLORS[0];
   const sk = SKINS[look.skin] ?? SKINS[0];
   const cl = CLOTHES[look.clothes] ?? CLOTHES[1];
@@ -29,14 +45,18 @@ export function heroRealSvg(look: HeroLook, uid: string): string {
   const ell = (x: number, y: number, rx: number, ry: number) => `M${x - rx} ${y}A${rx} ${ry} 0 1 1 ${x + rx} ${y}A${rx} ${ry} 0 1 1 ${x - rx} ${y}Z`;
   const skInk = mix(sk, "#3a1e1e", 0.55);
 
-  out += `<ellipse cx="60" cy="231" rx="36" ry="5.5" fill="#000" opacity=".28"/>`;
+  out += `<ellipse cx="60" cy="231" rx="${36 * st.wide}" ry="5.5" fill="#000" opacity=".28"/>`;
+  // 体は足もとを中心に、頭は あごを中心に、かき方に合わせて大きさをかえる
+  const chin = 230 - (230 - 66) * st.body;
+  const BODY = `<g transform="translate(60 230) scale(${st.wide} ${st.body}) translate(-60 -230)">`;
+  const HEAD = `<g transform="translate(60 ${chin}) scale(${st.head}) translate(-60 -66)">`;
+  out += BODY;
   // マント（うしろ）
   part("M40 76C28 110 21 168 18 214C38 222 82 222 102 214C99 168 92 110 80 76Z", cape);
   line("M42 118C37 156 35 188 34 214", mix(cape, "#000", 0.35), 1.2, 0.7);
   line("M78 118C83 156 85 188 86 214", mix(cape, "#000", 0.35), 1.2, 0.7);
   line("M60 150V218", mix(cape, "#000", 0.35), 1, 0.5);
-  // 頭は、あごを中心に すこし大きく（顔が はっきり見えるように）
-  const HEAD = `<g transform="translate(60 66) scale(1.16) translate(-60 -66)">`;
+  out += "</g>";
   // かみ（うしろ）
   out += HEAD;
   if (look.hair !== 0) part("M41 42C40 18 80 18 79 42V58H41Z", hc);
@@ -47,6 +67,7 @@ export function heroRealSvg(look: HeroLook, uid: string): string {
   }
   if (look.hair === 3) part("M73 28C91 28 98 52 93 80C91 90 84 90 84 81C87 63 84 46 71 38Z", hc);
   out += "</g>";
+  out += BODY;
   // さや（体のうしろ、右の こしに）
   part("M84 116L104 194L99 197L80 119Z", "#4a3326");
   part("M99 194L104 192L106 198L101 200Z", gold, { w: 1 });
@@ -92,25 +113,45 @@ export function heroRealSvg(look: HeroLook, uid: string): string {
   line("M86 84C83 80 78 79 75 80", "#ffffff", 1.1, 0.4);
   part(ell(50, 80, 2.6, 2.6), gold, { w: 1 });
   part(ell(70, 80, 2.6, 2.6), gold, { w: 1 });
+  out += "</g>";
   // みみ・かお
   out += HEAD;
   part(ell(43.2, 46, 3, 5), sk, { line: skInk, w: 1.2 });
   part(ell(76.8, 46, 3, 5), sk, { line: skInk, w: 1.2 });
-  part("M43 41C43 26 51 21 60 21S77 26 77 41C77 53 72 62 64.5 66.5C61.5 68 58.5 68 55.5 66.5C48 62 43 53 43 41Z", sk, { line: skInk, w: 1.3 });
-  // め（白め・こい色のひとみ・ひかり）・まゆ
+  const anime = st.face === "anime";
+  part(anime ? "M42 41C42 26 50 20 60 20S78 26 78 41C78 55 71 65.5 60 66.5C49 65.5 42 55 42 41Z" : "M43 41C43 26 51 21 60 21S77 26 77 41C77 53 72 62 64.5 66.5C61.5 68 58.5 68 55.5 66.5C48 62 43 53 43 41Z", sk, { line: skInk, w: 1.3 });
   const iris = mix(hc, "#2a1a14", 0.35);
-  for (const x of [52, 68]) {
-    out += `<ellipse cx="${x}" cy="46.5" rx="4.4" ry="3.3" fill="#fff"/>`;
-    out += `<ellipse cx="${x + (x < 60 ? 0.4 : -0.4)}" cy="46.6" rx="2.7" ry="3.1" fill="${iris}"/><circle cx="${x + (x < 60 ? 0.4 : -0.4)}" cy="46.8" r="1.3" fill="#120c10"/>`;
-    out += `<circle cx="${x + 1.4}" cy="45.4" r="1" fill="#fff"/>`;
+  if (anime) {
+    // 大きな まるい目：白め・下が明るい ひとみ・ひかり2つ。まゆは細く、やさしい山なり
+    const eye = mix(hc === HAIR_COLORS[0] ? "#5a3a26" : hc, "#3a2416", 0.3);
+    for (const x of [51.5, 68.5]) {
+      const id = `${uid}e${x}`, cx = x + (x < 60 ? 0.5 : -0.5);
+      defs += `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(eye, "#000", 0.3)}"/><stop offset="1" stop-color="${mix(eye, "#ffd9a0", 0.45)}"/></linearGradient>`;
+      out += `<ellipse cx="${x}" cy="48.6" rx="5.4" ry="6.2" fill="#fff"/>`;
+      out += `<ellipse cx="${cx}" cy="49.2" rx="4.3" ry="5.4" fill="url(#${id})"/><ellipse cx="${cx}" cy="49.6" rx="2" ry="2.5" fill="#1a1010"/>`;
+      out += `<circle cx="${x + 1.7}" cy="46.8" r="2" fill="#fff"/><circle cx="${x - 1.4}" cy="52" r=".9" fill="#fff"/>`;
+      out += `<path d="M${x - 5.6} 46.6Q${x} 39.2 ${x + 5.6} 46.6" fill="none" stroke="#2a1a1e" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+    line("M47.6 39.6Q51.5 37.4 55.4 39.2", mix(hc, "#000", 0.25), 1.1);
+    line("M64.6 39.2Q68.5 37.4 72.4 39.6", mix(hc, "#000", 0.25), 1.1);
+    // にっこり口（少し開けて、したが見える）
+    out += `<path d="M56 57.4Q60 62.6 64 57.4Q60 58.6 56 57.4Z" fill="#a8434a" stroke="#7a2e36" stroke-width=".9" stroke-linejoin="round"/><path d="M57.8 59.9Q60 61.3 62.2 59.9Q60 59 57.8 59.9Z" fill="#ff8f9a"/>`;
+    out += `<ellipse cx="46.5" cy="56" rx="4" ry="2.2" fill="#ff7d93" opacity=".42"/><ellipse cx="73.5" cy="56" rx="4" ry="2.2" fill="#ff7d93" opacity=".42"/>`;
+  } else {
+    // め（白め・こい色のひとみ・ひかり）・まゆ
+    for (const x of [52, 68]) {
+      out += `<ellipse cx="${x}" cy="46.5" rx="4.4" ry="3.3" fill="#fff"/>`;
+      out += `<ellipse cx="${x + (x < 60 ? 0.4 : -0.4)}" cy="46.6" rx="2.7" ry="3.1" fill="${iris}"/><circle cx="${x + (x < 60 ? 0.4 : -0.4)}" cy="46.8" r="1.3" fill="#120c10"/>`;
+      out += `<circle cx="${x + 1.4}" cy="45.4" r="1" fill="#fff"/>`;
+    }
+    line("M47.2 44.8Q52 41.6 56.8 44.4", "#2a1a1e", 1.6);
+    line("M63.2 44.4Q68 41.6 72.8 44.8", "#2a1a1e", 1.6);
+    line("M47 39.2Q51.5 37 56 38.4", mix(hc, "#000", 0.3), 1.7);
+    line("M64 38.4Q68.5 37 73 39.2", mix(hc, "#000", 0.3), 1.7);
+    line("M60.3 49.5L59.2 54.3L61.3 54.8", skInk, 1, 0.6);
+    line("M56.6 59Q60 61.2 63.4 59", "#9a4e48", 1.5);
+    out += `<ellipse cx="49" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a9e" opacity=".22"/><ellipse cx="71" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a9e" opacity=".22"/>`;
   }
-  line("M47.2 44.8Q52 41.6 56.8 44.4", "#2a1a1e", 1.6);
-  line("M63.2 44.4Q68 41.6 72.8 44.8", "#2a1a1e", 1.6);
-  line("M47 39.2Q51.5 37 56 38.4", mix(hc, "#000", 0.3), 1.7);
-  line("M64 38.4Q68.5 37 73 39.2", mix(hc, "#000", 0.3), 1.7);
-  line("M60.3 49.5L59.2 54.3L61.3 54.8", skInk, 1, 0.6);
-  line("M56.6 59Q60 61.2 63.4 59", "#9a4e48", 1.5);
-  out += `<ellipse cx="49" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a9e" opacity=".22"/><ellipse cx="71" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a9e" opacity=".22"/>`;
   // 前がみ
   const front = [
     "M41 42C39 24 50 17 61 17C72 17 81 24 79 42C77 36 74 33 71 32L69 38L65 31L60 37L56 30L52 37L49 32C45 34 42 37 41 42Z",
@@ -129,6 +170,13 @@ export function heroRealSvg(look: HeroLook, uid: string): string {
     part(ell(78, 43, 2.8, 2.8), gold, { w: 1 });
   }
   if (look.hair === 3) part(ell(75, 31, 2.8, 2.8), gold, { w: 1 });
+  if (st.hat) {
+    // ぼうけんしゃの ぼうし（羽つき）
+    part("M30 33C30 29 36 27 42 27C44 14 52 9 60 9S76 14 78 27C84 27 90 29 90 33C90 36 84 37 60 37S30 36 30 33Z", cl);
+    part("M42 27C52 30 68 30 78 27L78.5 31C68 34 52 34 41.5 31Z", leather, { w: 1.1 });
+    part("M74 26C82 16 90 12 95 10C94 17 88 26 78 30Z", "#fff4cf", { w: 1.1, line: "#b8945a" });
+    line("M76 28C83 21 89 15 94 11", "#b8945a", 0.9);
+  }
   out += "</g>";
   return `<defs>${defs}</defs>${out}`;
 }
