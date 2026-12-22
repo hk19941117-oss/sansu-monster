@@ -62,7 +62,10 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
           if (!waited) {
             waited = true;
             await page.waitForTimeout(3500);
-            assert.ok((await page.locator(".slot.right").count()) > 0, "時間では進まない");
+            assert.ok((await page.locator(".btn.next").count()) > 0, "時間では進まない");
+            assert.equal(await page.locator(".formula").count(), 0, "正解のあとは式を消す");
+            assert.equal(await page.locator(".say .explain-doc h3").count(), 4, "正解のあとも、くわしい解説を出す");
+            await shot("right-doc");
           }
           await page.locator(".btn.next").click();
         }

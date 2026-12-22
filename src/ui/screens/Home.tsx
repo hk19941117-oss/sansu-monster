@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
@@ -9,6 +10,7 @@ import { Scene } from "../Scene";
 import { Hero } from "../Hero";
 import { ENEMIES, type EnemyId } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
+import { SPECIES } from "../../monsters/catalog";
 import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
 import { titleOf } from "../../engine/titles";
@@ -69,12 +71,26 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
   return (
     <main className={`home theme-${theme}`}>
       <Scene theme={theme}>
-        <section className="window hud">
+        {/* 場面のかざり：わく・光の柱・まほうじんの台・光のつぶ */}
+        <span className="scene-fx" aria-hidden>
+          <i className="spot" />
+          <i className="motes" />
+          <i className="altar" style={{ "--el": ELEMENTS[SPECIES[m.species].type].color } as CSSProperties} />
+        </span>
+        <section className="window hud" style={{ "--el": ELEMENTS[SPECIES[m.species].type].color } as CSSProperties}>
+          <span className="crest" aria-hidden>
+            <T>{egg ? "？" : ELEMENTS[SPECIES[m.species].type].name}</T>
+          </span>
           <div className="who">
             <h1>
               <T>{form.name}</T>
             </h1>
-            {!egg && <b>レベル {p.growth.level}</b>}
+            {!egg && (
+              <b className="lv">
+                <small>Lv</small>
+                {p.growth.level}
+              </b>
+            )}
           </div>
           {titleOf(settings.title) && (
             <p className="hud-title">

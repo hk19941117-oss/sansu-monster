@@ -97,3 +97,7 @@
 .play.doc .board{flex:1 1 0;min-height:0}
 .play.doc .ask{display:flex;flex-direction:column;align-items:center;min-height:0;max-height:100%;overflow-y:auto;align-self:stretch;overscroll-behavior:contain}
 .play.doc .ask>*{flex-shrink:0;max-width:100%}
+/* 正解のあとの しくみ：大きく目立たせて、その下に くわしい解説 */
+.say .why.big{font-size:17px;padding:8px 16px;margin:4px auto 8px;box-shadow:0 3px 0 #d9a33a}
+.play.doc .say{width:100%}
+@media(max-width:520px){.say .why.big{font-size:14px;padding:6px 12px}}

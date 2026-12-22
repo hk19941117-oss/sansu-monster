@@ -73,6 +73,15 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // 未来の大陸の問題：3年のどの学習とつながっているか。正解した時は、しくみの一言を出す
   const link = unit.bridge?.(question) ?? null;
   const linked = !!link && session.setting.mode !== "tower";
+  // 未来の大陸で正解した時：こうげきを見せてから、しくみのくわしい解説を出す（式は消す）
+  const [why, setWhy] = useState(false);
+  useEffect(() => {
+    setWhy(false);
+    if (phase !== "right" || !linked) return;
+    const t = setTimeout(() => setWhy(true), 1100);
+    return () => clearTimeout(t);
+  }, [phase, linked]);
+  const rightDoc = why && phase === "right" && explain.text.startsWith("【");
   const parts = unit.parts(question);
   const count = parts.length - 1;
   const raws = Array.from({ length: count }, (_, i) => typed.v[i] ?? "");
@@ -312,7 +321,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
       : "";
 
   return (
-    <main className={`play${(phase === "explain" || (phase === "timeout" && (linked || practice))) && explain.text.startsWith("【") ? " doc" : ""}`}>
+    <main className={`play${rightDoc || ((phase === "explain" || (phase === "timeout" && (linked || practice))) && explain.text.startsWith("【")) ? " doc" : ""}`}>
       <header key={session.id} className={`arena rpg${session.boss ? " boss" : ""}${state.angry ? " angry" : ""}${hurt ? " shake" : ""}${wazaNow ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>
         <Backdrop />
         <div className="veil" aria-hidden />
@@ -412,17 +421,17 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               </button>
             )}
           </div>
-          {link && !tower && phase !== "explain" && (
+          {link && !tower && phase !== "explain" && !rightDoc && (
             <p className="bridge">
               <T>{`つながり：${link.from.replace(/（[^）]*）/g, "")}`}</T>
             </p>
           )}
-          {unit.lead && (
+          {unit.lead && !rightDoc && (
             <p className="lead">
               <T>{unit.lead(question)}</T>
             </p>
           )}
-          <p className="formula" style={{ "--em": width, "--slot": `${slot}em` } as CSSProperties}>
+          {!rightDoc && <p className="formula" style={{ "--em": width, "--slot": `${slot}em` } as CSSProperties}>
             {parts.map((text, i) => (
               <Fragment key={i}>
                 {text && (
@@ -448,7 +457,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                   ))}
               </Fragment>
             ))}
-          </p>
+          </p>}
 
           <div className="say" role="status">
             {phase === "right" && (
@@ -457,9 +466,12 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               </p>
             )}
             {phase === "right" && link && !tower && (
-              <p className="why">
+              <p className={`why${rightDoc ? " big" : ""}`}>
                 <T>{`しくみ：${link.why}`}</T>
               </p>
+            )}
+            {rightDoc && (
+              <ExplainDoc text={explain.text} />
             )}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
             {phase === "explain" && (explain.text.startsWith("【") ? <ExplainDoc text={explain.text} /> : <p><T>{explain.text}</T></p>)}

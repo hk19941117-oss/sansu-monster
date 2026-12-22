@@ -89,3 +89,44 @@
 .home .hero-btn{position:relative;left:auto;bottom:auto;align-self:flex-end;margin:0 -12px max(4cqh,30px) 0;z-index:1}
 .home .hero-btn .avatar-kid{width:clamp(110px,19dvh,180px)}
 @media (max-width:520px){.home .hero-btn{left:auto;margin-right:-8px}.home .hero-btn .avatar-kid{width:104px}}
+
+/* ===== 場面をかっこよく：わく・光の柱・まほうじんの台・光のつぶ ===== */
+.home>.scene{overflow:hidden;isolation:isolate}
+.scene-fx{position:absolute;inset:0;pointer-events:none;z-index:0}
+.scene-fx i{position:absolute;display:block}
+/* 金のわく（内がわに2本の線）と、まわりのかげ */
+.home>.scene::after{content:"";position:absolute;inset:10px;z-index:1;pointer-events:none;border:2px solid #e8c25a99;border-radius:18px;box-shadow:inset 0 0 0 5px #10153a88,inset 0 0 0 6.5px #e8c25a44,inset 0 0 90px 30px rgb(6 8 26/.55)}
+/* 上からさす光の柱 */
+.scene-fx .spot{left:50%;bottom:4%;width:min(78%,560px);height:96%;translate:-50% 0;background:linear-gradient(to bottom,transparent,rgb(255 230 160/.10) 35%,rgb(255 230 160/.22));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);filter:blur(6px);animation:spotSway 7s ease-in-out infinite alternate}
+@keyframes spotSway{from{opacity:.75}to{opacity:1}}
+/* のぼる光のつぶ */
+.scene-fx .motes{inset:0;background-image:radial-gradient(circle,#fff6 0 1.5px,transparent 2px),radial-gradient(circle,#ffe08a88 0 1.2px,transparent 1.8px);background-size:130px 150px,90px 110px;background-position:0 0,45px 60px;animation:motes 12s linear infinite;opacity:.7;mask-image:linear-gradient(to top,#000 40%,transparent)}
+@keyframes motes{to{background-position:0 -150px,45px -50px}}
+/* 足もとの まほうじん：ぞくせいの色の光と、ゆっくり回る2重の輪 */
+.scene-fx .altar{left:50%;bottom:max(1%,8px);width:min(86%,620px);aspect-ratio:1;translate:-50% 0;scale:1 .26;transform-origin:50% 100%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--el) 55%,#ffe08a) 0%,color-mix(in srgb,var(--el) 30%,transparent) 45%,transparent 100%);opacity:.95}
+.scene-fx .altar::before,.scene-fx .altar::after{content:"";position:absolute;border-radius:50%;inset:7%;border:3px dashed #ffe08acc;animation:ring 40s linear infinite}
+.scene-fx .altar::after{inset:20%;border:3px solid #ffe08a88;box-shadow:0 0 22px 3px #ffe08a55,inset 0 0 18px #ffe08a44;outline:2px dotted #ffe08a66;outline-offset:-26px;animation-direction:reverse;animation-duration:60s}
+@keyframes ring{to{rotate:360deg}}
+.home .buddy,.home .hero-btn{z-index:2}
+
+/* ===== 名前の板：左にぞくせいの紋章、名前、金のレベル ===== */
+.hud{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:10px 16px 10px 12px;border-radius:14px;background:linear-gradient(160deg,#232c6cf5,#10153af5 70%);overflow:hidden}
+.hud::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgb(255 255 255/.07) 50%,transparent 60%);pointer-events:none}
+.hud>*:not(.crest){grid-column:2;min-width:0}
+.hud .crest{grid-column:1;grid-row:1/span 6;align-self:center;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;font-weight:800;font-size:22px;line-height:1;color:#fff;text-shadow:0 2px 0 rgb(0 0 0/.35);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--el) 60%,#fff),var(--el) 55%,color-mix(in srgb,var(--el) 60%,#000));border:3px solid var(--gold);box-shadow:0 0 0 2px #10153a,0 0 16px color-mix(in srgb,var(--el) 70%,transparent)}
+.hud .crest rt{font-size:.42em;color:#fff}
+.hud .who{flex-wrap:nowrap;align-items:center}
+.hud .who h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .who .lv{flex:none;display:inline-flex;align-items:baseline;gap:2px;padding:0 10px;border-radius:999px;font-size:20px;line-height:1.35;color:#2a1d10;background:linear-gradient(#ffe9a8,#e8c25a 60%,#c89a3a);box-shadow:0 2px 0 #8a6420,inset 0 1px 0 #fff8}
+.hud .who .lv small{font-size:12px;font-weight:800}
+.hud .bar{height:10px;border-radius:6px;border:1.5px solid #e8c25a88;background:#0b1030;overflow:hidden}
+.hud .bar>*{background:linear-gradient(90deg,#e8c25a,#ffe9a8 60%,#e8c25a)!important}
+.hud .bond{display:flex;align-items:center;gap:1px;flex-wrap:nowrap}
+.hud .bond small{margin-right:6px}
+@media (max-width:520px){
+  .hud{padding:6px 10px 7px 8px;column-gap:9px}
+  .hud .crest{width:44px;height:44px;font-size:17px}
+  .hud .who .lv{font-size:16px;padding:0 8px}
+  .scene-fx .altar{width:96%}
+  .home>.scene::after{inset:6px;border-radius:14px}
+}
