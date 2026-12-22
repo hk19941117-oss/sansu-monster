@@ -32,6 +32,7 @@ export const TRAIN: Record<UnitId, { stat: Stat; waza: string }> = {
   oki: { stat: "atk", waza: "メガトンパンチ" },
   menseki: { stat: "hp", waza: "スクエアウォール" },
   jikan: { stat: "hp", waza: "クロノスフィア" },
+  shotashi: { stat: "hp", waza: "てんてんウェーブ" },
   mirai: { stat: "atk", waza: "みらいのつるぎ" },
 };
 

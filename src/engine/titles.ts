@@ -35,6 +35,7 @@ const MASTER: [UnitId, string][] = [
   ["oki", "{大|おお}きな数の{王|おう}"],
   ["menseki", "{面積|めんせき}の{建築家|けんちくか}"],
   ["jikan", "時をあやつる{者|もの}"],
+  ["shotashi", "小数点の{守|まも}り{手|て}"],
 ];
 
 export const TITLES: Title[] = [

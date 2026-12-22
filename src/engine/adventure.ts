@@ -4,7 +4,8 @@ import type { Level, PracticeSetting, UnitId } from "./types";
 
 /** 冒険のダンジョン。練習ごとに1つ。5階がボス */
 /** land "mirai" は未来の大陸（これから習う問題）。はじまりの大陸の10のメダルがそろうと、わたれる */
-export type Dungeon = { id: string; unit: UnitId; name: string; element: ElementId | null; boss: string; land?: "mirai"; grade?: string };
+/** seed：迷路の形を決める番号。あとからならび順を変えても、迷路が変わらないように持っておく */
+export type Dungeon = { id: string; unit: UnitId; name: string; element: ElementId | null; boss: string; land?: "mirai"; grade?: string; seed?: number };
 export const DUNGEONS: Dungeon[] = [
   { id: "kuku", unit: "kuku", name: "九九の{塔|とう}", element: "honoo", boss: "rantanta" },
   { id: "gyaku", unit: "gyaku", name: "{逆|ぎゃく}九九の{洞|どう}くつ", element: "denki", boss: "uturun" },
@@ -19,15 +20,16 @@ export const DUNGEONS: Dungeon[] = [
   // 10のダンジョンのメダルがそろうと出てくる、うらのダンジョン。はじめから強さ★5
   { id: "ura", unit: "mix", name: "まぼろしの{迷宮|めいきゅう}", element: null, boss: "randosero" },
   // 未来の大陸。うしろに足していく（迷路の形は、ならび順で決まる）
-  { id: "m-kake2", unit: "kake2", name: "かけ算の{火山|かざん}", element: "honoo", boss: "juwachuuka", land: "mirai", grade: "3年" },
-  { id: "m-bunsu", unit: "bunsu", name: "分数の{花園|はなぞの}", element: "kusa", boss: "tsumikyassuru", land: "mirai", grade: "3年・6年" },
-  { id: "m-oki", unit: "oki", name: "大きな数の{砂漠|さばく}", element: "tsuchi", boss: "dorodangoorudo", land: "mirai", grade: "3年・4年" },
-  { id: "m-jikan", unit: "jikan", name: "時の{神殿|しんでん}", element: "denki", boss: "tokeitou", land: "mirai", grade: "3年〜6年" },
-  { id: "m-waru10", unit: "waru10", name: "わり算の{湖|みずうみ}", element: "mizu", boss: "ootakin", land: "mirai", grade: "4年" },
-  { id: "m-menseki", unit: "menseki", name: "{面積|めんせき}の{都|みやこ}", element: "tetsu", boss: "makijakun", land: "mirai", grade: "4年" },
-  { id: "m-shokake", unit: "shokake", name: "小数の{空|そら}", element: "kaze", boss: "kikyuun", land: "mirai", grade: "4年・5年" },
-  { id: "m-showari", unit: "showari", name: "小数の{氷河|ひょうが}", element: "koori", boss: "hyougan", land: "mirai", grade: "4年・5年" },
-  { id: "m-mirai", unit: "mirai", name: "{未来|みらい}の{王城|おうじょう}", element: null, boss: "randoseroodo", land: "mirai", grade: "3年〜6年" },
+  { id: "m-kake2", seed: 11, unit: "kake2", name: "かけ算の{火山|かざん}", element: "honoo", boss: "juwachuuka", land: "mirai", grade: "3年" },
+  { id: "m-shotashi", seed: 20, unit: "shotashi", name: "小数の{浜辺|はまべ}", element: "mizu", boss: "awabukuron", land: "mirai", grade: "3年" },
+  { id: "m-bunsu", seed: 12, unit: "bunsu", name: "分数の{花園|はなぞの}", element: "kusa", boss: "tsumikyassuru", land: "mirai", grade: "3年・6年" },
+  { id: "m-oki", seed: 13, unit: "oki", name: "大きな数の{砂漠|さばく}", element: "tsuchi", boss: "dorodangoorudo", land: "mirai", grade: "3年・4年" },
+  { id: "m-jikan", seed: 14, unit: "jikan", name: "時の{神殿|しんでん}", element: "denki", boss: "tokeitou", land: "mirai", grade: "3年〜6年" },
+  { id: "m-waru10", seed: 15, unit: "waru10", name: "わり算の{湖|みずうみ}", element: "mizu", boss: "ootakin", land: "mirai", grade: "4年" },
+  { id: "m-menseki", seed: 16, unit: "menseki", name: "{面積|めんせき}の{都|みやこ}", element: "tetsu", boss: "makijakun", land: "mirai", grade: "4年" },
+  { id: "m-shokake", seed: 17, unit: "shokake", name: "小数の{空|そら}", element: "kaze", boss: "kikyuun", land: "mirai", grade: "4年・5年" },
+  { id: "m-showari", seed: 18, unit: "showari", name: "小数の{氷河|ひょうが}", element: "koori", boss: "hyougan", land: "mirai", grade: "4年・5年" },
+  { id: "m-mirai", seed: 19, unit: "mirai", name: "{未来|みらい}の{王城|おうじょう}", element: null, boss: "randoseroodo", land: "mirai", grade: "3年〜6年" },
 ];
 /** はじまりの大陸（3年の問題）の10のダンジョン */
 export const isHome = (d: Dungeon) => !d.land && d.id !== "ura";
@@ -72,8 +74,9 @@ export function caveOf(d: Dungeon): Cave {
   const hit = caves.get(d.id);
   if (hit) return hit;
   // 道のり（入口→かぎ→ボス）がどのダンジョンでも同じくらいになるまで、作り直す
-  let cave = build(DUNGEONS.indexOf(d) * 7919 + 101);
-  for (let k = 1; k < 200 && !(cave.route >= 30 && cave.route <= 40 && cave.keyToBoss >= 10); k++) cave = build(DUNGEONS.indexOf(d) * 7919 + 101 + k * 31);
+  const n = d.seed ?? DUNGEONS.indexOf(d);
+  let cave = build(n * 7919 + 101);
+  for (let k = 1; k < 200 && !(cave.route >= 30 && cave.route <= 40 && cave.keyToBoss >= 10); k++) cave = build(n * 7919 + 101 + k * 31);
   const out = { w: cave.w, h: cave.h, tiles: cave.tiles, start: cave.start };
   caves.set(d.id, out);
   return out;

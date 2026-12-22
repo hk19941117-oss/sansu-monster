@@ -48,9 +48,12 @@ describe("未来の大陸の問題", () => {
     expect(val(UNITS.jikan.answer(q("jikan", { a: 1, b: 20, conv: "ms" })))).toBe(80);
     expect(val(UNITS.jikan.answer(q("jikan", { a: 15, b: 0, conv: "dh" })))).toBe(90);
     expect(val(UNITS.jikan.answer(q("jikan", { a: 1, b: 4, conv: "fh" })))).toBe(15);
+    expect(near(val(UNITS.shotashi.answer(q("shotashi", { a: 24, b: 18 }))), 4.2)).toBe(true);
+    expect(near(val(UNITS.shotashi.answer(q("shotashi", { a: 50, b: 13, blank: "back" }))), 3.7)).toBe(true);
+    expect(UNITS.shotashi.full(q("shotashi", { a: 50, b: 13, blank: "back" }))).toBe("5−1.3＝3.7");
   });
   it("小数の答えは、小数第一位までで、整数にならない（x.0 にならない）", () => {
-    for (const id of ["shokake", "showari"] as const)
+    for (const id of ["shokake", "showari", "shotashi"] as const)
       for (const level of [1, 2, 3] as const)
         for (const q of UNITS[id].generate({ unit: id, level, dans: [], count: 200 }, Math.random)) {
           const a = UNITS[id].answer(q);

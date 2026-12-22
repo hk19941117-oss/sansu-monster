@@ -32,6 +32,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
       const n = lead.match(/\d+/g).map(Number);
       return /正方形/.test(lead) ? n.at(-1) ** 2 : n[0] * n[1];
     }
+    if ((m = f.match(/^([\d.]+)([＋−])([\d.]+)＝/))) return Math.round((m[2] === "＋" ? Number(m[1]) + Number(m[3]) : Number(m[1]) - Number(m[3])) * 10) / 10;
     if ((m = f.match(/^([\d.]+)([×÷])([\d.]+)＝/))) return m[2] === "×" ? Number(m[1]) * Number(m[3]) : Number(m[1]) / Number(m[3]);
     throw new Error(`わからない式: ${f}`);
   };
@@ -99,7 +100,11 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
     await press("ホームへ");
   }
 
-  // 分数・面積
+  // 小数のたし算・ひき算・分数・面積
+  await practice("たし算・ひき算");
+  await shot("shotashi");
+  await clear();
+  await press("ここまで");
   await practice("分数");
   await shot("bunsu");
   await clear();

@@ -42,7 +42,7 @@ export const GAME = {
   /** 1問の制限時間（秒）。むずかしさ（1〜3）ごとの長さに、練習ごとの倍率をかける。時間切れはHPが減って次の問題へ */
   time: {
     base: { 1: 15, 2: 10, 3: 8 } as Record<number, number>,
-    pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1, kake2: 1.8, waru10: 1.5, shokake: 1.6, showari: 1.6, bunsu: 1.5, oki: 1.5, menseki: 1.6, jikan: 1.8, mirai: 1.6 } as Record<string, number>,
+    pace: { kuku: 1, gyaku: 1, nanju: 1.2, tashizan: 1.3, hikizan: 1.3, warizan: 1.3, amari: 1.6, tani: 1.6, tokei: 1.8, mix: 1, kake2: 1.8, waru10: 1.5, shokake: 1.6, showari: 1.6, bunsu: 1.5, oki: 1.5, menseki: 1.6, jikan: 1.8, shotashi: 1.6, mirai: 1.6 } as Record<string, number>,
   },
   /** 冒険：1〜5階のむずかしさ、問題の数、次の階へ進む時に回復するHP、ボスにまぜる苦手な問題の数 */
   adventure: { levels: [1, 1, 2, 2, 3], floorCount: 5, bossCount: 15, heal: 20, bossWeak: 5, trueCount: 20 },

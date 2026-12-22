@@ -154,6 +154,45 @@ export const showari: UnitModule = {
   },
 };
 
+/* ===== 小数のたし算・ひき算（3年）：0.1 が何こ分かで、たし算・ひき算（筆算は小数点をそろえる） ===== */
+// a・b：0.1 が何こ分か（2.4 → 24）。blank "back" はひき算。整数（50 など）は「5」と書く
+const sd = (n: number) => (n % 10 === 0 ? `${n / 10}` : dec(n));
+const sub = (q: Question) => q.blank === "back";
+const sAns = (q: Question) => (sub(q) ? q.a - q.b : q.a + q.b);
+export const shotashi: UnitModule = {
+  id: "shotashi",
+  grade: 3,
+  name: "小数の{}たし算・ひき算",
+  xpKind: "written",
+  levels: ["0.3＋0.4など", "2.4＋1.8など", "5−1.3など"],
+  dans: false,
+  timed: () => true,
+  slot: 1.35,
+  maxLength: [2, 1],
+  skillOf: (q) => `shotashi:${sub(q) ? "sub" : "add"}:${q.a >= 10 || q.b >= 10 ? "big" : "small"}`,
+  itemOf: (q) => `shotashi:${q.a}${sub(q) ? "-" : "+"}${q.b}`,
+  parts: (q) => DEC_PARTS(`${sd(q.a)}${sub(q) ? "−" : "＋"}${sd(q.b)}＝`),
+  full: (q) => `${sd(q.a)}${sub(q) ? "−" : "＋"}${sd(q.b)}＝${dec(sAns(q))}`,
+  answer: (q) => pair(sAns(q)),
+  generate: (s, rng) => {
+    const ok = (n: number) => n > 0 && n % 10 !== 0;
+    const small = range(1, 9).flatMap((a) => range(1, 9).flatMap((b): Question[] => [...(ok(a + b) ? [{ unit: "shotashi" as const, a, b }] : []), ...(a > b ? [{ unit: "shotashi" as const, a, b, blank: "back" as const }] : [])]));
+    const add = range(11, 79)
+      .filter((a) => a % 10 !== 0)
+      .flatMap((b) => range(11, 49).filter((c) => c % 10 !== 0 && ok(b + c) && b + c < 100).map((c): Question => ({ unit: "shotashi", a: b, b: c })));
+    const minus = range(2, 9)
+      .flatMap((x) => [x * 10, ...range(x * 10 + 1, x * 10 + 9)])
+      .flatMap((a) => range(11, 49).filter((b) => b % 10 !== 0 && a > b && ok(a - b)).map((b): Question => ({ unit: "shotashi", a, b, blank: "back" })));
+    return rounds(s.level === 1 ? small : s.level === 2 ? add : minus, s.count, rng);
+  },
+  hints: (q) => {
+    const op = sub(q) ? "−" : "＋";
+    return t(`${sd(q.a)}は0.1が${q.a}こ、${sd(q.b)}は0.1が${q.b}こだね。`, `${q.a}${op}${q.b}＝${sAns(q)}。0.1が${sAns(q)}こ分だね。筆算なら、小数点をそろえて書こう。`, `0.1が${sAns(q)}こで、いくつかな？（10こで1だよ）`);
+  },
+  explain: (q) => ({ text: `0.1が${q.a}こ${sub(q) ? "から" : "と"}${q.b}こ${sub(q) ? "をひいて" : "をあわせて"}、0.1が${sAns(q)}こ。
+だから、${dec(sAns(q))}だよ。`, facts: [] }),
+};
+
 /* ===== 分数（3年・6年）：分母が同じなら、分子のたし算・ひき算・かけ算・わり算 ===== */
 // a：分子、b：分母、conv：ほかの分子（たし算・ひき算）か、かける数・わる数。blank "back" はひき算、conv の頭 "x" はかけ算、"d" はわり算
 const fracOp = (q: Question) => (q.conv?.[0] === "x" ? "×" : q.conv?.[0] === "d" ? "÷" : q.blank === "back" ? "−" : "＋");
@@ -368,4 +407,4 @@ export const jikan: UnitModule = {
   },
 };
 
-export const FUTURE_LIST = [kake2, waru10, shokake, showari, bunsu, oki, menseki, jikan];
+export const FUTURE_LIST = [kake2, waru10, shokake, showari, bunsu, oki, menseki, jikan, shotashi];
