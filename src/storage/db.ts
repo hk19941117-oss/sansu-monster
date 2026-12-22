@@ -1,5 +1,5 @@
 import type { Theme } from "../ui/Skins";
-import type { HeroLook } from "../ui/Hero";
+import type { HeroLook } from "../ui/heroSvg";
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
 import { battleOf, maxHpOf, optsOf } from "../engine/battle";
