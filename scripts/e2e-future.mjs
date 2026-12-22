@@ -114,7 +114,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.keyboard.press("Enter");
   await press("解説");
   await page.waitForTimeout(300);
-  assert.ok((await page.locator(".say").innerText()).startsWith("つながり：3年"));
+  assert.equal(await page.locator(".explain-doc h3").count(), 4, "3年で習ったこと・考え方・たしかめ・この先");
   await shot("explain");
   await page.locator(".btn.next").click();
   await page.locator(".slot.answer").first().waitFor();

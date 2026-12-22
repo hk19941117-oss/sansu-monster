@@ -460,17 +460,14 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               </p>
             )}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
-            {phase === "explain" && (
-              <p>
-                <T>{explain.text}</T>
-              </p>
-            )}
+            {phase === "explain" && (explain.text.startsWith("【") ? <ExplainDoc text={explain.text} /> : <p><T>{explain.text}</T></p>)}
             {phase === "timeout" && (
               <p>
                 <b>{miss === "wrong" ? "ざんねん！" : "時間切れ！"}</b>
                 <T>{`　答えは、${unit.full(question)}。${tower ? "" : "あとで、もう一度出るよ。"}`}</T>
               </p>
             )}
+            {phase === "timeout" && linked && explain.text.startsWith("【") && <ExplainDoc text={explain.text} />}
             {phase === "answer" && hint && (
               <p>
                 <T>{hint.text}</T>
@@ -544,5 +541,25 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
         </section>
       </div>
     </main>
+  );
+}
+
+/** くわしい解説：【見出し】の行を見出しにして、あとの行を ならべる */
+function ExplainDoc({ text }: { text: string }) {
+  return (
+    <div className="explain-doc">
+      {text.split("\n").map((line, i) => {
+        const h = line.match(/^【(.+)】$/);
+        return h ? (
+          <h3 key={i}>
+            <T>{h[1]}</T>
+          </h3>
+        ) : (
+          <p key={i}>
+            <T>{line}</T>
+          </p>
+        );
+      })}
+    </div>
   );
 }

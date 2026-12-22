@@ -28,7 +28,7 @@ describe("未来の大陸の問題", () => {
           expect(u.full(q)).toContain("＝");
           // 3年のどの学習とつながるかを、毎回ことばで出す
           expect(u.bridge?.(q)?.from).toMatch(/3年「/);
-          expect(u.explain(q).text.startsWith("つながり：")).toBe(true);
+          for (const h of ["【3年で", "【考え方】", "【たしかめ】", "【この先】"]) expect(u.explain(q).text.replace(/\{([^|}]*)\|[^}]*\}/g, "$1")).toContain(h);
         }
       }
   });

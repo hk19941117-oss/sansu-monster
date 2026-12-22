@@ -410,5 +410,6 @@ export const jikan: UnitModule = {
 };
 
 import { TEACH } from "./teach";
+import { DETAIL } from "./explain";
 /** 教え方（ヒント・解説・つながり）は teach.ts のものを使う */
-export const FUTURE_LIST: UnitModule[] = [kake2, waru10, shokake, showari, bunsu, oki, menseki, jikan, shotashi].map((u) => ({ ...u, ...TEACH[u.id] }));
+export const FUTURE_LIST: UnitModule[] = [kake2, waru10, shokake, showari, bunsu, oki, menseki, jikan, shotashi].map((u) => ({ ...u, ...TEACH[u.id], ...(DETAIL[u.id] ? { explain: DETAIL[u.id]! } : {}) }));
