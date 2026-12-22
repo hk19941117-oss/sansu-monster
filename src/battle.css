@@ -1,0 +1,99 @@
+/* 戦闘画面を大きく、かっこよく。style.css・fantasy.css のあとに読みこむ */
+
+/* ===== 大きさ：戦闘画面を広く、式と数字ボタンはつめる ===== */
+.play{gap:10px}
+.arena{max-height:68dvh}
+.board{gap:10px}
+.formula{font-size:min(72px,calc(97cqi / var(--em)))}
+.key{min-height:clamp(44px,6.6dvh,62px);font-size:28px}
+.key.word{font-size:19px}
+.keys{gap:8px}
+.ask{gap:6px}
+.say{min-height:40px}
+@media(min-width:800px){.board{gap:24px}.hand{max-width:440px}}
+@media(max-width:799px) and (max-height:760px){.key{min-height:42px;font-size:24px}.keys{gap:5px}.formula{font-size:min(40px,calc(97cqi / var(--em)))}}
+
+/* ===== 場面の決まり：メッセージのまどの高さ ===== */
+.rpg{--msg-h:calc(clamp(16px,6cqh,24px) * 3.4 + 26px);--me:min(40cqh,26cqw)}
+@container (max-height:230px){.rpg{--msg-h:0px;--me:min(46cqh,20cqw)}}
+
+/* 光と かげ：まわりを暗く、まん中に光。こまかい光のつぶが ゆっくり のぼる */
+.rpg .veil{background:radial-gradient(ellipse at 62% 42%,transparent 35%,rgb(8 10 30/.55) 100%)}
+.rpg .veil::after{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,#fff8 0 1.5px,transparent 2px),radial-gradient(circle,#ffe08a99 0 1px,transparent 1.5px);background-size:120px 140px,80px 100px;background-position:0 0,40px 60px;animation:sparks 9s linear infinite;opacity:.55}
+@keyframes sparks{to{background-position:0 -140px,40px -40px}}
+.rpg.shake .veil{animation:hurtFlash .45s ease-out}
+@keyframes hurtFlash{0%{box-shadow:inset 0 0 0 rgb(255 40 40/0)}30%{box-shadow:inset 0 0 140px rgb(255 40 40/.7)}100%{box-shadow:inset 0 0 0 rgb(255 40 40/0)}}
+
+/* ===== 自分のモンスター：左下に大きく、足もとに光る台 ===== */
+.rpg .fighter.me{inset:0;left:0;top:0;display:block;max-width:none;pointer-events:none;z-index:3}
+.rpg .fighter.me .hp{position:absolute;left:10px;top:10px;width:min(46%,380px);padding-left:12px;pointer-events:auto}
+.rpg .fighter.me .body{position:absolute;left:5cqw;bottom:calc(var(--msg-h) + 2cqh);width:var(--me);aspect-ratio:1;margin:0;z-index:2}
+.rpg .fighter.me .body .in,.rpg .fighter.me .body .monster{display:block;width:100%;height:100%}
+.rpg .fighter.me .monster{filter:drop-shadow(0 6px 0 rgb(0 0 0/.3)) drop-shadow(0 0 14px rgb(255 224 138/.35))}
+.rpg .fighter.me::before{content:"";position:absolute;left:calc(5cqw - var(--me) * .18);width:calc(var(--me) * 1.36);bottom:calc(var(--msg-h) + 2cqh - var(--me) * .1);height:calc(var(--me) * .3);border-radius:50%;background:radial-gradient(closest-side,rgb(255 224 138/.55),rgb(255 224 138/.15) 65%,transparent);box-shadow:0 0 0 2px rgb(255 224 138/.35) inset;z-index:1}
+.rpg .fighter.me .body.attack{animation:meDash .45s cubic-bezier(.3,0,.3,1)}
+@keyframes meDash{40%{transform:translate(14cqw,-10cqh) scale(1.12) rotate(6deg)}}
+.rpg .fighter.me .body.hurt{animation:meHit .45s ease-in-out}
+@keyframes meHit{20%{transform:translateX(-10px) rotate(-6deg);filter:brightness(2) sepia(1) hue-rotate(-40deg) saturate(5)}50%{transform:translateX(8px) rotate(4deg)}80%{transform:translateX(-4px)}}
+.rpg .fighter.me .pop{left:5cqw;right:auto;width:var(--me);top:auto;bottom:calc(var(--msg-h) + var(--me));font-size:clamp(30px,11cqh,56px)}
+
+/* ===== 相手：右よりの まん中、足もとに台、うしろに光 ===== */
+.rpg .fighter.enemy{inset:0 0 var(--msg-h) 24%}
+/* 相手の場所が右によったぶん、HPの板の幅は場面ぜんたいの4わりちょっとに */
+.rpg .fighter.enemy .hp{max-width:min(58%,360px)}
+.rpg .fighter.enemy .appear{position:relative}
+.rpg .fighter.enemy .appear::before{content:"";position:absolute;left:-14%;right:-14%;bottom:-2%;height:26%;border-radius:50%;background:radial-gradient(closest-side,rgb(150 120 255/.5),rgb(150 120 255/.14) 65%,transparent);box-shadow:0 0 0 2px rgb(185 160 255/.35) inset}
+.rpg .fighter.enemy::before{content:"";position:absolute;left:50%;top:48%;width:min(80cqh,60cqw);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgb(255 240 200/.22),transparent 70%);pointer-events:none}
+.rpg .fighter.enemy .body.attack{animation:enemyLunge .5s cubic-bezier(.3,0,.3,1)}
+@keyframes enemyLunge{45%{transform:translate(-14cqw,10cqh) scale(1.2)}}
+.rpg .fighter.enemy .body.hurt .monster{animation:hitWhite .5s steps(2) .1s 2}
+@keyframes hitWhite{50%{filter:brightness(3) saturate(0)}}
+
+/* ダメージの数字：太く、ふちどり */
+.rpg .pop{color:#ffe08a;-webkit-text-stroke:6px #2a1430;paint-order:stroke;text-shadow:0 4px 0 #2a1430;letter-spacing:.02em}
+.rpg .fighter.me .pop{color:#ff6a5a}
+
+/* HPのぼう：立体的に */
+.rpg .hp .bar{height:14px;border-radius:8px;box-shadow:inset 0 2px 3px rgb(0 0 0/.5)}
+.rpg .me .bar i{background:linear-gradient(#7ef0a2,#2f9b56 60%,#237a43)}
+.rpg .enemy .bar i{background:linear-gradient(#ff9a8a,#e0473a 60%,#a8302a)}
+
+/* ===== はじめに カプセルが落ちる場所も、左下の台の上 ===== */
+.ball-intro .capsule,.ball-intro .flash{left:calc(5cqw + var(--me) / 2);top:calc(100cqh - var(--msg-h) - 2cqh - var(--me) / 2)}
+.ball-intro .out{left:calc(5cqw + var(--me) / 2);top:calc(100cqh - var(--msg-h) - 2cqh - var(--me) / 2);width:var(--me);translate:-50% -50%;animation-name:outStay}
+@keyframes outStay{0%{opacity:1;transform:scale(0);filter:brightness(3)}22%{opacity:1;transform:scale(1.1);filter:brightness(1.4)}32%,85%{opacity:1;transform:scale(1);filter:none}100%{opacity:0;transform:scale(1)}}
+.rpg .fighter.me .in{animation:meIn2 .3s 3s ease-out both}
+@keyframes meIn2{from{opacity:0}}
+
+/* ===== 小さい画面 ===== */
+@media(max-width:480px){
+  .rpg .fighter.me .hp{left:6px;top:6px;width:52%}
+  .rpg .fighter.enemy{inset:0 0 var(--msg-h) 30%}
+  .rpg .fighter.enemy .hp{max-width:66%}
+  .rpg .fighter.enemy .monster{width:min(100cqh - 110px,50cqw);margin-top:44px}
+  .rpg{--me:min(36cqh,30cqw)}
+}
+/* 解説などで場面がとても低い時：自分のモンスターはかくして、HPだけ */
+@container (max-height:200px){
+  .rpg .fighter.me .body,.rpg .fighter.me::before,.rpg .ball-intro,.rpg .fighter.enemy::before,.rpg .fighter.enemy .appear::before{display:none}
+  .rpg .fighter.enemy{inset:0}
+}
+/* スマホ：数字ボタンと式をさらにつめて、戦闘画面に回す */
+@media(max-width:520px) and (max-height:760px){
+  .key{min-height:39px;font-size:22px;margin-bottom:3px;--d:#050818}
+  .key.word{font-size:16px}
+  .keys{gap:4px}
+  .formula{font-size:min(36px,calc(97cqi / var(--em)))}
+  .say{min-height:30px;font-size:15px;line-height:1.5}
+  .say .good{font-size:20px}
+  .ask-top{min-height:0}
+  .wb-open{padding:1px 10px;font-size:12px}
+  .play{gap:8px;padding-top:6px}
+}
+
+/* くわしい解説：画面の高さにおさめ、解説の板の中だけをスクロールする */
+.play.doc{height:100dvh;min-height:0;overflow:hidden}
+.play.doc .arena{flex:0 0 auto;height:clamp(104px,20dvh,190px)}
+.play.doc .board{flex:1 1 0;min-height:0}
+.play.doc .ask{display:flex;flex-direction:column;align-items:center;min-height:0;max-height:100%;overflow-y:auto;align-self:stretch;overscroll-behavior:contain}
+.play.doc .ask>*{flex-shrink:0;max-width:100%}

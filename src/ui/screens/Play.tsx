@@ -67,7 +67,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const again = !!question.again;
   const unit = UNITS[question.unit];
   const hints = unit.hints(question);
-  const explain = unit.explain(question);
+  // しゅぎょう（練習・リベンジ）では、くわしい解説（前に習ったこと・考え方・たしかめ・この先）を出す
+  const practice = !session.setting.mode || session.setting.mode === "nigate";
+  const explain = practice && unit.detail ? unit.detail(question) : unit.explain(question);
   // 未来の大陸の問題：3年のどの学習とつながっているか。正解した時は、しくみの一言を出す
   const link = unit.bridge?.(question) ?? null;
   const linked = !!link && session.setting.mode !== "tower";
@@ -310,7 +312,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
       : "";
 
   return (
-    <main className="play">
+    <main className={`play${(phase === "explain" || (phase === "timeout" && (linked || practice))) && explain.text.startsWith("【") ? " doc" : ""}`}>
       <header key={session.id} className={`arena rpg${session.boss ? " boss" : ""}${state.angry ? " angry" : ""}${hurt ? " shake" : ""}${wazaNow ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>
         <Backdrop />
         <div className="veil" aria-hidden />
@@ -467,7 +469,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 <T>{`　答えは、${unit.full(question)}。${tower ? "" : "あとで、もう一度出るよ。"}`}</T>
               </p>
             )}
-            {phase === "timeout" && linked && explain.text.startsWith("【") && <ExplainDoc text={explain.text} />}
+            {phase === "timeout" && (linked || practice) && explain.text.startsWith("【") && <ExplainDoc text={explain.text} />}
             {phase === "answer" && hint && (
               <p>
                 <T>{hint.text}</T>

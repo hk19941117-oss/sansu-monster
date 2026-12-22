@@ -23,6 +23,7 @@ export function makeMix(units: UnitModule[], id: "mix" | "mirai" = "mix", name =
     hints: (q) => by(q).hints(q),
     explain: (q) => by(q).explain(q),
     bridge: (q) => by(q).bridge?.(q) ?? null,
+    detail: (q) => (by(q).detail ?? by(q).explain)(q),
     generate: (s, rng) => {
       const use = s.dans.length ? s.dans.map((n) => units[n - 1]).filter(Boolean) : units;
       const stock = new Map(use.map((u) => [u.id, u.generate(settingOf(u.id, s), rng)]));

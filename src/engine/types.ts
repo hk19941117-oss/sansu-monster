@@ -59,6 +59,8 @@ export interface UnitModule {
   generate(setting: PracticeSetting, rng: () => number): Question[];
   hints(q: Question): Hint[];
   explain(q: Question): Hint;
+  /** しゅぎょう（練習）で出す、くわしい解説（前に習ったこと・考え方・たしかめ・この先） */
+  detail?(q: Question): Hint;
   /** 未来の大陸：3年のどの学習と、どんな考え方でつながっているか（単元ぜんたい） */
   idea?: string;
   /** その問題がつながる3年の学習（from）と、しくみの一言（why：正解した時に出す） */

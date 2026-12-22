@@ -130,6 +130,21 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
     await press("ホームへ");
   }
 
+  // 3年の単元も、しゅぎょうでは、くわしい解説（前に習ったこと・考え方・たしかめ・この先）
+  await practice("わり算");
+  await page.waitForTimeout(2500);
+  await page.keyboard.type("99");
+  await page.keyboard.press("Enter");
+  await press("解説");
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator(".explain-doc h3").count(), 4, "前に習ったこと・考え方・たしかめ・この先");
+  assert.ok((await page.locator(".explain-doc").innerText()).includes("未来"), "この先で、未来の大陸とのつながりを出す");
+  await shot("explain3");
+  await page.locator(".btn.next").click();
+  await page.locator(".slot.answer").first().waitFor();
+  await clear();
+  await press("ここまで");
+
   // 小数のたし算・ひき算・分数・面積
   await practice("たし算・ひき算");
   await shot("shotashi");

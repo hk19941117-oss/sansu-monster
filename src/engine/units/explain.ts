@@ -11,10 +11,10 @@ import type { DotArray, Hint, Question, UnitId } from "../types";
 import { AREA, dec, fr, fracAns, fracN, fracOp, JIKAN, okiAns, okiOp, okiSign, okiU, sAns, sd, sub, zerosOf } from "./future";
 
 const N = ["①", "②", "③", "④", "⑤", "⑥"];
-/** 見出しと行をつないで、解説にする */
-const doc = (parts: { recall: string[]; steps: string[]; check: string[]; next: string[] }, dots?: DotArray): Hint => ({
+/** 見出しと行をつないで、解説にする。title：さいしょの見出し（3年で習ったこと・前に習ったこと） */
+export const docWith = (title: string, parts: { recall: string[]; steps: string[]; check: string[]; next: string[] }, dots?: DotArray): Hint => ({
   text: [
-    "【3年で{習|なら}ったこと】",
+    `【${title}】`,
     ...parts.recall,
     "【{考|かんが}え{方|かた}】",
     ...parts.steps.map((s, i) => `${N[i]} ${s}`),
@@ -26,6 +26,7 @@ const doc = (parts: { recall: string[]; steps: string[]; check: string[]; next: 
   facts: [],
   ...(dots ? { dots } : {}),
 });
+const doc = (parts: Parameters<typeof docWith>[1], dots?: DotArray) => docWith("3年で{習|なら}ったこと", parts, dots);
 /** たし算の式（0.3＋0.3＋0.3 など）。長くなる時は出さない */
 const repeat = (s: string, n: number) => (n <= 6 ? Array.from({ length: n }, () => s).join("＋") : null);
 
