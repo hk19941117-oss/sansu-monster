@@ -1,0 +1,109 @@
+/* ファンタジーRPGの見た目：深い紺の夜、金のふち、羊皮紙。style.css のあとに読みこみ、上書きする */
+:root{--night:#10153a;--navy:#1b2358;--navy-d:#121944;--gold:#e8c25a;--gold-d:#8a6420;--parch:#f6ecd2;--parch-d:#e8d7ab;--cream:#f4ead2;--cream-soft:#cbbd97;--crimson:#b8424a;--grass:#1f4744;--grass-d:#050818}
+body{background:var(--night)}
+
+/* ページ：夜の紺に、うっすら星 */
+.page,.play{background:var(--night) radial-gradient(120% 60% at 50% -10%,#2a2f6e 0%,transparent 60%) no-repeat;color:var(--cream);--soft:var(--cream-soft)}
+.page footer{background:linear-gradient(transparent,var(--night) 30%)}
+.page h1,.page h2{color:#ffe7a6}
+
+/* 羊皮紙の窓（読むところ） */
+.window{background:var(--parch);color:#2a1d10;--soft:#7a6440;border:3px solid var(--gold-d);border-radius:12px;box-shadow:inset 0 0 0 3px #fff7e0,0 6px 0 rgb(0 0 0/.3)}
+.window h1,.window h2{color:#3a2a10}
+
+/* 紺と金の窓（ホームとたまご） */
+.home>.window,.choose>.window{background:linear-gradient(var(--navy),var(--navy-d));color:var(--cream);--soft:var(--cream-soft);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px var(--navy-d),inset 0 0 0 4.5px #e8c25a77,0 8px 0 rgb(0 0 0/.35)}
+.home>.window h1,.home>.window h2,.choose>.window h1,.choose>.window h2{color:#ffe7a6;text-shadow:0 2px 0 rgb(0 0 0/.4)}
+.home,.choose{background:var(--night)}
+
+/* ボタン：紺に金のふち。押すと沈む */
+.btn,.chip,.key{background:linear-gradient(#1f2862,#131a46);color:var(--cream);border:2.5px solid var(--gold);--d:#050818;border-radius:12px}
+.btn small,.chip small{color:var(--cream-soft)}
+.home .btn,.choose .btn,.home .btn.plain,.family-btn{background:linear-gradient(#1f2862,#131a46);--d:#050818}
+.btn.main,.key.go,.home .btn.main,.choose .btn.main:not(:disabled){background:linear-gradient(#ffe08a,#e2a93a);color:#2a1d10;border-color:var(--gold-d);--d:#6b4c14}
+.btn.main small{color:#4a3510}
+.btn.red{background:linear-gradient(#c95058,#8a2638);color:#fff4dc;border-color:var(--gold);--d:#3c0c18}
+.btn.red small{color:#ffd9c2}
+.btn:disabled,.key:disabled,.choose .btn:disabled{background:#1a1f45;color:#7b84b8;border-color:#5a4c2a;--d:#050818}
+.chip[aria-pressed=true],.chip[aria-selected=true]{background:linear-gradient(#ffe08a,#e2a93a);color:#2a1d10;border-color:var(--gold-d);--d:#6b4c14}
+.chip[aria-pressed=true] small{color:#4a3510}
+.menu .btn{border-radius:12px}
+.menu .btn.adv{background:linear-gradient(#c24a52,#7c2033);color:#fff4dc;border-color:var(--gold);--d:#3c0c18}
+.menu .btn.adv small{color:#ffd9c2}
+
+/* ホーム */
+.home>.window,.choose>.window{box-shadow:inset 0 0 0 3px var(--navy-d),inset 0 0 0 4.5px #e8c25a77,0 8px 0 rgb(0 0 0/.35)}
+.bubble{background:var(--parch);color:#2a1d10;border:3px solid var(--gold-d);border-radius:10px;box-shadow:0 0 0 2px var(--gold),0 6px 0 rgb(0 0 0/.25)}
+.bubble::after{background:var(--parch);border-color:var(--gold-d)}
+.gear,.dress-btn{background:linear-gradient(#1f2862,#131a46);color:var(--cream);border:2px solid var(--gold);border-radius:10px}
+.pet-hint{background:rgb(11 16 48/.8);color:#f6e1a6;border:1px solid var(--gold)}
+.bar{background:#0b1030;border:2px solid var(--gold-d)}
+.bar i{background:linear-gradient(#ffe08a,#e0a530)}
+.window .bar{background:#e2d3ac}
+.heart path{fill:#2b3266}.heart.on path{fill:#ff5d7a}
+.window .heart path{fill:#d9c9a0}.window .heart.on path{fill:#ff5d7a}
+.home>.window .heart path{fill:#2b3266}.home>.window .heart.on path{fill:#ff5d7a}
+.daily-egg{background:linear-gradient(var(--parch),var(--parch-d));border:3px solid var(--gold-d);border-radius:12px;box-shadow:inset 0 0 0 2px #fff7e0,0 6px 0 #6b4c14;color:#2a1d10}
+.daily-text small{color:#6b5530}
+.scene>.monster,.buddy .monster{filter:drop-shadow(0 10px 0 rgb(0 0 0/.28))}
+
+/* バトル */
+.arena,.arena.rpg{background:var(--night);border:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 0 0 3px var(--night)}
+.rpg .hp,.rpg .msg{background:linear-gradient(#1b2358f2,#10153af2);border:3px solid var(--gold);border-radius:10px;box-shadow:inset 0 0 0 2px var(--night),inset 0 0 0 3px #e8c25a66,0 4px 0 rgb(0 0 0/.35)}
+.rpg .hp .bar{background:#0b1030;border-color:var(--gold-d)}
+.rpg .msg .floor-tag{background:var(--gold);color:#2a1d10}
+.rpg .fighter.enemy .monster,.fighter .monster{filter:drop-shadow(0 10px 0 rgb(0 0 0/.28))}
+.ask{background:var(--parch);color:#2a1d10;--soft:#7a6440;border:3px solid var(--gold-d);border-radius:12px;box-shadow:inset 0 0 0 3px #fff7e0,0 6px 0 rgb(0 0 0/.35)}
+.timer{background:#e2d3ac}
+.timer i{background:linear-gradient(90deg,#d9a33a,#b8424a)}
+.slot{background:#fffaf0;border-color:#5a3e1a;color:#2a1d10}
+.slot.now{border-color:var(--crimson);box-shadow:0 0 0 4px #f0c0b0}
+.slot.right{background:#ffe08a}
+.slot.explain,.slot.timeout{background:#f0e2bd}
+.wb-open{background:#fffaf0;color:#5a3e1a;border-color:var(--gold-d)}
+.key:disabled{border-color:#5a4c2a}
+
+/* 結果・仲間・ステータス（もとから暗い窓） */
+.result section.window:not(.gain){background:var(--parch)}
+.result section.window.invite,.result section.window.friend-evo,.record .window{background:linear-gradient(var(--navy),var(--navy-d));color:var(--cream);border:3px solid var(--gold);box-shadow:inset 0 0 0 2px var(--navy-d),inset 0 0 0 3px #e8c25a66,0 6px 0 rgb(0 0 0/.35);--soft:var(--cream-soft)}
+.page.record{background:var(--night)}
+.record .top .btn,.record .btn:not(.main),.record .tabs .chip{background:linear-gradient(#1f2862,#131a46);color:var(--cream);border:2px solid var(--gold)}
+.record .tabs .chip[aria-selected=true]{background:linear-gradient(#ffe08a,#e2a93a);color:#2a1d10}
+.record .past li{border-color:#3a3f70}
+
+/* 図鑑 */
+.zukan-detail{border:3px solid var(--gold-d)}
+
+/* ページの上に直接おく、明るいカード：羊皮紙にして、文字をこげ茶に */
+.score,.way,.entry,.mode-card,.seat,.look,.mon-pick button,.hair-pick button,.notice{background:var(--parch);color:#2a1d10;--soft:#7a6440}
+.way,.mode-card,.entry{border-color:var(--gold-d);box-shadow:0 5px 0 #6b4c14}
+.score{border:3px solid var(--gold-d)}
+.facts li{background:var(--parch);color:#2a1d10}
+.facts.soft li{background:#e3d6b4;color:#2a1d10}
+.window .facts li{background:#fffaf0}
+.egg span{background:var(--parch);color:#2a1d10;border:2px solid var(--gold-d)}
+.switch{background:linear-gradient(#1f2862,#131a46);color:var(--cream);border:2.5px solid var(--gold);--d:#050818;border-radius:12px}
+.switch b{background:#0b1030;color:var(--cream-soft);border:1.5px solid var(--gold-d)}
+.switch[aria-checked=true] b{background:linear-gradient(#ffe08a,#e2a93a);color:#2a1d10}
+.look[aria-pressed=true],.mon-pick button[aria-pressed=true],.hair-pick button[aria-pressed=true]{border-color:var(--crimson)}
+.stage{background:var(--parch);color:#2a1d10}
+.home>.window .bar{background:#0b1030}
+
+/* スマホ：問題の窓のふちを細くして、高さをかせぐ */
+.ask{padding:8px 12px}
+@media(max-width:799px) and (max-height:760px){.ask{padding:2px 6px;border-width:2px;box-shadow:0 4px 0 rgb(0 0 0/.35)}}
+
+/* 冒険マップ：ダンジョンごとの色をうっすら混ぜた羊皮紙 */
+.area{background:color-mix(in srgb,var(--el) 14%,var(--parch));border:3px solid var(--gold-d);border-radius:14px;color:#2a1d10;--soft:#6b5530;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--el) 30%,#fff7e0),0 6px 0 rgb(0 0 0/.3)}
+.area h2{color:#3a2a10}
+.area.locked{filter:grayscale(1) brightness(.75);opacity:.7}
+
+/* だれかと あそぶ：左右で少しだけ色を分けた夜 */
+.family{background:var(--night)}
+.family.versus{background:linear-gradient(90deg,#3a1d3a,#10153a 50%,#162a4a)}
+.family.versus.tall{background:linear-gradient(#3a1d3a,#10153a 50%,#162a4a)}
+.seat{border:3px solid var(--gold-d);box-shadow:inset 0 0 0 3px #fff7e0,0 5px 0 rgb(0 0 0/.35)}
+.coop-arena{background:linear-gradient(var(--navy),var(--navy-d));border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--navy-d),0 4px 0 rgb(0 0 0/.35)}
+
+/* 主人公をえらぶ画面の背景も、夕ぐれに */
+.hero-stage{background:linear-gradient(#2a2f6e,#6a4f8e 62%,#2b5e5a 62%);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px var(--night)}
