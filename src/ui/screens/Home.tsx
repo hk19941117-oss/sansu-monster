@@ -11,6 +11,7 @@ import { ENEMIES, type EnemyId } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
+import { BookIcon, GearIcon, HangerIcon, PenIcon, PeopleIcon, ShieldIcon, SwordIcon, TargetIcon } from "../icons";
 
 export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => void; onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void }) {
   const m = p.snap.monster!;
@@ -48,15 +49,66 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
     });
   };
   const theme = settings.theme ?? "standard";
+  // つづきから・たまごを見る・ようすを見る（いちばん上の金のボタン）
+  const first =
+    ready || grow ? (
+      <Btn kind="main" className="tile-go" onClick={ready ? p.onHatch : p.onGrow}>
+        ▶ {ready ? "たまごを見る" : "ようすを見る"}
+      </Btn>
+    ) : (
+      (open || settings.last) && (
+        <Btn kind="main" className="tile-go" onClick={p.onContinue}>
+          ▶ つづきから
+          <small>
+            <T>{open ? `${describe(open.setting)}　のこり${left}{問|もん}` : describe(settings.last!)}</T>
+          </small>
+        </Btn>
+      )
+    );
   return (
     <main className={`home theme-${theme}`}>
       <Scene theme={theme}>
-        <button type="button" className="dress-btn" onClick={() => setDress(true)}>
-          きせかえ
-        </button>
-        <button type="button" className="gear" onClick={p.onSettings}>
-          <T>{"{設定|せってい}"}</T>
-        </button>
+        <section className="window hud">
+          <div className="who">
+            <h1>
+              <T>{form.name}</T>
+            </h1>
+            {!egg && <b>レベル {p.growth.level}</b>}
+          </div>
+          {ready ? (
+            <p>たまごが、ことこと動いているよ。</p>
+          ) : (
+            <>
+              <Bar value={p.growth.into} max={p.growth.need} label="けいけんち" />
+              <p className="small">
+                <T>{egg ? `かえるまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}` : `つぎのレベルまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}`}</T>
+              </p>
+              {grow && (
+                <p className="small">
+                  <T>{"なんだか、ようすがかわってきたみたい…"}</T>
+                </p>
+              )}
+            </>
+          )}
+          {!egg && (
+            <div className="bond" role="img" aria-label={`なかよし度 ${p.snap.bond.level}／${p.snap.bond.max}`}>
+              <small>なかよし</small>
+              {Array.from({ length: p.snap.bond.max }, (_, i) => (
+                <Heart key={i} on={i < p.snap.bond.level} />
+              ))}
+            </div>
+          )}
+        </section>
+        <div className="home-tools">
+          <button type="button" className="dress-btn" onClick={() => setDress(true)}>
+            <HangerIcon />
+            きせかえ
+          </button>
+          <button type="button" className="gear" onClick={p.onSettings}>
+            <GearIcon />
+            <T>{"{設定|せってい}"}</T>
+          </button>
+        </div>
         <button type="button" className="hero-btn" onClick={p.onHero} aria-label="じぶんの すがたを かえる">
           <Hero look={settings.hero} size={96} />
         </button>
@@ -77,104 +129,69 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
           </span>
         </button>
       </Scene>
-      <section className="window status">
-        <div className="who">
-          <h1>
-            <T>{form.name}</T>
-          </h1>
-          {!egg && <b>レベル {p.growth.level}</b>}
-        </div>
-        {!egg && (
-          <div className="bond" role="img" aria-label={`なかよし度 ${p.snap.bond.level}／${p.snap.bond.max}`}>
-            <small>なかよし</small>
-            {Array.from({ length: p.snap.bond.max }, (_, i) => (
-              <Heart key={i} on={i < p.snap.bond.level} />
-            ))}
-          </div>
-        )}
-        {ready ? (
-          <p>たまごが、ことこと動いているよ。</p>
-        ) : (
-          <>
-            <Bar value={p.growth.into} max={p.growth.need} label="けいけんち" />
-            <p className="small">
-              <T>{egg ? `かえるまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}` : `つぎのレベルまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}`}</T>
+      {resting ? (
+        <nav className="menu side">
+          <section className="window rest" role="status">
+            <h2>
+              <T>{"ひと{休|やす}み"}</T>
+            </h2>
+            <Bar value={GAME.rest.breakMin - leftMin} max={GAME.rest.breakMin} label="休けい" />
+            <p>
+              <T>{`{続|つづ}けて${GAME.rest.playMin}分{練習|れんしゅう}したので、${GAME.rest.breakMin}分{休|やす}けいだよ。あと${leftMin}分で、またできるよ。`}</T>
             </p>
-            {grow && (
+            {open && (
               <p className="small">
-                <T>{"なんだか、ようすがかわってきたみたい…"}</T>
+                <T>{"とちゅうのバトルは、{休|やす}けいのあと「つづきから」でできるよ。"}</T>
               </p>
             )}
-          </>
-        )}
-      </section>
-      {resting ? (
-        <section className="window rest" role="status">
-          <h2>
-            <T>{"ひと{休|やす}み"}</T>
-          </h2>
-          <Bar value={GAME.rest.breakMin - leftMin} max={GAME.rest.breakMin} label="休けい" />
-          <p>
-            <T>{`{続|つづ}けて${GAME.rest.playMin}分{練習|れんしゅう}したので、${GAME.rest.breakMin}分{休|やす}けいだよ。あと${leftMin}分で、またできるよ。`}</T>
-          </p>
-          {open && (
-            <p className="small">
-              <T>{"とちゅうのバトルは、{休|やす}けいのあと「つづきから」でできるよ。"}</T>
-            </p>
-          )}
-        </section>
+          </section>
+        </nav>
       ) : (
-        <nav className="menu">
-          {ready || grow ? (
-            <Btn kind="main" onClick={ready ? p.onHatch : p.onGrow}>
-              {ready ? "たまごを見る" : "ようすを見る"}
-            </Btn>
-          ) : (
-            (open || settings.last) && (
-              <Btn kind="main" onClick={p.onContinue}>
-                つづきから
-                <small>
-                  <T>{open ? `${describe(open.setting)}　のこり${left}{問|もん}` : describe(settings.last!)}</T>
-                </small>
-              </Btn>
-            )
-          )}
-          <Btn kind={open || settings.last || ready || grow ? "plain" : "main"} onClick={p.onPrepare}>
-            <T>{"算数の{練習|れんしゅう}"}</T>
-            <small>
-              <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>
-            </small>
-          </Btn>
+        <nav className={`menu side${egg ? " is-egg" : ""}`}>
+          {first}
           {!egg && (
-            <Btn kind="adv" onClick={p.onAdventure}>
-              <T>{"{冒険|ぼうけん}"}</T>
+            <Btn kind="adv" className="tile" onClick={p.onAdventure}>
+              <SwordIcon className="deco" />
+              <span>
+                <T>{"{冒険|ぼうけん}"}</T>
+                <small>
+                  <T>{"どうくつのおくで、ボスが{待|ま}っている"}</T>
+                </small>
+              </span>
+            </Btn>
+          )}
+          <Btn kind={first ? "plain" : "main"} className="tile prac" onClick={p.onPrepare}>
+            <PenIcon className="deco" />
+            <span>
+              <T>{"算数の{練習|れんしゅう}"}</T>
               <small>
-                <T>{"どうくつのおくで、ボスが{待|ま}っている"}</T>
+                <T>{"{問題|もんだい}の{種類|しゅるい}と数をえらぶ"}</T>
               </small>
+            </span>
+          </Btn>
+          <div className="icons">
+            {!egg && (
+              <>
+                <Btn className="icon-btn" onClick={p.onWeak} disabled={p.snap.weak === 0}>
+                  <TargetIcon />
+                  <T>{"{苦手|にがて}"}</T>
+                  {p.snap.weak > 0 && <em className="badge">{Math.min(p.snap.weak, 10)}</em>}
+                </Btn>
+                <Btn className="icon-btn" onClick={p.onZukan}>
+                  <BookIcon />
+                  ずかん
+                </Btn>
+                <Btn className="icon-btn" onClick={p.onRecord}>
+                  <ShieldIcon />
+                  ステータス
+                </Btn>
+              </>
+            )}
+            <Btn className="icon-btn family-btn" onClick={p.onFamily}>
+              <PeopleIcon />
+              <T>{"だれかと"}</T>
             </Btn>
-          )}
-          {!egg && (
-            <div className="row three subs">
-              <Btn onClick={p.onWeak} disabled={p.snap.weak === 0}>
-                <T>{"{苦手|にがて}{克服|こくふく}"}</T>
-                <small>
-                  <T>{p.snap.weak ? `もう一度ためしたい{問題|もんだい} ${Math.min(p.snap.weak, 10)}こ` : "今はないよ"}</T>
-                </small>
-              </Btn>
-              <Btn onClick={p.onRecord}>
-                ステータス
-                <small>
-                  <T>{"つよさ・学び方・できること"}</T>
-                </small>
-              </Btn>
-              <Btn onClick={p.onZukan}>
-                ずかん
-                <small>
-                  <T>{"モンスターとメダル"}</T>
-                </small>
-              </Btn>
-            </div>
-          )}
+          </div>
           {daily && !daily.hatched && (
             <button type="button" className={`daily-egg${daily.count >= daily.need ? " ready" : ""}`} onClick={daily.count >= daily.need ? hatchDaily : undefined} aria-disabled={daily.count < daily.need}>
               <EggIcon color={ELEMENTS[ENEMIES[daily.id].element].color} />
@@ -195,14 +212,6 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
                 )}
               </span>
             </button>
-          )}
-          {!resting && (
-            <Btn className="family-btn" onClick={p.onFamily}>
-              <T>{"だれかと あそぶ"}</T>
-              <small>
-                <T>{"たいけつ・きょうりょく（{記録|きろく}には{入|はい}らないよ）"}</T>
-              </small>
-            </Btn>
           )}
         </nav>
       )}

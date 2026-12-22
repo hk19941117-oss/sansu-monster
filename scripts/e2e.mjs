@@ -97,7 +97,7 @@ for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) 
   await noOverflow("egg");
   await page.locator(".egg").nth(name === "phone" ? 2 : name === "pc" ? 1 : 0).click();
   await press("このたまごにする");
-  await page.locator(".status").waitFor();
+  await page.locator(".hud").waitFor();
   await shot("2-home-egg");
   await press("算数の");
   await page.locator(".dans .chip", { hasText: /^7$/ }).click();

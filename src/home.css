@@ -1,0 +1,85 @@
+/* ホーム：場面と、大きなタイルのボタン（配置B）。fantasy.css のあとに読みこむ */
+
+/* 場面の上にのせる、名前とレベルの板 */
+.hud{position:absolute;z-index:2;left:14px;top:14px;width:min(380px,calc(100% - 28px));padding:8px 16px 10px;margin:0;background:linear-gradient(#1b2358f2,#121944f2);color:var(--cream);--soft:var(--cream-soft);border:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 0 0 2px var(--navy-d),inset 0 0 0 3.5px #e8c25a66,0 6px 0 rgb(0 0 0/.35)}
+.hud .who{gap:2px 12px}
+.hud .who h1{font-size:24px;line-height:1.4;color:#ffe7a6;text-shadow:0 2px 0 rgb(0 0 0/.4);letter-spacing:.04em}
+.hud .who b{font-size:17px;color:#ffe08a}
+.hud .bar{height:12px;margin:4px 0 2px;background:#0b1030}
+.hud p{font-size:13px;line-height:1.5}
+.hud .bond{margin:2px 0 0}.hud .bond small{color:var(--cream-soft)}
+.hud .heart path{fill:#2b3266}.hud .heart.on path{fill:#ff5d7a}
+
+/* きせかえ・設定：場面の左下に、絵つきの小さなボタン */
+.home-tools{position:absolute;z-index:2;left:14px;bottom:14px;display:flex;gap:10px}
+.home-tools .gear,.home-tools .dress-btn{position:static;display:grid;place-items:center;align-content:center;gap:0;width:66px;height:66px;min-height:0;padding:4px;font-size:11px;line-height:1.2;box-shadow:0 5px 0 #050818}
+.home-tools .icon{width:32px;height:32px}
+.home-tools rt{font-size:.6em}
+.hero-btn{left:max(8%,calc(50% - 300px))}
+
+/* 右（または下）のボタン */
+.home>.menu.side{max-width:none;width:auto;margin:0;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.side>.tile-go,.side>.icons,.side>.daily-egg,.side>.rest{grid-column:1/-1}
+.side.is-egg>.prac{grid-column:1/-1}
+.side .tile{grid-column:auto}
+.side .icon-btn>span:not(.icon){white-space:nowrap}
+.side .icon-btn ruby{white-space:nowrap}
+
+/* ふきだしは、いつもモンスターの上。場面の上の方は、名前の板のためにあけておく */
+.home>.scene{padding-top:122px}
+.home .bubble{position:relative;left:auto;top:auto;margin:0 0 12px;width:auto;transform-origin:50% 100%}
+.home .bubble::after{left:50%;top:auto;bottom:-11px;margin:0 0 0 -8px;border-width:0 3px 3px 0}
+.side .btn{margin-bottom:6px}
+.side .tile-go{display:flex;align-items:center;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;min-height:62px;padding:8px 20px;font-size:24px;text-align:left;border-radius:14px}
+.side .tile-go small{display:inline;font-size:15px}
+.side .tile{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;min-height:150px;padding:14px 18px;font-size:30px;line-height:1.3;border-radius:16px;border-width:3px}
+.side .tile>span{position:relative;z-index:1;text-shadow:0 2px 0 rgb(0 0 0/.35)}
+.side .tile.main>span{text-shadow:none}
+.side .tile small{display:block;font-size:14px;line-height:1.5;margin-top:2px;max-width:24em}
+.side .tile .deco{position:absolute;right:-8px;top:-10px;width:min(52%,210px);height:auto;rotate:-8deg;opacity:.92;pointer-events:none}
+.side .tile.prac .deco{right:-4px;top:auto;bottom:-14px;width:min(44%,170px)}
+.side .icons{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.side .icon-btn{position:relative;display:grid;place-items:center;align-content:center;gap:2px;min-height:88px;padding:8px 4px;font-size:15px;line-height:1.3;border-radius:14px}
+.side .icon-btn .icon{width:40px;height:40px}
+.side .icon-btn rt{font-size:.55em}
+.icons .family-btn{grid-column:auto;width:auto}
+.side .badge{position:absolute;top:-8px;right:-6px;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--crimson);color:#fff;border:2px solid var(--gold);font:800 15px/24px inherit;font-style:normal}
+.side .icon-btn:disabled .icon{filter:grayscale(1);opacity:.5}
+.side .daily-egg{margin-bottom:6px}
+
+/* 横長の画面：左に場面、右にボタン */
+@media (min-width:900px) and (orientation:landscape){
+  .home{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(400px,1fr);min-height:100dvh;align-items:start}
+  .home>.scene{position:sticky;top:0;height:100dvh;min-height:520px}
+  .home>.menu.side{min-height:100dvh;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+  .side .tile{flex:1 1 0;min-height:130px;max-height:300px;font-size:34px}
+  .side .btn.adv{flex-grow:1.5}
+  .side>.rest{align-self:start}
+}
+/* たての画面・スマホ：上に場面、下にボタン */
+@media not all and (min-width:900px) and (orientation:landscape){
+  .home>.scene{height:auto;min-height:max(48dvh,300px)}
+  .side .tile{font-size:24px;min-height:120px;padding:10px 14px}
+  .side .tile small{font-size:12px}
+  .side .tile .deco{width:56%;opacity:.55}
+  .side .tile.prac .deco{width:48%}
+}
+@media (max-width:520px){
+  .home>.menu.side{padding:10px;gap:8px}
+  .hud{left:8px;top:8px;width:calc(100% - 16px);padding:6px 12px 8px}
+  .home>.scene{padding-top:128px}
+  .home .buddy .monster{width:180px;height:180px}
+  .hud .who h1{font-size:20px}
+  .hud p{font-size:12px}
+  .home-tools{left:auto;right:8px;bottom:8px;gap:6px}
+  .home-tools .gear,.home-tools .dress-btn{width:52px;height:52px;font-size:9px}
+  .home-tools .icon{width:24px;height:24px}
+  .hero-btn{left:8px}
+  .side .tile-go{font-size:20px;padding:6px 14px;min-height:54px}
+  .side .tile-go small{font-size:12px}
+  .side .tile{font-size:20px;min-height:104px}
+  .side .tile small{display:none}
+  .side .icons{gap:6px}
+  .side .icon-btn{min-height:70px;font-size:11px;padding:6px 2px}
+  .side .icon-btn .icon{width:30px;height:30px}
+}
