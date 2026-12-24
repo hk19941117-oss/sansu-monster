@@ -130,3 +130,20 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .pad button:active{background:#222;box-shadow:0 0 0 2px #000}
 /* カーソルのぶん、おすすめボタンの文字を右へ */
 .btn.main:not(:disabled){padding-left:34px}
+
+/* ===== 背景：青空のフィールド ===== */
+.field .cloud{animation:cloudDrift 40s linear infinite alternate}
+@keyframes cloudDrift{from{translate:-30px 0}to{translate:30px 0}}
+@media(prefers-reduced-motion:reduce){.field .cloud{animation:none}}
+/* ホーム：昼の光に合わせて、光の柱と まわりのかげを うすく */
+.scene-fx .spot{opacity:.35}
+.scene-fx .motes{opacity:.3}
+.home>.scene::after{box-shadow:inset 0 0 0 5px #00000066,inset 0 0 0 6.5px #ffffff33,inset 0 0 50px 8px rgb(0 0 0/.25)}
+/* バトル：まわりは ほとんど暗くしない（ボス・おこった時は そのまま） */
+.rpg .veil{background:radial-gradient(ellipse at 62% 42%,transparent 55%,rgb(8 10 30/.22) 100%)}
+.rpg .veil::after{opacity:.25}
+
+/* ===== 洞くつ：石のかべと、石だたみの ゆか ===== */
+.tile.wall{background:#3c3a52 repeating-linear-gradient(0deg,transparent 0 46%,#1c1a2a 46% 54%,transparent 54% 100%);background-size:100% 50%;box-shadow:inset 0 3px 0 #5d5a78,inset 0 -3px 0 #1c1a2a}
+.tile.floor,.tile.floor:nth-child(3n){background:color-mix(in srgb,var(--el) 10%,#b9ad95);box-shadow:inset 0 0 0 1.5px #6b5f4c,inset 2px 2px 0 #d6ccb6}
+.tile.floor:nth-child(7n+2)::before{background:rgb(60 40 20/.18)}
