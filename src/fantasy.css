@@ -177,9 +177,6 @@ body{background:var(--night)}
 .explain-doc h3 rt{color:#fff}
 .explain-doc p{margin:0;padding-left:4px}
 @media(max-width:520px){.explain-doc{font-size:14px;line-height:1.55}.explain-doc h3{font-size:12px}}
-/* きせかえ：男の子・女の子／かみがたは3つずつ */
+/* きせかえ：かみがたは6つ（3つずつ2だん） */
 .hair-pick{grid-template-columns:repeat(3,1fr)}
-.gender-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.gender-pick .btn{min-height:48px;font-size:18px}
-.gender-pick .btn[aria-pressed=true]{background:linear-gradient(#ffe9a8,#e8c25a);color:#2a1d10;border-color:#8a6420}
 .hero-stage .avatar-kid.real{height:min(260px,34dvh);width:auto}

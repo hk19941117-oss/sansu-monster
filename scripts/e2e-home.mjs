@@ -35,12 +35,10 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // じぶんのすがた
   await page.screenshot({ path: `${SHOTS}/${name}-home0.png` });
   await page.locator(".hero-btn").click();
-  // 男の子のかみがたは3つ。女の子にすると、かみがたも女の子の3つにかわる
-  assert.equal(await page.locator(".hair-pick button").count(), 3);
-  await page.locator(".hair-pick button").nth(1).click();
-  await page.locator(".gender-pick button").nth(1).click();
-  assert.equal(await page.locator(".hair-pick button[aria-pressed=true]").getAttribute("aria-label"), "ボブ");
-  await page.locator(".hair-pick button").nth(2).click();
+  // かみがたは6つから自由に えらぶ（男女の えらびわけは なし）
+  assert.equal(await page.locator(".hair-pick button").count(), 6);
+  assert.equal(await page.locator(".gender-pick").count(), 0);
+  await page.locator(".hair-pick button").nth(5).click();
   await page.locator(".swatch-dot").nth(6).click();
   await page.screenshot({ path: `${SHOTS}/${name}-hero-edit.png`, fullPage: true });
   await press("これに きめた");

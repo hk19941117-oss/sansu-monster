@@ -1,12 +1,12 @@
 /** 主人公の絵（SVGの中み）。モンスターと同じく、丸い体・色つきの線・右下のかげで描く */
 export type Gender = "boy" | "girl";
-export type HeroLook = { hair: number; hairColor: number; skin: number; clothes: number; gender?: Gender };
+export type HeroLook = { hair: number; hairColor: number; skin: number; clothes: number };
 /** かみがた（番号は前からのまま。4・5は男の子用に足した） */
 export const HAIRS = ["みじかい", "ボブ", "ふたつむすび", "ポニーテール", "ツンツン", "さらさら"];
 /** 男の子・女の子 それぞれの かみがた（3つずつ） */
 export const HAIRS_OF: Record<Gender, number[]> = { boy: [0, 4, 5], girl: [1, 2, 3] };
-/** 男の子か女の子か（前の きせかえには gender がないので、かみがたで決める） */
-export const genderOf = (l: HeroLook): Gender => l.gender ?? (HAIRS_OF.boy.includes(l.hair) ? "boy" : "girl");
+/** 体つき・顔のかき方は、えらんだ かみがたで決まる（男女を えらぶ画面は つくらない） */
+export const genderOf = (l: HeroLook): Gender => (HAIRS_OF.boy.includes(l.hair) ? "boy" : "girl");
 export const HAIR_COLORS = ["#3a2c33", "#7a4b2a", "#d39a45", "#3b4f8f", "#b5503f"];
 export const SKINS = ["#ffe6d2", "#f8cda8", "#dca57a", "#a8714a"];
 export const CLOTHES = ["#ee5f52", "#3f8fe6", "#3db56f", "#9064dc", "#f5a738"];
