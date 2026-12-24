@@ -68,6 +68,17 @@ export function SettingsScreen({ settings, store, onChange, onBack, onWiped }: {
           {note}
         </p>
       </section>
+      <section>
+        <h2>
+          <T>{"{先生用|せんせいよう}：みんなで ボス"}</T>
+        </h2>
+        <p>
+          <T>{"{教室|きょうしつ}の {大|おお}きな {画面|がめん}で ひらくと、{合言葉|あいことば}が {出|で}て、みんなの {端末|たんまつ}と つながるよ。"}</T>
+        </p>
+        <Btn onClick={() => location.assign(`${location.pathname}?sensei=1`)}>
+          <T>{"{先生|せんせい}の {画面|がめん}を ひらく"}</T>
+        </Btn>
+      </section>
       <section className="danger">
         <h2>
           <T>{"この{端末|たんまつ}の{記録|きろく}を{消|け}す"}</T>

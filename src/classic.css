@@ -334,3 +334,60 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .turn-pic .arrow,.turn-pic .arrow-tip{fill:none;stroke:var(--hi);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 @keyframes turn-pad{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(90deg)}}
 @media (prefers-reduced-motion:reduce){.turn-pic .pad{animation:none}}
+/* みんなでボス：先生の大画面 */
+.raid-host.lobby{gap:14px}
+.raid-host.lobby h1{font-size:clamp(22px,3vw,34px)}
+.raid-code{display:grid;justify-items:center;gap:8px;text-align:center}
+.raid-code p{margin:0;font-weight:700;font-size:clamp(16px,2vw,22px)}
+.raid-code .code{display:flex;gap:12px;font-size:clamp(56px,10vw,120px);line-height:1;color:var(--hi);letter-spacing:0}
+.raid-code .code span{display:grid;place-items:center;min-width:1.1em;padding:.08em .1em;border:4px solid #fff;border-radius:14px;background:#000}
+.raid-status{min-height:1.4em}
+.raid-parade{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:40px}
+.raid-kid{display:grid;place-items:center;animation:hop 1.6s ease-in-out infinite}
+.raid-kid:nth-child(3n+1){animation-delay:-.5s}.raid-kid:nth-child(3n+2){animation-delay:-1.1s}
+.raid-dot{width:30px;height:30px;border-radius:50%;background:#333;border:2px dashed #888}
+.raid-rule{display:grid;gap:8px}
+.raid-rule h2{margin:6px 0 0;font-size:18px}
+.raid-rule .chips{display:flex;flex-wrap:wrap;gap:8px}
+.raid-host.lobby>.btn.main{min-height:68px;font-size:26px}
+.raid-host.fight{position:relative;min-height:100dvh;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:14px 18px;background:radial-gradient(ellipse at 50% 60%,#3a1530,#0b0a1c 70%);color:#fff;overflow:hidden}
+.raid-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800}
+.raid-time{font-size:clamp(28px,5vw,60px);font-variant-numeric:tabular-nums;color:var(--hi)}
+.raid-name{font-size:clamp(22px,3.4vw,42px)}
+.raid-count{font-size:clamp(18px,2.6vw,32px)}
+.raid-hp{display:flex;align-items:center;gap:12px;font-weight:800}
+.raid-hp .bar{flex:1;height:26px}
+.raid-hp small{font-size:20px;font-variant-numeric:tabular-nums}
+.raid-stage{position:relative;display:grid;place-items:center;min-height:0}
+.raid-boss{width:min(52vh,62vw);height:auto;filter:drop-shadow(0 0 24px #ff3d6e);animation:idle 1.4s ease-in-out infinite alternate}
+.raid-boss.hurt{animation:hitWhite .3s steps(2),idle 1.4s ease-in-out .3s infinite alternate}
+.raid-boss.down{animation:poof 1.2s forwards;filter:brightness(2) saturate(0)}
+.raid-stage::after{content:"";position:absolute;inset:0;pointer-events:none}
+.raid-pop{position:absolute;top:40%;display:flex;align-items:center;gap:4px;animation:raidPop 1.1s ease-out forwards;pointer-events:none}
+.raid-pop b{font-size:clamp(28px,4vw,48px);color:#fff;-webkit-text-stroke:2px #c0103a;paint-order:stroke}
+@keyframes raidPop{0%{transform:translateY(20px) scale(.5);opacity:0}20%{transform:translateY(0) scale(1.15);opacity:1}100%{transform:translateY(-120px) scale(1);opacity:0}}
+.raid-host.fight .raid-parade{background:rgb(0 0 0/.55);border:3px solid #fff;border-radius:14px;padding:6px}
+/* みんなでボス：子供の端末 */
+.raid-join{gap:12px}
+.raid-enter{display:grid;gap:10px;justify-items:center;text-align:center}
+.raid-enter p{margin:0;font-weight:700}
+.code-boxes{display:flex;gap:10px}
+.code-boxes span{display:grid;place-items:center;width:56px;height:68px;font-size:40px;font-weight:800;border:3px solid #fff;border-radius:12px;background:#000}
+.code-boxes span.now{border-color:var(--hi)}
+.raid-enter .keys{width:min(100%,360px)}
+.raid-wait{display:grid;justify-items:center;gap:8px;text-align:center}
+.raid-wait h2{margin:0;color:var(--hi)}
+.raid-wait p{margin:0;font-weight:700}
+.raid-shadow{width:120px;height:120px;filter:brightness(0) drop-shadow(0 0 8px #ff3d6e);animation:idle 1.4s ease-in-out infinite alternate}
+.raid-gold{font-size:28px;color:var(--hi);font-weight:800}
+.raid-join.fight{min-height:100dvh;display:grid;grid-template-rows:auto auto 1fr;gap:8px;padding:10px;background:var(--night)}
+.raid-mini{display:flex;align-items:center;gap:10px;background:#000;border:3px solid #fff;border-radius:14px;padding:6px 10px;font-weight:800}
+.raid-mini .monster{width:56px;height:56px}
+.raid-mini>div{flex:1;display:grid;gap:4px}
+.raid-mini .raid-time{font-size:26px}
+.raid-mine{margin:0;text-align:center;font-weight:800;color:var(--hi)}
+.raid-join.fight .seat{min-height:0}
+.raid-hp .bar i,.raid-mini .bar i{background:linear-gradient(#ff7a8f,#e0244a)!important;transition:width .25s}
+.raid-slash{position:absolute;width:min(40vh,46vw);height:min(40vh,46vw);pointer-events:none}
+.raid-slash path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 6px #ff3d6e);stroke-dasharray:100;stroke-dashoffset:100;animation:raidSlash .45s ease-out forwards}
+@keyframes raidSlash{60%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}

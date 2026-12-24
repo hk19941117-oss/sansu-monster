@@ -8,10 +8,11 @@
     "build:single": "SINGLE=1 vite build --outDir dist-single",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "node scripts/e2e.mjs && node scripts/e2e-rest.mjs && node scripts/e2e-grow.mjs && node scripts/e2e-adv.mjs && node scripts/e2e-friend.mjs && node scripts/e2e-family.mjs && node scripts/e2e-home.mjs && node scripts/e2e-future.mjs && node scripts/e2e-yarikomi.mjs"
+    "e2e": "node scripts/e2e.mjs && node scripts/e2e-rest.mjs && node scripts/e2e-grow.mjs && node scripts/e2e-adv.mjs && node scripts/e2e-friend.mjs && node scripts/e2e-family.mjs && node scripts/e2e-home.mjs && node scripts/e2e-future.mjs && node scripts/e2e-yarikomi.mjs && node scripts/e2e-raid.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
+    "peerjs": "^1.5.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -21,6 +22,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fake-indexeddb": "^6.2.9",
+    "peer": "^1.0.2",
     "playwright": "^1.66.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",

@@ -16,6 +16,7 @@ import { Prepare } from "./screens/Prepare";
 import { Record } from "./screens/Record";
 import { HeroEdit } from "./screens/HeroEdit";
 import { Family } from "./screens/Family";
+import { RaidJoin } from "./screens/RaidJoin";
 import { Cave } from "./screens/Cave";
 import { Adventure } from "./screens/Adventure";
 import { Zukan } from "./screens/Zukan";
@@ -27,7 +28,7 @@ import { SettingsScreen } from "./screens/Settings";
 import { bgm, setSound, sfx, unlock } from "../audio/sound";
 import type { SongId } from "../audio/songs";
 
-type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session; floor?: FloorResult | null; tower?: TowerResult | null } | { at: "hatch" } | { at: "grow" } | { at: "record" } | { at: "adventure" } | { at: "cave"; dungeon: string } | { at: "zukan" } | { at: "family" } | { at: "hero" } | { at: "guild" } | { at: "legend" };
+type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session; floor?: FloorResult | null; tower?: TowerResult | null } | { at: "hatch" } | { at: "grow" } | { at: "record" } | { at: "adventure" } | { at: "cave"; dungeon: string } | { at: "zukan" } | { at: "family" } | { at: "raid" } | { at: "hero" } | { at: "guild" } | { at: "legend" };
 
 export function App() {
   const store = useMemo(() => new Store(), []);
@@ -67,7 +68,7 @@ export function App() {
   useEffect(() => {
     // 画面ごとの曲（夜の お休みタイムと 1日の上限の時は 鳴らさない）
     const quiet = snap?.rest && snap.rest.why !== "break";
-    const song: SongId | null = !snap || quiet ? null : !started ? "title" : !snap.monster ? "title" : view.at === "play" ? (view.session.boss || view.session.trueBoss ? "boss" : "battle") : view.at === "result" ? null : view.at === "cave" ? "cave" : view.at === "adventure" ? "field" : view.at === "hatch" || view.at === "grow" || view.at === "legend" ? null : "town";
+    const song: SongId | null = !snap || quiet ? null : !started ? "title" : !snap.monster ? "title" : view.at === "raid" ? "boss" : view.at === "play" ? (view.session.boss || view.session.trueBoss ? "boss" : "battle") : view.at === "result" ? null : view.at === "cave" ? "cave" : view.at === "adventure" ? "field" : view.at === "hatch" || view.at === "grow" || view.at === "legend" ? null : "town";
     bgm(song);
   }, [view, snap, started]);
   useEffect(() => {
@@ -213,6 +214,7 @@ export function App() {
   else if (view.at === "guild") body = <Guild store={store} onBack={home} onChanged={() => void refresh().catch(fail)} />;
   else if (view.at === "legend") body = <Legend store={store} monster={monster} onDone={home} onError={fail} />;
   else if (view.at === "family") body = <Family monster={monster} onBack={home} />;
+  else if (view.at === "raid") body = <RaidJoin monster={monster} store={store} onBack={home} onGold={() => void refresh().catch(fail)} />;
   else if (view.at === "zukan") body = <Zukan store={store} monster={monster} onBack={home} onPartner={(id) => void store.setPartner(monster.id, id).then(refresh).catch(fail)} />;
   else if (view.at === "hatch") body = <Hatch store={store} monster={monster} onDone={home} />;
   else if (view.at === "record") body = <Record store={store} monster={monster} title={settings.title} onTitle={(title) => void store.saveSettings({ ...settings, title }).then(refresh).catch(fail)} onBack={home} onPractice={(s) => void start(s).catch(fail)} onWeak={() => void weak().catch(fail)} />;
@@ -232,6 +234,7 @@ export function App() {
         onAdventure={() => setView({ at: "adventure" })}
         onZukan={() => setView({ at: "zukan" })}
         onFamily={() => setView({ at: "family" })}
+        onRaid={() => setView({ at: "raid" })}
         onHero={() => setView({ at: "hero" })}
         onGuild={() => setView({ at: "guild" })}
         onLegend={() => setView({ at: "legend" })}

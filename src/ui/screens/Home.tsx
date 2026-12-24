@@ -19,9 +19,9 @@ import { SPECIES } from "../../monsters/catalog";
 import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
 import { titleOf } from "../../engine/titles";
-import { GuildIcon, BookIcon, GearIcon, HangerIcon, PenIcon, PeopleIcon, ShieldIcon, SwordIcon, TargetIcon } from "../icons";
+import { GuildIcon, BookIcon, GearIcon, HangerIcon, PenIcon, PeopleIcon, RaidIcon, ShieldIcon, SwordIcon, TargetIcon } from "../icons";
 
-export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => void; onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void; onGuild: () => void; onLegend: () => void; onSeeGear: () => void }) {
+export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => void; onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onRaid: () => void; onWeak: () => void; onRefresh: () => void; onGuild: () => void; onLegend: () => void; onSeeGear: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
@@ -298,6 +298,10 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
             <Btn className="icon-btn family-btn" onClick={p.onFamily}>
               <PeopleIcon />
               <T>{"ふたりで"}</T>
+            </Btn>
+            <Btn className="icon-btn raid-btn" onClick={p.onRaid}>
+              <RaidIcon />
+              <T>{"みんなで"}</T>
             </Btn>
           </div>
           {daily && !daily.hatched && (

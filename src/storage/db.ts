@@ -299,6 +299,11 @@ export class Store {
   }
 
   /** 依頼のほうしゅうを もらう。たっせいしていない・もらった ものは 何もしない */
+  /** みんなでボス などの ごほうびの ゴールド */
+  async addGold(n: number): Promise<void> {
+    const st = await this.settingsNow();
+    await this.saveSettings({ ...st, gold: (st.gold ?? 0) + n });
+  }
   async claimQuest(key: string, now = new Date()): Promise<number> {
     const { board } = await this.guild(now);
     const q = [...board.daily, board.weekly].find((x) => x.key === key);

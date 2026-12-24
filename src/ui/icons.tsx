@@ -58,6 +58,23 @@ export function PeopleIcon() {
     </svg>
   );
 }
+/** みんなで：大きなボスに3人で いどむ */
+export function RaidIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 48 48" aria-hidden>
+      <path d="M14 4l3 5 4-4 3 5 3-5 4 4 3-5v9H14z" fill="#ffd34d" {...s} />
+      <rect x="14" y="13" width="20" height="12" rx="5" fill="#8a3bd1" {...s} />
+      <circle cx="20" cy="19" r="1.6" fill="#fff" />
+      <circle cx="28" cy="19" r="1.6" fill="#fff" />
+      <circle cx="9" cy="32" r="4.5" fill="#ffd2b0" {...s} />
+      <circle cx="24" cy="33" r="4.5" fill="#ffd2b0" {...s} />
+      <circle cx="39" cy="32" r="4.5" fill="#ffd2b0" {...s} />
+      <path d="M2 46c0-6 3-9 7-9s7 3 7 9z" fill="#ee5f52" {...s} />
+      <path d="M17 47c0-6 3-9 7-9s7 3 7 9z" fill="#3fbf6b" {...s} />
+      <path d="M32 46c0-6 3-9 7-9s7 3 7 9z" fill="#4a7be0" {...s} />
+    </svg>
+  );
+}
 export function GearIcon() {
   return (
     <svg className="icon" viewBox="0 0 48 48" aria-hidden>

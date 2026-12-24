@@ -14,11 +14,11 @@ import { Bar, Btn, Buddy, buddyOf, plain, T } from "../bits";
  * 答えは どこにも記録しない（子供の経験値や学び方の記録には入らない）。
  */
 type Mode = "versus" | "coop";
-type Level = 1 | 2 | 3;
+export type Level = 1 | 2 | 3;
 type Rule = { mode: Mode; unit: UnitId; kid: Level; adult: Level; adultMon: EnemyId };
 
-const UNIT_IDS: UnitId[] = ["kuku", "gyaku", "warizan", "amari", "nanju", "tashizan", "hikizan", "tani", "tokei", "mix"];
-const LEVELS: [Level, string][] = [
+export const UNIT_IDS: UnitId[] = ["kuku", "gyaku", "warizan", "amari", "nanju", "tashizan", "hikizan", "tani", "tokei", "mix"];
+export const LEVELS: [Level, string][] = [
   [1, "やさしい"],
   [2, "ふつう"],
   [3, "むずかしい"],
@@ -124,7 +124,7 @@ function Setup({ monster, onBack, onStart }: { monster: Monster; onBack: () => v
 }
 
 /** 1人分の、問題と数字ボタン。right：正解した、wrong：まちがえた（reveal なら答えを見せてから） */
-function Seat(p: { unit: UnitId; level: Level; who: string; avatar: ReactNode; hp?: ReactNode; flip?: boolean; active: boolean; reveal?: boolean; tag?: string; onRight: () => void; onWrong: () => void; timer?: number }) {
+export function Seat(p: { unit: UnitId; level: Level; who: string; avatar: ReactNode; hp?: ReactNode; flip?: boolean; active: boolean; reveal?: boolean; tag?: string; onRight: () => void; onWrong: () => void; timer?: number }) {
   const [qs, setQs] = useState(() => deal(p.unit, p.level));
   const [i, setI] = useState(0);
   const [v, setV] = useState<string[]>([]);
