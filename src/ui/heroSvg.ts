@@ -1,6 +1,12 @@
 /** 主人公の絵（SVGの中み）。モンスターと同じく、丸い体・色つきの線・右下のかげで描く */
-export type HeroLook = { hair: number; hairColor: number; skin: number; clothes: number };
-export const HAIRS = ["みじかい", "ボブ", "ふたつむすび", "ポニーテール"];
+export type Gender = "boy" | "girl";
+export type HeroLook = { hair: number; hairColor: number; skin: number; clothes: number; gender?: Gender };
+/** かみがた（番号は前からのまま。4・5は男の子用に足した） */
+export const HAIRS = ["みじかい", "ボブ", "ふたつむすび", "ポニーテール", "ツンツン", "さらさら"];
+/** 男の子・女の子 それぞれの かみがた（3つずつ） */
+export const HAIRS_OF: Record<Gender, number[]> = { boy: [0, 4, 5], girl: [1, 2, 3] };
+/** 男の子か女の子か（前の きせかえには gender がないので、かみがたで決める） */
+export const genderOf = (l: HeroLook): Gender => l.gender ?? (HAIRS_OF.boy.includes(l.hair) ? "boy" : "girl");
 export const HAIR_COLORS = ["#3a2c33", "#7a4b2a", "#d39a45", "#3b4f8f", "#b5503f"];
 export const SKINS = ["#ffe6d2", "#f8cda8", "#dca57a", "#a8714a"];
 export const CLOTHES = ["#ee5f52", "#3f8fe6", "#3db56f", "#9064dc", "#f5a738"];
@@ -42,6 +48,8 @@ export function heroSvg(look: HeroLook, uid: string, variant = 0): string {
     "M23 54C23 28 40 16 60 16S97 28 97 54V80C97 86 93 89 88 89H32C27 89 23 86 23 80Z",
     "M24 46C8 46 4 64 10 76C14 84 22 84 25 78ZM96 46C112 46 116 64 110 76C106 84 98 84 95 78Z",
     "M88 30C106 32 112 54 104 74C100 82 92 80 93 72C95 60 96 44 84 36Z",
+    "M26 44L14 32L30 32L26 16L44 24L50 8L62 20L72 6L80 22L96 12L94 30L108 30L96 44Z",
+    "",
   ][look.hair];
   if (back) part(back, hc);
   // あし・くつ
@@ -74,6 +82,8 @@ export function heroSvg(look: HeroLook, uid: string, variant = 0): string {
     "M23 54C21 31 37 14 60 14S99 31 97 54C88 50 80 42 75 33C68 42 50 50 23 54Z",
     "M23 52C21 30 37 15 60 15S99 30 97 52C85 50 74 43 66 33C60 43 46 50 23 52Z",
     "M23 52C21 30 37 15 60 15S99 30 97 52C89 46 81 38 76 30C71 39 54 48 23 52Z",
+    "M23 52C21 30 37 15 60 15S99 30 97 52C93 46 88 42 82 40L80 48L72 37L65 48L58 36L51 47L46 38L40 44C33 45 27 48 23 52Z",
+    "M23 54C21 30 37 14 60 14S99 30 97 50C92 46 86 44 80 44C70 44 56 40 46 31C42 40 34 48 23 54Z",
   ][look.hair];
   part(front, hc);
   if (look.hair === 2) {
