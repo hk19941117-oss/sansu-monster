@@ -1,3 +1,4 @@
+import { jingle } from "../../audio/sound";
 import { useEffect, useState } from "react";
 import { SPECIES } from "../../monsters/catalog";
 import type { Evolution, Monster, Store } from "../../storage/db";
@@ -20,6 +21,9 @@ export function Hatch({ store, monster, onDone }: { store: Store; monster: Monst
     };
   }, [store, monster.id]);
   const sp = SPECIES[monster.species];
+  useEffect(() => {
+    if (open) jingle("evolve");
+  }, [open]);
   return (
     <main className="home hatch" onClick={() => setOpen(true)}>
       <Scene className={open ? "open" : "shaking"}>

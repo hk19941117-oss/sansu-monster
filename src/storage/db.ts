@@ -132,6 +132,9 @@ export type Settings = {
   bought?: string[];
   /** つけている そうび */
   equip?: Equip;
+  /** BGM・効果音（なしなら オン） */
+  bgm?: boolean;
+  sfx?: boolean;
   /** お知らせずみの そうび */
   gearSeen?: string[];
 };

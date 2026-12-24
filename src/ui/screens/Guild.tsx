@@ -1,3 +1,4 @@
+import { jingle } from "../../audio/sound";
 import { useCallback, useEffect, useState } from "react";
 import { GEAR, SLOT_NAME, type Gear } from "../../engine/gear";
 import type { QuestState } from "../../engine/quests";
@@ -24,12 +25,12 @@ export function Guild({ store, onBack, onChanged }: { store: Store; onBack: () =
   if (!g) return <main className="page" aria-busy="true" />;
   const claim = async (key: string) => {
     const got = await store.claimQuest(key);
-    if (got) setMsg(`${got}ゴールド もらった！`);
+    if (got) (setMsg(`${got}ゴールド もらった！`), jingle("treasure"));
     await load();
     onChanged();
   };
   const buy = async (x: Gear) => {
-    if (await store.buy(x.id)) setMsg(`${x.name}を 買った！ きせかえで つけられるよ。`);
+    if (await store.buy(x.id)) (setMsg(`${x.name}を 買った！ きせかえで つけられるよ。`), jingle("treasure"));
     await load();
     onChanged();
   };

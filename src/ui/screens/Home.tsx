@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { jingle } from "../../audio/sound";
 import { useEffect, useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
@@ -67,6 +68,11 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
       setTimeout(() => setBirth({ id, born: true }), document.querySelector(".app.still") ? 0 : 1600);
     });
   };
+  // 新しい そうびを 手に入れた時の みじかい曲
+  const gearNews = p.snap.newGear.length;
+  useEffect(() => {
+    if (gearNews) jingle("treasure");
+  }, [gearNews]);
   const theme = settings.theme ?? "standard";
   // つづきから・たまごを見る・ようすを見る（いちばん上の金のボタン）
   const first =

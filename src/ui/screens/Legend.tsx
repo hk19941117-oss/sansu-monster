@@ -1,3 +1,4 @@
+import { jingle } from "../../audio/sound";
 import { useEffect, useState } from "react";
 import { BRANCHES } from "../../engine/evolve";
 import { formOf } from "../../monsters/catalog";
@@ -25,6 +26,9 @@ export function Legend({ store, monster, onDone, onError }: { store: Store; mons
   const done = open && m?.seenStage === "legend";
   const before = formOf(monster.species, "growth", monster.branch);
   const after = formOf(monster.species, "legend", monster.branch);
+  useEffect(() => {
+    if (done) jingle("evolve");
+  }, [done]);
   return (
     <main className="home hatch legend" onClick={() => setOpen(true)}>
       <Scene className={done ? "open" : "shaking"}>

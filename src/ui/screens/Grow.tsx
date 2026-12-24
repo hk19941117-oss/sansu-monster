@@ -1,3 +1,4 @@
+import { jingle } from "../../audio/sound";
 import { useEffect, useState } from "react";
 import { type Branch, type Judgement } from "../../engine/evolve";
 import { formOf } from "../../monsters/catalog";
@@ -51,6 +52,11 @@ export function Grow({ store, monster, onDone, onError }: { store: Store; monste
     const id = setTimeout(next, 2200);
     return () => clearTimeout(id);
   });
+
+  const opened = phase === "open" && !!branch;
+  useEffect(() => {
+    if (opened) jingle("evolve");
+  }, [opened]);
 
   const baby = formOf(monster.species, "baby");
   if (phase === "choose" && j)

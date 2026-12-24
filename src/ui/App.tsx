@@ -24,6 +24,8 @@ import type { TowerResult } from "./screens/Result";
 import { myMaxOf } from "../engine/train";
 import { Result } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
+import { bgm, setSound, sfx, unlock } from "../audio/sound";
+import type { SongId } from "../audio/songs";
 
 type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session; floor?: FloorResult | null; tower?: TowerResult | null } | { at: "hatch" } | { at: "grow" } | { at: "record" } | { at: "adventure" } | { at: "cave"; dungeon: string } | { at: "zukan" } | { at: "family" } | { at: "hero" } | { at: "guild" } | { at: "legend" };
 
@@ -42,6 +44,32 @@ export function App() {
   useEffect(() => {
     refresh().catch(fail);
   }, [refresh, fail]);
+  // 音：はじめて さわった時に 鳴らせるようにする。ボタンを押すと「ピッ」
+  useEffect(() => {
+    const down = () => unlock();
+    const click = (e: MouseEvent) => {
+      const b = (e.target as HTMLElement | null)?.closest("button");
+      if (!b || b.disabled) return;
+      sfx(b.classList.contains("key") ? "key" : b.textContent?.includes("もどる") ? "cancel" : "select");
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", down, true);
+    window.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", down, true);
+      window.removeEventListener("click", click, true);
+    };
+  }, []);
+  useEffect(() => {
+    if (snap) setSound({ bgm: snap.settings.bgm ?? true, sfx: snap.settings.sfx ?? true });
+  }, [snap]);
+  useEffect(() => {
+    // 画面ごとの曲（夜の お休みタイムと 1日の上限の時は 鳴らさない）
+    const quiet = snap?.rest && snap.rest.why !== "break";
+    const song: SongId | null = !snap || quiet ? null : !started ? "title" : !snap.monster ? "title" : view.at === "play" ? (view.session.boss || view.session.trueBoss ? "boss" : "battle") : view.at === "result" ? null : view.at === "cave" ? "cave" : view.at === "adventure" ? "field" : view.at === "hatch" || view.at === "grow" || view.at === "legend" ? null : "town";
+    bgm(song);
+  }, [view, snap, started]);
   useEffect(() => {
     // 戻り値を返さない（新しいブラウザでは scrollTo が Promise を返すため）
     window.scrollTo(0, 0);

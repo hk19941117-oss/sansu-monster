@@ -10,6 +10,7 @@ import type { Outcome, Question, UnitId } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import { ENEMIES, ENEMY_IDS, enemyOf } from "../../monsters/catalog";
 import { friendTotalOf, type Monster, type Session, type Store } from "../../storage/db";
+import { sfx } from "../../audio/sound";
 import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, plain, T } from "../bits";
 import { Typed } from "../Typed";
 import { Whiteboard, type Stroke } from "../Whiteboard";
@@ -289,6 +290,25 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // 正解した時に あたえたダメージ。わざが出ると大きい
   const hitNow = state.last || Math.round(GAME.battle.hit * (session.atk ?? 1));
   const wazaNow = phase === "right" && state.waza;
+  // 効果音：正解で切る（わざは2回）、たおすと しずむ音、まちがい・時間切れで こうげきを受ける
+  useEffect(() => {
+    if (phase === "right") {
+      sfx("correct");
+      const t1 = setTimeout(() => sfx(state.waza ? "waza" : "slash"), 120);
+      const t2 = won ? setTimeout(() => sfx("defeat"), 700) : 0;
+      return () => (clearTimeout(t1), clearTimeout(t2));
+    }
+    if (phase === "choose" || phase === "timeout") {
+      sfx("miss");
+      if (!hurt) return;
+      const t = setTimeout(() => sfx("hit"), 260);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, index]);
+  useEffect(() => {
+    if (hintStep > 0) sfx("hint");
+  }, [hintStep]);
   const myHp = Math.max(0, state.myHp - (missed ? dmg : 0));
   const hurt = (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
   // タワーでは、階ごとにちがう相手が出る

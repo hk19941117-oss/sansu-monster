@@ -7,14 +7,17 @@ export function SettingsScreen({ settings, store, onChange, onBack, onWiped }: {
   const [step, setStep] = useState(0);
   const [note, setNote] = useState("");
   const json = async () => JSON.stringify(await store.exportAll(), null, 1);
-  const toggle = (k: "ruby" | "motion", name: string) => (
-    <button type="button" role="switch" aria-checked={settings[k]} className="switch" onClick={() => onChange({ ...settings, [k]: !settings[k] })}>
-      <span>
-        <T>{name}</T>
-      </span>
-      <b>{settings[k] ? "オン" : "オフ"}</b>
-    </button>
-  );
+  const toggle = (k: "ruby" | "motion" | "bgm" | "sfx", name: string) => {
+    const on = settings[k] ?? true;
+    return (
+      <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => onChange({ ...settings, [k]: !on })}>
+        <span>
+          <T>{name}</T>
+        </span>
+        <b>{on ? "オン" : "オフ"}</b>
+      </button>
+    );
+  };
   return (
     <main className="page">
       <header>
@@ -27,6 +30,8 @@ export function SettingsScreen({ settings, store, onChange, onBack, onWiped }: {
       </header>
       {toggle("ruby", "ふりがな")}
       {toggle("motion", "モンスターの{動|うご}き")}
+      {toggle("bgm", "BGM（{音楽|おんがく}）")}
+      {toggle("sfx", "{効果音|こうかおん}")}
       <section>
         <h2>
           <T>{"{記録|きろく}を書き出す"}</T>

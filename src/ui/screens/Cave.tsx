@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { jingle, sfx } from "../../audio/sound";
 import { caveOf, dungeonOf, isUra, newRun, placeOf, rankOf, type Dir, type Run, type StepEvent } from "../../engine/adventure";
 import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
@@ -135,6 +136,13 @@ export function Cave({ store, monster, hero, myMax, dungeon, onBack, onFight }: 
       setRun(r.run);
       const e: StepEvent = r.event;
       const heal = (n: number) => (n > 0 ? `HPが ${n} かいふくした！` : "HPは まんたんだ。");
+      // 効果音
+      if (e === "key" || e === "chest") jingle("treasure");
+      else if (e === "unlock") sfx("door");
+      else if (e === "spring") sfx("hint");
+      else if (e === "wall") sfx("cancel");
+      else if (e === "boss" || e === "encounter") sfx("hit");
+      else sfx("step");
       if (e === "wall") setBump((b) => b + 1);
       else if (e === "locked") (stop(), setSay("とびらに かぎが かかっている。どこかで かぎを 見つけよう！"));
       else if (e === "unlock") (stop(), setSay("かぎで とびらを あけた！ この先に ボスが いる…"));

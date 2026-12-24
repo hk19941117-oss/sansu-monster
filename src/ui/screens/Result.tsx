@@ -1,3 +1,4 @@
+import { jingle } from "../../audio/sound";
 import { useEffect, useState } from "react";
 import { battleOf, optsOf } from "../../engine/battle";
 import { bondOf } from "../../engine/bond";
@@ -98,6 +99,15 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
       setBondUp(after > before && p.monster.seenStage !== "egg" ? after : null);
     });
   }, [p.store, p.session.id, p.monster.id, p.monster.seenStage]);
+  // 勝ち・レベルアップ・負けの みじかい曲
+  useEffect(() => {
+    if (!list || !list.length) return;
+    const { end } = battleOf(p.session.setting.count, p.session.myMax, list, optsOf(p.session));
+    const up = growthOf(p.monster.xp).level > growthOf(p.session.xpBefore).level;
+    const t = setTimeout(() => jingle(end === "rest" ? "lose" : up ? "level" : "win"), 150);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list]);
   if (!list) return <main className="page" aria-busy="true" />;
 
   // 解説のあとに出し直した問題は、同じ1問として数える
