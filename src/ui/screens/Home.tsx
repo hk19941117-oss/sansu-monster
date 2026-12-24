@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
-import { formOf } from "../../monsters/catalog";
+import { formOf, NEXT } from "../../monsters/catalog";
 import { friendGrowthOf } from "../../engine/progress";
 import { friendTotalOf } from "../../storage/db";
 import { linesOf } from "../../monsters/talk";
@@ -31,9 +31,13 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
   // 仲間のレベル（いっしょに たたかって ためた経験値で上がる）
   const fg = pal ? friendGrowthOf(friendTotalOf(m, pal)) : null;
   const gr = fg ?? p.growth;
+  // さいしゅう進化：自分のモンスターは成長期、仲間は その先の進化がない時
+  const final = !egg && (pal ? !NEXT[pal] : m.seenStage === "growth");
   const elColor = ELEMENTS[pal ? buddy.element : SPECIES[m.species].type].color;
   const left = open ? open.questions.length - open.index : 0;
-  const until = ready || grow ? null : p.snap.restUntil;
+  // たまごが かえる・進化する時は、続けた休けいを待たない（夜と1日の上限は 待つ）
+  const why = p.snap.rest?.why;
+  const until = why === "break" && (ready || grow) ? null : p.snap.restUntil;
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!until) return;
@@ -47,7 +51,7 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
   const resting = !!until && now < until;
   // 時計がずれても、休けいの長さより長くは待たせない
   const leftMin = until ? Math.min(GAME.rest.breakMin, Math.max(1, Math.ceil((until - now) / 60_000))) : 0;
-  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, grow, open: !!open, playedToday: p.snap.playedToday, resting, bond: p.snap.bond.level }));
+  const [lines] = useState(() => linesOf({ species: m.species, stage: m.seenStage, ready, grow, open: !!open, playedToday: p.snap.playedToday, resting, sleep: resting && why !== "break", bond: p.snap.bond.level }));
   const [said, setSaid] = useState(0);
   const [dress, setDress] = useState(false);
   // きょうのたまごが かえるところ。shake：ゆれている、born：うまれた
@@ -79,7 +83,7 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
     );
   return (
     <main className={`home theme-${theme}`}>
-      <Scene theme={theme}>
+      <Scene theme={theme} className={resting && why === "night" ? "night" : ""}>
         {/* 場面のかざり：わく・光の柱・まほうじんの台・光のつぶ */}
         <span className="scene-fx" aria-hidden>
           <i className="spot" />
@@ -101,6 +105,13 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
               </b>
             )}
           </div>
+          {final && (
+            <p className="final-tag">
+              <em>
+                <T>{"さいしゅう{進化|しんか}"}</T>
+              </em>
+            </p>
+          )}
           {titleOf(settings.title) && (
             <p className="hud-title">
               <T>{`しょうごう：${titleOf(settings.title)!.name}`}</T>
@@ -162,23 +173,50 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
       </Scene>
       {resting ? (
         <nav className="menu side">
-          <section className="window rest" role="status">
-            <h2>
-              <T>{"ひと{休|やす}み"}</T>
-            </h2>
-            <Bar value={GAME.rest.breakMin - leftMin} max={GAME.rest.breakMin} label="休けい" />
-            <p>
-              <T>{`{続|つづ}けて${GAME.rest.playMin}分{練習|れんしゅう}したので、${GAME.rest.breakMin}分{休|やす}けいだよ。あと${leftMin}分で、またできるよ。`}</T>
-            </p>
+          <section className={`window rest${why && why !== "break" ? " sleep" : ""}`} role="status">
+            {why === "night" ? (
+              <>
+                <h2>
+                  <T>{"お{休|やす}みタイム"}</T>
+                </h2>
+                <p>
+                  <T>{`{夜|よる}${GAME.rest.nightFrom - 12}{時|じ}から {朝|あさ}${GAME.rest.nightTo}{時|じ}までは、モンスターも ねむっているよ。また {朝|あさ}に {会|あ}おうね。`}</T>
+                </p>
+              </>
+            ) : why === "day" ? (
+              <>
+                <h2>
+                  <T>{"きょうは ここまで"}</T>
+                </h2>
+                <p>
+                  <T>{`きょうは ${GAME.rest.dayMaxMin / 60}{時間|じかん} がんばったね。つづきは あしたの {朝|あさ}${GAME.rest.nightTo}{時|じ}から できるよ。`}</T>
+                </p>
+              </>
+            ) : (
+              <>
+                <h2>
+                  <T>{"ひと{休|やす}み"}</T>
+                </h2>
+                <Bar value={GAME.rest.breakMin - leftMin} max={GAME.rest.breakMin} label="休けい" />
+                <p>
+                  <T>{`{続|つづ}けて${GAME.rest.playMin}分{練習|れんしゅう}したので、${GAME.rest.breakMin}分{休|やす}けいだよ。あと${leftMin}分で、またできるよ。`}</T>
+                </p>
+              </>
+            )}
             {open && (
               <p className="small">
-                <T>{"とちゅうのバトルは、{休|やす}けいのあと「つづきから」でできるよ。"}</T>
+                <T>{why === "break" ? "とちゅうのバトルは、{休|やす}けいのあと「つづきから」でできるよ。" : "とちゅうのバトルは、つぎに あそぶ時に「つづきから」でできるよ。"}</T>
               </p>
             )}
           </section>
         </nav>
       ) : (
         <nav className={`menu side${egg ? " is-egg" : ""}`}>
+          {GAME.rest.dayMaxMin - p.snap.playedMin <= 30 && (
+            <p className="window play-left" role="status">
+              <T>{`きょう あそべるのは、あと${Math.max(1, GAME.rest.dayMaxMin - p.snap.playedMin)}分`}</T>
+            </p>
+          )}
           {first}
           {!egg && (
             <Btn kind="adv" className="tile" onClick={p.onAdventure}>

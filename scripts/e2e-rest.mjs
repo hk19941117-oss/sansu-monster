@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 const PORT = Number(process.env.PORT ?? 4180);
 const server = await preview({ preview: { port: PORT } });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, timezoneId: "Asia/Tokyo" });
 // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
 await page.addInitScript(() => new MutationObserver(() => document.querySelector(".invite.asking .btn:not(.main)")?.click()).observe(document, { childList: true, subtree: true }));
 const errors = [];
@@ -64,6 +64,16 @@ assert.equal(await page.locator(".say .explain-doc").count(), 1);
 await page.locator(".btn.next").click();
 await page.locator(".slot.answer").waitFor();
 assert.equal((await page.locator(".slot.answer").innerText()).trim(), "");
+// 夜9時〜朝6時は お休みタイム。朝6時に あける
+await page.clock.setSystemTime(new Date("2026-12-18T21:30:00+09:00"));
+await page.reload();
+await page.locator(".rest.sleep", { hasText: "タイム" }).waitFor();
+assert.equal(await page.locator("button", { hasText: "しゅぎょう" }).count(), 0);
+await page.screenshot({ path: `${process.env.SHOTS ?? "shots"}/rest-night.png` });
+await page.clock.setSystemTime(new Date("2026-12-19T06:00:30+09:00"));
+await page.reload();
+await page.locator("button", { hasText: "しゅぎょう" }).waitFor();
+assert.equal(await page.locator(".rest").count(), 0);
 assert.deepEqual(errors, []);
 console.log("rest OK");
 await browser.close();

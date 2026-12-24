@@ -195,3 +195,16 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .friend-lv b{font-size:20px;color:var(--hi)}
 .friend-lvup{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
 .friend-lvup img{flex:none}
+/* お休みタイム・1日の上限 */
+.window.rest.sleep{border-color:#9fb4ff}
+.window.rest.sleep h2{color:#cfe0ff}
+.play-left{grid-column:1/-1;padding:6px 14px;font-weight:800;font-size:15px;color:var(--hi)}
+/* さいしゅう進化のしるし */
+.final-tag{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0}
+.final-tag em{font-style:normal;font-weight:800;font-size:13px;line-height:1.6;padding:0 10px;border-radius:999px;color:#2a1d10;background:linear-gradient(#fff3b0,#f2c14a);border:2px solid #fff;box-shadow:0 0 10px #f2c14a99}
+.final-tag em rt{color:#2a1d10}
+.final-tag small{color:var(--wsoft)}
+.hud .final-tag{margin:-2px 0 2px}
+/* 夜のお休みタイム：フィールドを 夜の色に */
+.scene.night .field{filter:brightness(.42) saturate(.7) hue-rotate(20deg)}
+.scene.night .scene-fx .spot{opacity:0}

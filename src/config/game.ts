@@ -66,6 +66,7 @@ export const GAME = {
   /** 仲良し度：答えている時間だけを数える。1日の上限（分）と、レベルごとに必要な合計（分） */
   bond: { perDayMin: 20, oldPerQuestionSec: 8, levels: [0, 10, 30, 60, 100, 150, 210, 280, 360, 450] },
   /** やりすぎ防止：続けてこの分数練習したら、この分数休む */
-  rest: { playMin: 20, breakMin: 5 },
+  /** やりすぎ防止：続けて20分で5分休む。夜9時〜朝6時は お休みタイム。1日 2時間まで（答えと答えの間は3分までを数える） */
+  rest: { playMin: 20, breakMin: 5, nightFrom: 21, nightTo: 6, dayMaxMin: 120, gapMaxMin: 3 },
   questionCounts: [5, 10, 20, 30, 50],
 } as const;

@@ -5,7 +5,7 @@ import { GAME } from "../config/game";
 import { battleOf, maxHpOf, optsOf } from "../engine/battle";
 import { canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
 import { friendGrowthOf, growthOf, localDay, xpFor, type Stage } from "../engine/progress";
-import { restUntil } from "../engine/rest";
+import { playedToday, restOf, type Rest } from "../engine/rest";
 import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
@@ -169,7 +169,7 @@ const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(s
 
 /** きょうのたまご。その日に正解した数で育ち、need で かえって仲間になる */
 export type DailyEgg = { day: string; id: EnemyId; count: number; need: number; hatched: boolean };
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; growReady: boolean; bond: Bond; weak: number; daily: DailyEgg | null };
+export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; rest: Rest | null; playedMin: number; growReady: boolean; bond: Bond; weak: number; daily: DailyEgg | null };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
@@ -185,7 +185,7 @@ export class Store {
       open: latest && !latest.endedAt && latest.index < latest.questions.length ? latest : null,
       settings: { ...DEFAULT_SETTINGS, ...settings },
       playedToday: !!latest?.endedAt && localDay(new Date(latest.endedAt)) === localDay(now),
-      restUntil: await this.restUntil(now),
+      ...(await this.restState(now)),
       growReady: monster ? await this.growReady(monster) : false,
       bond: bondOf(monster ? await this.db.attempts.where("monsterId").equals(monster.id).toArray() : []),
       weak: weakOf(masteryOf(await this.db.attempts.toArray(), localDay(now)), GAME.weakMax).length,
@@ -222,11 +222,16 @@ export class Store {
     });
   }
 
-  /** 休けい中なら、終わる時こく（ミリ秒）。日をまたいでも続けて数える */
+  /** 休けい・夜の お休みタイム・1日の上限。お休み中なら、終わる時こく（ミリ秒） */
   async restUntil(now = new Date()): Promise<number | null> {
+    return (await this.restState(now)).rest?.until ?? null;
+  }
+  async restState(now = new Date()): Promise<{ restUntil: number | null; rest: Rest | null; playedMin: number }> {
     const since = localDay(new Date(now.getTime() - 86_400_000));
     const xs = await this.db.attempts.where("day").aboveOrEqual(since).toArray();
-    return restUntil(xs.map((a) => Date.parse(a.at)).sort((a, b) => a - b), now.getTime());
+    const times = xs.map((a) => Date.parse(a.at)).sort((a, b) => a - b);
+    const rest = restOf(times, now);
+    return { restUntil: rest?.until ?? null, rest, playedMin: Math.floor(playedToday(times, now) / 60_000) };
   }
 
   async saveSettings(s: Settings) {

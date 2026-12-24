@@ -1,4 +1,5 @@
 // しゅぎょう（練習）のごほうび・未来の大陸・ボスの真の姿・称号を、画面で通して確かめる。npm run build の後に実行する。
+import { DAY_TZ } from "./daytime.mjs";
 import assert from "node:assert/strict";
 import { preview } from "vite";
 import { chromium } from "playwright";
@@ -10,7 +11,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 const sizes = { tablet: [1180, 820], phone: [375, 667] };
 
 for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.ONLY || process.env.ONLY === n)) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, timezoneId: DAY_TZ });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

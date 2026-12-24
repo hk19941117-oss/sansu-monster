@@ -1,4 +1,5 @@
 // だれかと あそぶ：たいけつ（子供が5回先に正解して勝つ）と、きょうりょく（こうたいに答えてボスをたおす）。記録に入らないことも確かめる。npm run build の後に実行する。
+import { DAY_TZ } from "./daytime.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -9,7 +10,7 @@ const server = await preview({ preview: { port: PORT } });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const errors = [];
 for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 820 }, phone: { width: 375, height: 667 } })) {
-  const page = await browser.newPage({ viewport });
+  const page = await browser.newPage({ viewport, timezoneId: DAY_TZ });
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();

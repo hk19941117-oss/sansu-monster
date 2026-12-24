@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { restUntil } from "../src/engine/rest";
+import { nightUntil, playedToday, restOf, restUntil } from "../src/engine/rest";
 import { linesOf, TALK } from "../src/monsters/talk";
 
 const m = (x: number) => Date.UTC(2026, 11, 18, 9, 0) + x * 60_000;
@@ -28,5 +28,29 @@ describe("やりすぎ防止", () => {
   it("休けい中は、休もうという言葉だけを言う", () => {
     const xs = linesOf({ species: "hidamo", stage: "baby", ready: false, open: true, playedToday: true, resting: true });
     expect(xs).toEqual(TALK.resting);
+  });
+});
+
+describe("夜の お休みタイムと 1日の上限", () => {
+  const at = (h: number, mi = 0, d = 24) => new Date(2026, 11, d, h, mi);
+  it("夜9時〜朝6時は お休み。朝6時に あける", () => {
+    expect(nightUntil(at(20, 59))).toBeNull();
+    expect(nightUntil(at(21, 0))).toBe(at(6, 0, 25).getTime());
+    expect(nightUntil(at(23, 30))).toBe(at(6, 0, 25).getTime());
+    expect(nightUntil(at(5, 59))).toBe(at(6, 0).getTime());
+    expect(nightUntil(at(6, 0))).toBeNull();
+    expect(restOf([], at(22))).toEqual({ until: at(6, 0, 25).getTime(), why: "night" });
+  });
+  it("答えと答えの間は3分までを数え、1日2時間で あしたの朝6時まで お休み", () => {
+    // 10時から、1分ごとに答える。120分で上限
+    const xs = Array.from({ length: 125 }, (_, i) => at(10, 0).getTime() + i * 60_000);
+    expect(Math.round(playedToday(xs.slice(0, 60), at(11)) / 60_000)).toBe(60);
+    // 長い間（1時間あけた）は3分として数える
+    expect(Math.round(playedToday([at(10).getTime(), at(11).getTime()], at(12)) / 60_000)).toBe(4);
+    const r = restOf(xs.slice(0, 119), new Date(xs[118] + 1000));
+    expect(r?.why).not.toBe("day");
+    expect(restOf(xs.slice(0, 120), new Date(xs[119] + 1000))).toEqual({ until: at(6, 0, 25).getTime(), why: "day" });
+    // きのうの分は数えない
+    expect(restOf(xs.map((t) => t - 86_400_000), at(10))).toBeNull();
   });
 });

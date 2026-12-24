@@ -1,4 +1,5 @@
 // 本番用ビルドを実際のブラウザで操作して確かめる。npm run build の後に実行する。
+import { DAY_TZ } from "./daytime.mjs";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { mkdirSync } from "node:fs";
@@ -14,7 +15,7 @@ const sizes = { tablet: [1180, 820, true], tabletTall: [820, 1180, true], phone:
 
 const only = process.env.ONLY;
 for (const [name, [width, height, touch]] of Object.entries(sizes).filter(([n]) => !only || n === only)) {
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch });
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, timezoneId: DAY_TZ });
   const page = await ctx.newPage();
   // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
   await page.addInitScript(() => new MutationObserver(() => (document.querySelector(".invite.asking .btn:not(.main)")?.click(), document.querySelector(".slot.timeout") && document.querySelector(".btn.next")?.click())).observe(document, { childList: true, subtree: true }));

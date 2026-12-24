@@ -97,9 +97,14 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
                     </small>
                   </>
                 ) : (
-                  <small>
-                    <T>{"これより先の {進化|しんか}は、まだ見つかっていない"}</T>
-                  </small>
+                  <p className="final-tag">
+                    <em>
+                      <T>{"さいしゅう{進化|しんか}"}</T>
+                    </em>
+                    <small>
+                      <T>{"これ{以上|いじょう}は {進化|しんか}しない、さいごの すがた"}</T>
+                    </small>
+                  </p>
                 )}
               </div>
             )}
