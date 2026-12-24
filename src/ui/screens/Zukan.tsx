@@ -4,10 +4,11 @@ import { NEXT, ENEMIES, ENEMY_IDS } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import { FIRST_THREE, THINGS } from "../../monsters/things";
 import type { Monster, Store } from "../../storage/db";
-import { Bar, Btn, buddyOf, Medal, T } from "../bits";
+import { Bar, Btn, buddyOf, Medal, plain, T } from "../bits";
 import { GAME } from "../../config/game";
 import { friendGrowthOf } from "../../engine/progress";
 import { friendTotalOf } from "../../storage/db";
+import { LINES, linesDone, setsOf } from "../../engine/collections";
 
 /** 図鑑にのせる中身。はじめの3体と、身近なもののモンスター */
 const INFO: Record<string, { from: string; desc: string; height: string; weight: string; next?: string }> = { ...FIRST_THREE, ...Object.fromEntries(THINGS.map((t) => [t.id, t])) };
@@ -49,6 +50,31 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
             </figure>
           ))}
         </div>
+      </section>
+      <section className="window sets">
+        <h2>
+          <T>{"コンプリート"}</T>
+        </h2>
+        <ul>
+          {setsOf(seen).map(({ set, got, done }) => (
+            <li key={set.id} className={done ? "done" : ""}>
+              <b>
+                <T>{set.name}</T>
+              </b>
+              <Bar value={got} max={set.members.length} label={plain(set.name)} />
+              <small>
+                {got}／{set.members.length}
+                {done ? "　コンプリート！" : ""}
+              </small>
+              <small className="reward">
+                <T>{`ごほうび：${set.reward}`}</T>
+              </small>
+            </li>
+          ))}
+        </ul>
+        <p className="small">
+          <T>{`{進化|しんか}の つながりを、はじめから さいごまで そろえた{数|かず}：${linesDone(seen)}／${LINES.length}`}</T>
+        </p>
       </section>
       {s && sel && info && (
         <section className="window zukan-detail" aria-live="polite">

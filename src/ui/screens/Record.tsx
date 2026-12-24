@@ -9,7 +9,8 @@ import { growthOf } from "../../engine/progress";
 import { clearlyUp, type TrendBar } from "../../engine/trend";
 import type { PracticeSetting, UnitId } from "../../engine/types";
 import { UNITS } from "../../engine/units";
-import type { Monster, Session, Store } from "../../storage/db";
+import type { LegendState, Monster, Session, Store } from "../../storage/db";
+import { GAME } from "../../config/game";
 import { formOf, SPECIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
 import { WAYS } from "../../monsters/ways";
@@ -17,7 +18,7 @@ import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
 import { describe } from "./describe";
 
 type Tab = "train" | "titles" | "ways" | "map" | "past";
-type Stats = { questions: number; days: number; bond: Bond; medals: number; tower: number; runs: Record<string, Run> };
+type Stats = { questions: number; days: number; bond: Bond; medals: number; tower: number; runs: Record<string, Run>; sets: string[]; legend: boolean; weeklies: number; quests: number };
 const STATE_NAME: Record<MasteryState, string> = { none: "まだ", practice: "れんしゅう{中|ちゅう}", mastered: "できる", review: "もう一度" };
 const md = (day: string) => day.slice(5).replace(/^0/, "").replace("-0", "/").replace("-", "/");
 const ORDER: UnitId[] = ["gyaku", "warizan", "amari", "nanju", "tashizan", "hikizan", "tani", "tokei"];
@@ -36,14 +37,22 @@ export function Record({ store, monster, title, onTitle, onBack, onPractice, onW
   const [m, setM] = useState<Map<string, Mastery> | null>(null);
   const [trend, setTrend] = useState<{ now: TrendBar[]; before: TrendBar[] | null } | null>(null);
   const [past, setPast] = useState<{ s: Session; n: number; self: number }[] | null>(null);
+  const [legend, setLegend] = useState<LegendState | null>(null);
   useEffect(() => {
+    void store.legendState(monster).then(setLegend);
     void store.mastery().then(setM);
     void store.trend(monster).then(setTrend);
     void (async () => {
       const ss = (await store.db.sessions.orderBy("startedAt").reverse().toArray()).filter((s) => s.monsterId === monster.id).slice(0, 30);
       const all = await store.db.attempts.where("monsterId").equals(monster.id).toArray();
       const runs = await store.runs();
+      const gc = await store.gearCtx(monster);
+      const claimed = (await store.settingsNow()).quests ?? [];
       setStats({
+        sets: gc.sets,
+        legend: gc.legend,
+        weeklies: gc.weeklies,
+        quests: claimed.filter((k) => !k.endsWith("|all")).length,
         questions: all.filter((a) => !a.again).length,
         days: new Set(all.map((a) => a.day)).size,
         bond: bondOf(all),
@@ -80,12 +89,13 @@ export function Record({ store, monster, title, onTitle, onBack, onPractice, onW
       {tab === "train" && <TrainTab train={monster.train} />}
       {tab === "titles" && stats && (
         <TitlesTab
-          ctx={{ train: monster.train, runs: stats.runs, friends: (monster.friends ?? []).length, bond: stats.bond.level, bondMax: stats.bond.max, questions: stats.questions, days: stats.days }}
+          ctx={{ train: monster.train, runs: stats.runs, friends: (monster.friends ?? []).length, bond: stats.bond.level, bondMax: stats.bond.max, questions: stats.questions, days: stats.days, sets: stats.sets, legend: stats.legend, weeklies: stats.weeklies, quests: stats.quests }}
           title={title}
           onTitle={onTitle}
         />
       )}
       {tab === "map" && m && <MapTab m={m} onPractice={onPractice} onWeak={onWeak} />}
+      {tab === "ways" && legend && <LegendCard s={legend} />}
       {tab === "ways" && trend && <WaysTab trend={trend} />}
       {tab === "past" && past && (
         <ul className="window past">
@@ -421,6 +431,39 @@ function TitlesTab({ ctx, title, onTitle }: { ctx: TitleCtx; title?: string | nu
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+/** 伝説のすがたへの道：レベルと、ほかの2つの学び方 */
+function LegendCard({ s }: { s: LegendState }) {
+  return (
+    <section className="window legend-road">
+      <h2>
+        <T>{"{伝説|でんせつ}の すがたへの {道|みち}"}</T>
+      </h2>
+      <p className="small">
+        <T>{"いまと ちがう {学|まな}び{方|かた}も {身|み}につけると、{伝説|でんせつ}の すがたに {進化|しんか}するよ。"}</T>
+      </p>
+      <ul>
+        <li className={s.levelOk ? "ok" : ""}>
+          <span>
+            <T>{`レベル ${GAME.legend.level}　（いま ${s.level}）`}</T>
+          </span>
+          <Bar value={Math.min(s.level, GAME.legend.level)} max={GAME.legend.level} label="レベル" />
+        </li>
+        {s.others.map((o) => (
+          <li key={o.branch} className={o.ok ? "ok" : ""}>
+            <span>
+              <T>{`${WAYS[o.branch].name}　${o.score}／${GAME.legend.score}{点|てん}`}</T>
+            </span>
+            <Bar value={Math.min(o.score, GAME.legend.score)} max={GAME.legend.score} label={WAYS[o.branch].name} />
+            <small>
+              <T>{`ためしてみよう：${WAYS[o.branch].try.replace(/\{\}/g, "")}`}</T>
+            </small>
+          </li>
+        ))}
       </ul>
     </section>
   );

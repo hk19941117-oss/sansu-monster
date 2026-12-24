@@ -7,7 +7,7 @@ import { THINGS } from "../src/monsters/things";
 
 it("どの種類・段階にも、外部を読みに行かない絵がある", () => {
   for (const s of Object.values(SPECIES))
-    for (const name of ["egg", "baby", ...BRANCHES.map((b) => `growth_${b}`)]) {
+    for (const name of ["egg", "baby", ...BRANCHES.map((b) => `growth_${b}`), ...BRANCHES.map((b) => `legend_${b}`)]) {
       const f = `src/assets/monsters/${s.id}_${name}.svg`;
       expect(existsSync(f), f).toBe(true);
       const t = readFileSync(f, "utf8");
@@ -15,7 +15,7 @@ it("どの種類・段階にも、外部を読みに行かない絵がある", (
       expect(t).not.toMatch(/NaN|undefined|href=/);
     }
   for (const id of ["moyan", "goturou", "kinoppe"]) expect(existsSync(`src/assets/monsters/enemy_${id}.svg`), id).toBe(true);
-  expect(readdirSync("src/assets/monsters").length).toBe(18);
+  expect(readdirSync("src/assets/monsters").length).toBe(27);
   // 身近なもののモンスター：一覧と絵が1対1で、名前は重ならない
   expect(readdirSync("src/assets/things").sort()).toEqual(THINGS.map((t) => `${t.id}.svg`).sort());
   expect(new Set(THINGS.map((t) => t.name)).size).toBe(THINGS.length);

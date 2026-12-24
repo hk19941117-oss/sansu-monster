@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
 import { formOf, NEXT } from "../../monsters/catalog";
+import { GEAR_BY_ID } from "../../engine/gear";
+import { gearIcon } from "../heroGear";
 import { friendGrowthOf } from "../../engine/progress";
 import { friendTotalOf } from "../../storage/db";
 import { linesOf } from "../../monsters/talk";
@@ -16,9 +18,9 @@ import { SPECIES } from "../../monsters/catalog";
 import { THEMES, type Theme } from "../Skins";
 import { describe } from "./describe";
 import { titleOf } from "../../engine/titles";
-import { BookIcon, GearIcon, HangerIcon, PenIcon, PeopleIcon, ShieldIcon, SwordIcon, TargetIcon } from "../icons";
+import { GuildIcon, BookIcon, GearIcon, HangerIcon, PenIcon, PeopleIcon, ShieldIcon, SwordIcon, TargetIcon } from "../icons";
 
-export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => void; onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void }) {
+export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => void; onTheme: (t: Theme) => void; snap: Snapshot; growth: Growth; onContinue: () => void; onPrepare: () => void; onSettings: () => void; onHatch: () => void; onGrow: () => void; onRecord: () => void; onAdventure: () => void; onZukan: () => void; onFamily: () => void; onWeak: () => void; onRefresh: () => void; onGuild: () => void; onLegend: () => void; onSeeGear: () => void }) {
   const m = p.snap.monster!;
   const { open, settings } = p.snap;
   const ready = m.seenStage === "egg" && p.growth.stage === "baby";
@@ -32,7 +34,8 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
   const fg = pal ? friendGrowthOf(friendTotalOf(m, pal)) : null;
   const gr = fg ?? p.growth;
   // さいしゅう進化：自分のモンスターは成長期、仲間は その先の進化がない時
-  const final = !egg && (pal ? !NEXT[pal] : m.seenStage === "growth");
+  const final = !egg && (pal ? !NEXT[pal] : m.seenStage === "legend");
+  const legend = !pal && p.snap.legendReady;
   const elColor = ELEMENTS[pal ? buddy.element : SPECIES[m.species].type].color;
   const left = open ? open.questions.length - open.index : 0;
   // たまごが かえる・進化する時は、続けた休けいを待たない（夜と1日の上限は 待つ）
@@ -67,9 +70,9 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
   const theme = settings.theme ?? "standard";
   // つづきから・たまごを見る・ようすを見る（いちばん上の金のボタン）
   const first =
-    ready || grow ? (
-      <Btn kind="main" className="tile-go" onClick={ready ? p.onHatch : p.onGrow}>
-        ▶ {ready ? "たまごを見る" : "ようすを見る"}
+    ready || grow || legend ? (
+      <Btn kind="main" className="tile-go" onClick={ready ? p.onHatch : grow ? p.onGrow : p.onLegend}>
+        ▶ {ready ? "たまごを見る" : grow ? "ようすを見る" : "でんせつの すがたへ"}
       </Btn>
     ) : (
       (open || settings.last) && (
@@ -152,7 +155,7 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
           </button>
         </div>
         <button type="button" className="hero-btn" onClick={p.onHero} aria-label="じぶんの すがたを かえる">
-          <Hero look={settings.hero} size={96} real />
+          <Hero look={settings.hero} size={96} real gear={p.snap.gear} />
         </button>
         <button type="button" className="buddy" onClick={() => setSaid(said + 1)} aria-label="なでる">
           {said > 0 && (
@@ -217,6 +220,29 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
               <T>{`きょう あそべるのは、あと${Math.max(1, GAME.rest.dayMaxMin - p.snap.playedMin)}分`}</T>
             </p>
           )}
+          {p.snap.newGear.length > 0 && (
+            <section className="window new-gear" role="status">
+              <h2>
+                <T>{"たからばこを あけた！"}</T>
+              </h2>
+              <ul>
+                {p.snap.newGear.map((id) => (
+                  <li key={id}>
+                    <span className="gear-pic" dangerouslySetInnerHTML={{ __html: gearIcon(GEAR_BY_ID[id]) }} />
+                    <T>{`${GEAR_BY_ID[id].name}を 手に入れた！`}</T>
+                  </li>
+                ))}
+              </ul>
+              <div className="new-gear-go">
+                <Btn kind="main" onClick={() => (p.onSeeGear(), p.onHero())}>
+                  <T>{"つけてみる"}</T>
+                </Btn>
+                <Btn onClick={p.onSeeGear}>
+                  <T>{"あとで"}</T>
+                </Btn>
+              </div>
+            </section>
+          )}
           {first}
           {!egg && (
             <Btn kind="adv" className="tile" onClick={p.onAdventure}>
@@ -255,6 +281,13 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
                   つよさ
                 </Btn>
               </>
+            )}
+            {!egg && (
+              <Btn className="icon-btn" onClick={p.onGuild}>
+                <GuildIcon />
+                <T>{"ギルド"}</T>
+                {p.snap.questReady > 0 && <em className="badge">{p.snap.questReady}</em>}
+              </Btn>
             )}
             <Btn className="icon-btn family-btn" onClick={p.onFamily}>
               <PeopleIcon />

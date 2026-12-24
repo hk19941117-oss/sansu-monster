@@ -7,7 +7,7 @@ import { GAME } from "../config/game";
 import { statOf, TRAIN, wazaOf, type Train } from "./train";
 import type { UnitId } from "./types";
 
-export type TitleCtx = { train: Train | undefined; runs: Record<string, Run>; friends: number; bond: number; bondMax: number; questions: number; days: number };
+export type TitleCtx = { train: Train | undefined; runs: Record<string, Run>; friends: number; bond: number; bondMax: number; questions: number; days: number; sets?: string[]; legend?: boolean; weeklies?: number; quests?: number };
 export type Title = { id: string; name: string; how: string; got: (c: TitleCtx) => boolean };
 
 const medals = (c: TitleCtx, f: (id: string) => boolean) => DUNGEONS.filter((d) => f(d.id) && c.runs[d.id]?.medal).length;
@@ -38,6 +38,19 @@ const MASTER: [UnitId, string][] = [
   ["shotashi", "小数点の{守|まも}り{手|て}"],
 ];
 
+/** ずかんの ぞくせいコンプリート */
+const EL_TITLE: [string, string][] = [
+  ["honoo", "{炎|ほのお}の{収集家|しゅうしゅうか}"],
+  ["mizu", "水の{収集家|しゅうしゅうか}"],
+  ["kusa", "草の{収集家|しゅうしゅうか}"],
+  ["denki", "でんきの{収集家|しゅうしゅうか}"],
+  ["tetsu", "てつの{収集家|しゅうしゅうか}"],
+  ["kaze", "{風|かぜ}の{収集家|しゅうしゅうか}"],
+  ["koori", "{氷|こおり}の{収集家|しゅうしゅうか}"],
+  ["tsuchi", "{土|つち}の{収集家|しゅうしゅうか}"],
+  ["kami", "{紙|かみ}の{収集家|しゅうしゅうか}"],
+];
+
 export const TITLES: Title[] = [
   { id: "first", name: "はじめの{一歩|いっぽ}", how: "1{問|もん}といた", got: (c) => c.questions >= 1 },
   { id: "train50", name: "しゅぎょうの はじまり", how: "しゅぎょうで50{問|もん}{正解|せいかい}", got: (c) => total(c) >= 50 },
@@ -60,6 +73,12 @@ export const TITLES: Title[] = [
   { id: "friend30", name: "モンスター{博士|はかせ}", how: "{仲間|なかま}が30{体|たい}", got: (c) => c.friends >= 30 },
   { id: "bond", name: "なかよしの きずな", how: "なかよし{度|ど}が いちばん上", got: (c) => c.bond >= c.bondMax },
   { id: "days20", name: "コツコツ{名人|めいじん}", how: "20日 といた", got: (c) => c.days >= 20 },
+  ...EL_TITLE.map(([el, name]): Title => ({ id: `z-${el}`, name, how: "ずかんの ぞくせいを 1つ コンプリート", got: (c) => !!c.sets?.includes(`el-${el}`) })),
+  { id: "z-all", name: "{伝説|でんせつ}の モンスター{博士|はかせ}", how: "ずかんを ぜんぶ コンプリート", got: (c) => !!c.sets?.includes("seen-all") },
+  { id: "legend", name: "3つの{学|まな}びを もつ{者|もの}", how: "モンスターが {伝説|でんせつ}の すがたになった", got: (c) => !!c.legend },
+  { id: "quest10", name: "ギルドの{新人|しんじん}", how: "ギルドの{依頼|いらい}を 10こ たっせい", got: (c) => (c.quests ?? 0) >= 10 },
+  { id: "quest100", name: "ギルドの エース", how: "ギルドの{依頼|いらい}を 100こ たっせい", got: (c) => (c.quests ?? 0) >= 100 },
+  { id: "weekly4", name: "{毎週|まいしゅう}の{勇者|ゆうしゃ}", how: "{毎週|まいしゅう}の{大|だい}{依頼|いらい}を 4回 たっせい", got: (c) => (c.weeklies ?? 0) >= 4 },
 ];
 
 export const titleOf = (id: string | null | undefined) => TITLES.find((t) => t.id === id) ?? null;

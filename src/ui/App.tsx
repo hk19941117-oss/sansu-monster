@@ -5,6 +5,8 @@ import type { SpeciesId } from "../monsters/catalog";
 import { Store, type Session, type Snapshot } from "../storage/db";
 import { RubyOn } from "./bits";
 import { Grow } from "./screens/Grow";
+import { Guild } from "./screens/Guild";
+import { Legend } from "./screens/Legend";
 import { Hatch } from "./screens/Hatch";
 import { Title } from "./screens/Title";
 import { Home } from "./screens/Home";
@@ -23,7 +25,7 @@ import { myMaxOf } from "../engine/train";
 import { Result } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
 
-type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session; floor?: FloorResult | null; tower?: TowerResult | null } | { at: "hatch" } | { at: "grow" } | { at: "record" } | { at: "adventure" } | { at: "cave"; dungeon: string } | { at: "zukan" } | { at: "family" } | { at: "hero" };
+type View = { at: "home" | "prepare" | "settings" } | { at: "play"; session: Session } | { at: "result"; session: Session; floor?: FloorResult | null; tower?: TowerResult | null } | { at: "hatch" } | { at: "grow" } | { at: "record" } | { at: "adventure" } | { at: "cave"; dungeon: string } | { at: "zukan" } | { at: "family" } | { at: "hero" } | { at: "guild" } | { at: "legend" };
 
 export function App() {
   const store = useMemo(() => new Store(), []);
@@ -179,7 +181,9 @@ export function App() {
     );
   else if (view.at === "adventure") body = <Adventure store={store} monster={monster} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} onTrue={(d) => void challenge(d).catch(fail)} />;
   else if (view.at === "cave") body = <Cave key={view.dungeon} store={store} monster={monster} hero={settings.hero} myMax={myMaxOf(growthOf(monster.xp).level, monster.train)} dungeon={view.dungeon} onBack={() => setView({ at: "adventure" })} onFight={() => void go(view.dungeon).catch(fail)} />;
-  else if (view.at === "hero") body = <HeroEdit look={settings.hero} onBack={home} onDone={(hero) => void store.saveSettings({ ...settings, hero }).then(refresh).then(home).catch(fail)} />;
+  else if (view.at === "hero") body = <HeroEdit look={settings.hero} equip={settings.equip} store={store} onBack={home} onDone={(hero, equip) => void store.saveSettings({ ...settings, hero, equip }).then(refresh).then(home).catch(fail)} />;
+  else if (view.at === "guild") body = <Guild store={store} onBack={home} onChanged={() => void refresh().catch(fail)} />;
+  else if (view.at === "legend") body = <Legend store={store} monster={monster} onDone={home} onError={fail} />;
   else if (view.at === "family") body = <Family monster={monster} onBack={home} />;
   else if (view.at === "zukan") body = <Zukan store={store} monster={monster} onBack={home} onPartner={(id) => void store.setPartner(monster.id, id).then(refresh).catch(fail)} />;
   else if (view.at === "hatch") body = <Hatch store={store} monster={monster} onDone={home} />;
@@ -201,6 +205,9 @@ export function App() {
         onZukan={() => setView({ at: "zukan" })}
         onFamily={() => setView({ at: "family" })}
         onHero={() => setView({ at: "hero" })}
+        onGuild={() => setView({ at: "guild" })}
+        onLegend={() => setView({ at: "legend" })}
+        onSeeGear={() => void store.seeGear().then(refresh).catch(fail)}
         onDaily={() => store.hatchDaily()}
         onWeak={() => void weak().catch(fail)}
         onRefresh={home}

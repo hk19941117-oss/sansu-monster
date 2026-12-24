@@ -3,14 +3,17 @@ import type { HeroLook } from "../ui/heroSvg";
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
 import { battleOf, maxHpOf, optsOf } from "../engine/battle";
-import { canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
+import { BRANCHES, canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
+import { equipped, GEAR_BY_ID, ownedGear, type Equip, type GearCtx, type HelmLook, type ShieldLook, type WeaponLook } from "../engine/gear";
+import { GOLD, questBoard, weekOf, weekliesOf } from "../engine/quests";
+import { doneSets } from "../engine/collections";
 import { friendGrowthOf, growthOf, localDay, xpFor, type Stage } from "../engine/progress";
 import { playedToday, restOf, type Rest } from "../engine/rest";
 import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
 import { trendOf, type TrendBar } from "../engine/trend";
 import { towerQuestions } from "../engine/tower";
-import { afterFloor, dungeonOf, fightSetting, newRun, placeOf, rankOf, step, trueSetting, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
+import { afterFloor, DUNGEONS, isOpen, dungeonOf, fightSetting, newRun, placeOf, rankOf, step, trueSetting, type Dir, type FloorResult, type Run, type StepEvent } from "../engine/adventure";
 import type { Outcome, PracticeSetting, Question, UnitId } from "../engine/types";
 import { UNITS } from "../engine/units";
 import { ENEMY_IDS, NEXT, type EnemyId, type SpeciesId } from "../monsters/catalog";
@@ -102,6 +105,7 @@ export type Monster = {
 };
 /** 仲間の経験値の合計（前の版で ためた friendXp も ふくめる） */
 export const friendTotalOf = (m: Pick<Monster, "friendTotal" | "friendXp">, id: string) => m.friendTotal?.[id] ?? m.friendXp?.[id] ?? 0;
+export type LegendState = { level: number; levelOk: boolean; others: { branch: Branch; score: number; ok: boolean }[]; ready: boolean };
 export type Evolution = {
   id: string;
   monsterId: string;
@@ -112,7 +116,25 @@ export type Evolution = {
   /** judge：判定に使った数・点・目安値をそのまま残す。あとで目安値を変えても、過去の理由は変わらない。picked：児童が選んだ時の学び方 */
   evidence: { questions: number; days: number; judge?: Judgement; picked?: Branch };
 };
-export type Settings = { id: "main"; ruby: boolean; motion: boolean; last: PracticeSetting | null; theme?: Theme; hero?: HeroLook; title?: string | null };
+export type Settings = {
+  id: "main";
+  ruby: boolean;
+  motion: boolean;
+  last: PracticeSetting | null;
+  theme?: Theme;
+  hero?: HeroLook;
+  title?: string | null;
+  /** ギルドの依頼で ためた ゴールド */
+  gold?: number;
+  /** もらった依頼のほうしゅう（"2026-12-24|self"・"W2026-12-21|days3" など） */
+  quests?: string[];
+  /** どうぐやで 買った そうび */
+  bought?: string[];
+  /** つけている そうび */
+  equip?: Equip;
+  /** お知らせずみの そうび */
+  gearSeen?: string[];
+};
 type Meta = { key: string; value: string | number };
 
 export class AppDB extends Dexie {
@@ -169,7 +191,13 @@ const newId = (p: string, now: Date) => `${p}-${now.getTime().toString(36)}-${(s
 
 /** きょうのたまご。その日に正解した数で育ち、need で かえって仲間になる */
 export type DailyEgg = { day: string; id: EnemyId; count: number; need: number; hatched: boolean };
-export type Snapshot = { monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; rest: Rest | null; playedMin: number; growReady: boolean; bond: Bond; weak: number; daily: DailyEgg | null };
+export type Snapshot = {
+  /** つけている そうびの見た目・新しく手に入れた そうび・受けとれる依頼の数・伝説になれるか */
+  gear: { weapon?: WeaponLook; shield?: ShieldLook | null; helm?: HelmLook | null };
+  newGear: string[];
+  questReady: number;
+  legendReady: boolean;
+  monster: Monster | null; open: Session | null; settings: Settings; playedToday: boolean; restUntil: number | null; rest: Rest | null; playedMin: number; growReady: boolean; bond: Bond; weak: number; daily: DailyEgg | null };
 
 export class Store {
   constructor(readonly db = new AppDB()) {}
@@ -190,7 +218,37 @@ export class Store {
       bond: bondOf(monster ? await this.db.attempts.where("monsterId").equals(monster.id).toArray() : []),
       weak: weakOf(masteryOf(await this.db.attempts.toArray(), localDay(now)), GAME.weakMax).length,
       daily: monster ? await this.dailyEgg(monster, now) : null,
+      ...(await this.extras(monster ?? null, { ...DEFAULT_SETTINGS, ...settings }, now)),
     };
+  }
+
+  /** ホームに出す、そうび・依頼・伝説 */
+  private async extras(monster: Monster | null, st: Settings, now: Date) {
+    const own = ownedGear(await this.gearCtx(monster));
+    const eq = equipped(st.equip, own);
+    const { board } = await this.guild(now);
+    if (!st.gearSeen) await this.saveSettings({ ...(await this.settingsNow()), gearSeen: [...own] });
+    const ready = [...board.daily, board.weekly].filter((q) => q.done && !q.claimed).length + (board.allDone && !board.allClaimed ? 1 : 0);
+    return {
+      gear: { weapon: eq.weapon.look, shield: eq.shield?.look ?? null, helm: eq.helm?.look ?? null },
+      // はじめて見る時は、いま もっている物を「見た」にする（お知らせは 新しく手に入れた物だけ）
+      newGear: st.gearSeen ? [...own].filter((id) => !st.gearSeen!.includes(id)) : [],
+      questReady: ready,
+      legendReady: monster ? !!(await this.legendState(monster))?.ready : false,
+    };
+  }
+
+  /** 新しく手に入れた そうびを「見た」にする */
+  async seeGear(): Promise<void> {
+    const st = await this.settingsNow();
+    const own = ownedGear(await this.gearCtx((await this.db.monsters.orderBy("startedAt").last()) ?? null));
+    await this.saveSettings({ ...st, gearSeen: [...new Set([...(st.gearSeen ?? []), ...own])] });
+  }
+
+  /** つける そうびを えらぶ */
+  async setEquip(equip: Equip): Promise<void> {
+    const st = await this.settingsNow();
+    await this.saveSettings({ ...st, equip });
   }
 
   /**
@@ -220,6 +278,72 @@ export class Store {
       await db.monsters.update(m.id, { dailyEggs: { ...(m.dailyEggs ?? {}), [egg.day]: egg.id }, friends: [...new Set([...(m.friends ?? []), egg.id])] });
       return egg.id;
     });
+  }
+
+  async settingsNow(): Promise<Settings> {
+    return { ...DEFAULT_SETTINGS, ...(await this.db.settings.get("main")) };
+  }
+
+  /** ギルド：きょうと今週の依頼、ゴールド */
+  async guild(now = new Date()) {
+    const day = localDay(now);
+    const week = weekOf(day);
+    const xs = await this.db.attempts.where("day").aboveOrEqual(week < day ? week : day).toArray();
+    const st = await this.settingsNow();
+    const runs = await this.runs();
+    const mirai = isOpen(runs, DUNGEONS.findIndex((d) => d.land === "mirai"));
+    return { board: questBoard(day, xs, st.quests ?? [], mirai), gold: st.gold ?? 0 };
+  }
+
+  /** 依頼のほうしゅうを もらう。たっせいしていない・もらった ものは 何もしない */
+  async claimQuest(key: string, now = new Date()): Promise<number> {
+    const { board } = await this.guild(now);
+    const q = [...board.daily, board.weekly].find((x) => x.key === key);
+    const ok = q ? q.done && !q.claimed : key === board.allKey && board.allDone && !board.allClaimed;
+    if (!ok) return 0;
+    const gold = q ? q.gold : GOLD.allDaily;
+    const st = await this.settingsNow();
+    await this.saveSettings({ ...st, gold: (st.gold ?? 0) + gold, quests: [...(st.quests ?? []), key] });
+    return gold;
+  }
+
+  /** そうびの材料（冒険・ずかん・依頼・伝説・買ったもの） */
+  async gearCtx(monster?: Monster | null): Promise<GearCtx> {
+    const st = await this.settingsNow();
+    const m = monster === undefined ? await this.db.monsters.orderBy("startedAt").last() : monster;
+    return { runs: await this.runs(), bought: st.bought ?? [], sets: doneSets(await this.seen()), weeklies: weekliesOf(st.quests ?? []), legend: m?.seenStage === "legend" };
+  }
+
+  /** どうぐやで買う。ゴールドが たりない・もう もっている時は false */
+  async buy(id: string): Promise<boolean> {
+    const g = GEAR_BY_ID[id];
+    if (!g || g.src.kind !== "shop") return false;
+    const st = await this.settingsNow();
+    if ((st.bought ?? []).includes(id) || (st.gold ?? 0) < g.src.price) return false;
+    await this.saveSettings({ ...st, gold: (st.gold ?? 0) - g.src.price, bought: [...(st.bought ?? []), id] });
+    return true;
+  }
+
+  /** 伝説のすがた：成長期になってからの記録で、ほかの2つの学び方も点がとれていて、レベルが足りていれば なれる */
+  async legendState(m: Monster): Promise<LegendState | null> {
+    if (m.seenStage !== "growth" || !m.branch) return null;
+    const grew = (await this.db.evolutions.get(`${m.id}:growth`))?.at ?? "";
+    const own = (await this.db.attempts.where("monsterId").equals(m.id).toArray()).filter((a) => a.at >= grew);
+    const scores = judge(own).scores;
+    const level = growthOf(m.xp).level;
+    const others = BRANCHES.filter((b) => b !== m.branch).map((b) => ({ branch: b, score: Math.round(scores[b] ?? 0), ok: (scores[b] ?? 0) >= GAME.legend.score }));
+    return { level, levelOk: level >= GAME.legend.level, others, ready: level >= GAME.legend.level && others.every((o) => o.ok) };
+  }
+
+  /** 伝説のすがたになる。なれない時は null */
+  async becomeLegend(monsterId: string, now = new Date()): Promise<Monster | null> {
+    const m = await this.db.monsters.get(monsterId);
+    if (!m) return null;
+    if (m.seenStage === "legend") return m;
+    if (!(await this.legendState(m))?.ready) return null;
+    await this.db.evolutions.put({ id: `${monsterId}:legend`, monsterId, at: now.toISOString(), from: `growth:${m.branch}`, to: `legend:${m.branch}`, kind: "normal" } as Evolution);
+    await this.db.monsters.update(monsterId, { seenStage: "legend" });
+    return { ...m, seenStage: "legend" };
   }
 
   /** 休けい・夜の お休みタイム・1日の上限。お休み中なら、終わる時こく（ミリ秒） */

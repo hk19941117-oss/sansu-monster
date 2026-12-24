@@ -2,7 +2,7 @@ import { GAME } from "../config/game";
 import type { Outcome, XpKind } from "./types";
 
 /** growth（成長期）は経験値だけでは決まらず、進化の記録で決まる */
-export type Stage = "egg" | "baby" | "growth";
+export type Stage = "egg" | "baby" | "growth" | "legend";
 export type Growth = { stage: "egg" | "baby"; level: number; into: number; need: number };
 
 /** 経験値の合計だけから、段階とレベルを決める。同じ記録なら必ず同じ結果になる */

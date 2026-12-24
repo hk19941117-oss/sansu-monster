@@ -17,7 +17,7 @@ export type Form = {
   image: string;
   credit: string;
 };
-export type Species = { id: SpeciesId; element: string; type: ElementId; eggHint: string; forms: { egg: Form; baby: Form; growth: Record<Branch, Form> } };
+export type Species = { id: SpeciesId; element: string; type: ElementId; eggHint: string; forms: { egg: Form; baby: Form; growth: Record<Branch, Form>; legend: Record<Branch, Form> } };
 
 const own = "自作（Claude作）";
 const grownForms = (sp: SpeciesId, egg: string, head: string): Species["forms"] => ({
@@ -28,12 +28,18 @@ const grownForms = (sp: SpeciesId, egg: string, head: string): Species["forms"] 
     garu: { name: `${head}ガル`, image: img(`${sp}_growth_garu`), credit: own },
     ruka: { name: `${head}ルカ`, image: img(`${sp}_growth_ruka`), credit: own },
   },
+  // 伝説のすがた：成長期の すがたに、金の光と かんむりが つく
+  legend: {
+    sera: { name: `${head}セラ・レジェンド`, image: img(`${sp}_legend_sera`), credit: own },
+    garu: { name: `${head}ガル・レジェンド`, image: img(`${sp}_legend_garu`), credit: own },
+    ruka: { name: `${head}ルカ・レジェンド`, image: img(`${sp}_legend_ruka`), credit: own },
+  },
 });
 
 /** 今の姿。成長期は学び方で決まる */
 export function formOf(species: SpeciesId, stage: Stage, branch?: Branch | null): Form {
   const f = SPECIES[species].forms;
-  return stage === "growth" ? f.growth[branch ?? "sera"] : f[stage];
+  return stage === "growth" ? f.growth[branch ?? "sera"] : stage === "legend" ? f.legend[branch ?? "sera"] : f[stage];
 }
 export const SPECIES: Record<SpeciesId, Species> = {
   hidamo: {

@@ -74,3 +74,15 @@ export function HangerIcon() {
     </svg>
   );
 }
+/** ギルド：旗と ふくろ */
+export function GuildIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 48 48" aria-hidden>
+      <path d="M10 6v36" stroke={K} strokeWidth="3" strokeLinecap="round" />
+      <path d="M11 8h22l-5 6 5 6H11z" fill="#e8483a" {...s} />
+      <path d="M26 30c-6 0-8 4-8 8s3 6 10 6 10-2 10-6-2-8-8-8z" fill="#f2c14a" {...s} />
+      <path d="M24 30l-2-4h10l-2 4" fill="#c89a3a" {...s} />
+      <text x="28" y="42" fontSize="9" fontWeight="800" textAnchor="middle" fill={K}>G</text>
+    </svg>
+  );
+}

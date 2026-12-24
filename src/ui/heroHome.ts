@@ -6,6 +6,12 @@
  * かみがた・かみの色・はだの色・ふくの色は、きせかえ（HeroLook）をそのまま使う。
  */
 import { CLOTHES, genderOf, HAIR_COLORS, SKINS, type HeroLook } from "./heroSvg";
+import type { HelmLook, ShieldLook, WeaponLook } from "../engine/gear";
+import { helmSvg, shieldSvg, weaponSvg } from "./heroGear";
+
+/** つけている そうびの見た目（なしなら、きのけん だけ） */
+export type HeroGear = { weapon?: WeaponLook; shield?: ShieldLook | null; helm?: HelmLook | null };
+const WOOD: WeaponLook = { blade: "#d9b27a", guard: "#8a5a36", grip: "#6a4226", shape: "straight" };
 
 /** あしを長くしたぶん（すらっと見せる） */
 const LEG = 18;
@@ -32,7 +38,7 @@ const down = (d: string, dy = LEG) =>
     .replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g, (_, x, y) => `${x} ${+(+y + dy).toFixed(2)}`)
     .replace(/V(-?\d+(?:\.\d+)?)/g, (_, y) => `V${+(+y + dy).toFixed(2)}`);
 
-export function heroHomeSvg(look: HeroLook, uid: string): string {
+export function heroHomeSvg(look: HeroLook, uid: string, gear: HeroGear = {}): string {
   const girl = genderOf(look) === "girl";
   // 体のはば：男の子は かたはば を少し広く、女の子は ほっそり
   const sx = girl ? 0.8 : 0.88;
@@ -62,11 +68,6 @@ export function heroHomeSvg(look: HeroLook, uid: string): string {
   out += SLIM;
   // マント（うしろ）
   part(`M50 82C41 112 36 ${150 + LEG} 31 ${182 + LEG}C50 ${190 + LEG} 90 ${190 + LEG} 109 ${182 + LEG}C104 ${150 + LEG} 99 112 90 82Z`, cape, `M74 82H92C99 112 105 ${150 + LEG} 112 ${184 + LEG}L80 ${190 + LEG}C80 ${150 + LEG} 78 112 74 82Z`);
-  // せなかの剣（つかが 右かたの上に見える）
-  part("M90 62L103 72L97 82L84 71Z", "#5a3a2a");
-  part("M101 50L108 43L112 47L105 54Z", leather);
-  part("M95 53L109 64L106 68L92 57Z", gold);
-  out += `<circle cx="110" cy="44" r="3.4" fill="${gold}" stroke="${INK}" stroke-width="1.6"/>`;
   out += "</g>" + HEAD;
   // かみ（うしろ）
   const hs = (d: string) => part(d, hc, "M76 0H160V120H86C92 90 90 40 76 0Z");
@@ -109,9 +110,13 @@ export function heroHomeSvg(look: HeroLook, uid: string): string {
   }
   // かたあて
   both("M38 92C37 82 44 77 54 79C58 83 57 90 52 94C47 96 41 96 38 92Z", steel, "M36 90C42 93 48 93 56 88V100H36Z", 1.8);
+  // けん（右手に 下向きに持つ）
+  out += weaponSvg(gear.weapon ?? WOOD);
   // 手ぶくろ（大きめ）
   both("M28 112H45V118C46 127 42 132 36.5 132C30.5 132 27 128 27 121Z", glove, "M38 111H47V134H38Z", 1.8);
   both("M28 112H45V117.5H28Z", light(glove), undefined, 1.6);
+  // たて（左手）
+  if (gear.shield) out += shieldSvg(gear.shield);
   out += "</g>" + HEAD;
   // みみ・かお
   both("M50 52C45 50 43 55 45 59C46 62 49 63 51 61Z", sk, undefined, 1.8);
@@ -162,6 +167,8 @@ export function heroHomeSvg(look: HeroLook, uid: string): string {
   }
   if (look.hair === 3) out += `<circle cx="88" cy="32" r="3.4" fill="#ff6b8a" stroke="${INK}" stroke-width="1.5"/>`;
   if (look.hair === 5) line("M58 31C66 36 76 38 86 38", 1.3, mix(hc, INK, 0.4));
+  // かぶと
+  if (gear.helm) out += helmSvg(gear.helm);
   out += "</g>";
   return `<defs>${defs}</defs>${out}`;
 }
