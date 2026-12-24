@@ -291,6 +291,7 @@ function Versus({ rule, monster, onAgain, onQuit }: { rule: Rule; monster: Monst
   const winner = hp.kid <= 0 ? "adult" : hp.adult <= 0 ? "kid" : null;
   const kidName = buddyOf(monster).name;
   const portrait = useTall();
+  const [wide, setWide] = useState(false);
   const attack = (by: "kid" | "adult") => {
     const to = by === "kid" ? "adult" : "kid";
     setHp((h) => ({ ...h, [to]: Math.max(0, h[to] - HIT) }));
@@ -327,6 +328,24 @@ function Versus({ rule, monster, onAgain, onQuit }: { rule: Rule; monster: Monst
       <button type="button" className="family-quit" onClick={onQuit}>
         やめる
       </button>
+      {!portrait && !wide && !winner && (
+        <div className="turn-tip" role="dialog" aria-label="画面を たてにしよう">
+          <section className="window">
+            <svg className="turn-pic" viewBox="0 0 120 120" aria-hidden="true">
+              <rect className="pad" x="22" y="38" width="76" height="48" rx="8" />
+              <path className="arrow" d="M100 30 A44 44 0 0 1 104 70" />
+              <path className="arrow-tip" d="M97 64 L104 74 L110 63" />
+            </svg>
+            <h2>
+              <T>{"{画面|がめん}を たてにしよう"}</T>
+            </h2>
+            <p>
+              <T>{"たてにすると、{上|うえ}と{下|した}に{分|わ}かれて、{向|む}かい{合|あ}って たいけつできるよ。"}</T>
+            </p>
+            <Btn onClick={() => setWide(true)}>よこのまま あそぶ</Btn>
+          </section>
+        </div>
+      )}
       {winner && <End title={winner === "kid" ? `${kidName}の かち！` : "あいての かち！"} onAgain={onAgain} onQuit={onQuit} />}
     </main>
   );

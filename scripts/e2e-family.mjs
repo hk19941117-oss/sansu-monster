@@ -29,6 +29,14 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".family-setup .btn.main").click();
   const kid = page.locator(".seat").nth(1);
   await kid.locator(".formula").waitFor();
+  // よこ画面では「たてにしよう」が出る。たてなら出ない
+  const tip = page.locator(".turn-tip");
+  if (viewport.width > viewport.height) {
+    await tip.waitFor();
+    await page.screenshot({ path: `${SHOTS}/${name}-family-turn.png` });
+    await tip.locator(".btn").click();
+  }
+  assert.equal(await tip.count(), 0);
   await page.screenshot({ path: `${SHOTS}/${name}-family-versus.png` });
   for (let i = 0; i < 5; i++) {
     await answer(kid);

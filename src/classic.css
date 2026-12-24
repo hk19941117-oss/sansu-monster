@@ -324,3 +324,13 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
   .spot-info .quest{font-size:12px;line-height:1.5;padding:4px 8px}
   .spot-info .goal{display:none}
 }
+/* ふたりで対戦：よこ画面のときの「たてにしよう」 */
+.turn-tip{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgb(0 0 0/.72)}
+.turn-tip .window{max-width:420px;display:grid;justify-items:center;gap:10px;text-align:center;padding:22px 20px}
+.turn-tip h2{margin:0;font-size:26px;color:var(--hi)}
+.turn-tip p{margin:0;font-weight:700;line-height:1.7}
+.turn-pic{width:120px;height:120px}
+.turn-pic .pad{fill:none;stroke:#fff;stroke-width:5;transform-origin:60px 62px;animation:turn-pad 2.4s ease-in-out infinite}
+.turn-pic .arrow,.turn-pic .arrow-tip{fill:none;stroke:var(--hi);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+@keyframes turn-pad{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.turn-pic .pad{animation:none}}
