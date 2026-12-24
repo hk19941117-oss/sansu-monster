@@ -47,10 +47,14 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await press("ホームへ");
   // 冒険
   await page.locator(".btn.adv").click();
-  await page.locator(".area").first().waitFor();
-  // はじまりの大陸10＋うら＋未来の大陸10。はじめは九九の塔だけ開いている
-  assert.equal(await page.locator(".area").count(), 21);
-  assert.equal(await page.locator(".area.locked").count(), 20);
+  await page.locator(".spot").first().waitFor();
+  // せかいちず：はじまりの大陸10＋うら＋未来の大陸10。はじめは九九の塔だけ開いている
+  assert.equal(await page.locator(".spot").count(), 21);
+  assert.equal(await page.locator(".spot.locked").count(), 20);
+  // 開いていないダンジョンを えらぶと、開き方が出る
+  await page.locator(".spot").nth(1).click();
+  await page.locator(".spot-info.locked").waitFor();
+  await page.locator(".spot").first().click();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map.png` });
   // 洞くつ：画面のマップから道を調べて、矢印キーで1歩ずつ歩く。行き先は、かぎ→ボス
   const look = () =>
@@ -109,7 +113,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
       }
     }
   };
-  await page.locator(".area").first().locator(".btn", { hasText: "ダンジョン" }).click();
+  await page.locator(".spot-info .btn", { hasText: "ダンジョン" }).click();
   await page.locator(".cave-view").waitFor();
   assert.equal(await page.locator(".tile").count(), 17 * 15);
   await page.waitForTimeout(400);
@@ -163,12 +167,13 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await press("もどる");
   // 次のダンジョン（逆九九の洞くつ）が開いている。まちがえて解説を見つづけると、HPが0になってスタートから
   await page.locator(".btn.adv").click();
-  await page.locator(".area").first().waitFor();
-  assert.equal(await page.locator(".area.locked").count(), 19);
-  assert.equal(await page.locator(".area").first().locator(".stars").innerText(), "★★");
+  await page.locator(".spot").first().waitFor();
+  assert.equal(await page.locator(".spot.locked").count(), 19);
+  assert.equal(await page.locator(".spot").first().locator(".stars").innerText(), "★★");
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map2.png` });
-  await page.locator(".area").nth(1).locator(".btn", { hasText: "ダンジョン" }).click();
+  await page.locator(".spot").nth(1).click();
+  await page.locator(".spot-info .btn", { hasText: "ダンジョン" }).click();
   await page.locator(".cave-view").waitFor();
   assert.equal(await toFight(false), false);
   await page.locator(".floor-tag").waitFor();

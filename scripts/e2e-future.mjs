@@ -208,9 +208,9 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.locator(".land-head").waitFor();
   await page.locator(".land-head").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/${name}-f-mirai.png` });
-  assert.equal(await page.locator(".area.mirai:not(.locked)").count(), 1, "未来の大陸の1つ目だけ開く");
-  await page.locator(".area").first().scrollIntoViewIfNeeded();
-  await page.locator(".area").first().locator(".true-btn").click();
+  assert.equal(await page.locator(".spot.mirai:not(.locked)").count(), 1, "未来の大陸の1つ目だけ開く");
+  await page.locator(".spot").first().click();
+  await page.locator(".spot-info .true-btn").click();
   await page.locator(".rpg.true").waitFor();
   await page.waitForTimeout(2200);
   await page.screenshot({ path: `${SHOTS}/${name}-f-true.png` });

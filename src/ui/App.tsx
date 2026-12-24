@@ -207,7 +207,7 @@ export function App() {
         onTrue={() => void challenge(view.session.setting.dungeon ?? "kuku").catch(fail)}
       />
     );
-  else if (view.at === "adventure") body = <Adventure store={store} monster={monster} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} onTrue={(d) => void challenge(d).catch(fail)} />;
+  else if (view.at === "adventure") body = <Adventure store={store} monster={monster} hero={settings.hero} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} onTrue={(d) => void challenge(d).catch(fail)} />;
   else if (view.at === "cave") body = <Cave key={view.dungeon} store={store} monster={monster} hero={settings.hero} myMax={myMaxOf(growthOf(monster.xp).level, monster.train)} dungeon={view.dungeon} onBack={() => setView({ at: "adventure" })} onFight={() => void go(view.dungeon).catch(fail)} />;
   else if (view.at === "hero") body = <HeroEdit look={settings.hero} equip={settings.equip} store={store} onBack={home} onDone={(hero, equip) => void store.saveSettings({ ...settings, hero, equip }).then(refresh).then(home).catch(fail)} />;
   else if (view.at === "guild") body = <Guild store={store} onBack={home} onChanged={() => void refresh().catch(fail)} />;
