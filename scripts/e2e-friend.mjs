@@ -51,6 +51,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".entry.friend").click();
   await press("いっしょに");
   await page.locator(".entry.friend .friend-tag", { hasText: "いっしょ" }).waitFor();
+  assert.ok((await page.locator(".friend-lv b").innerText()).startsWith("Lv"), "ずかんに 仲間のレベル");
   await page.screenshot({ path: `${SHOTS}/${name}-zukan-friend.png` });
   await press("もどる");
   // ホームにも「いっしょ」の仲間が出る（最初のモンスターに固定しない）
@@ -58,6 +59,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   const hudName = (await page.locator(".hud h1").innerText()).replace(/\s/g, "");
   assert.ok(hudName.includes(enemy.replace(/\s/g, "").replace(/^.*?([ァ-ヶー]+)$/, "$1")), `ホーム：${hudName} / ${enemy}`);
   assert.ok(await page.locator(".buddy img.monster").count(), "ホームの仲間の絵");
+  assert.equal((await page.locator(".hud .lv").innerText()).replace(/\s/g, ""), "Lv1", "ホームに 仲間のレベル");
   await page.screenshot({ path: `${SHOTS}/${name}-partner-home.png` });
   await press("つづきから");
   await page.locator(".formula").waitFor();

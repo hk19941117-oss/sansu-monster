@@ -190,3 +190,8 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 }
 @media(prefers-reduced-motion:reduce){.rpg .msg::after{animation:none}}
 @keyframes veilIn{from{background:rgb(16 22 38/.35)}}
+/* 仲間のレベル */
+.friend-lv{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 4px}
+.friend-lv b{font-size:20px;color:var(--hi)}
+.friend-lvup{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
+.friend-lvup img{flex:none}

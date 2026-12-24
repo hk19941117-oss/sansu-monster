@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import type { Growth } from "../../engine/progress";
 import { GAME } from "../../config/game";
 import { formOf } from "../../monsters/catalog";
+import { friendGrowthOf } from "../../engine/progress";
+import { friendTotalOf } from "../../storage/db";
 import { linesOf } from "../../monsters/talk";
 import type { Snapshot } from "../../storage/db";
 import { Bar, Btn, buddyOf, Heart, MonsterArt, T } from "../bits";
@@ -26,6 +28,9 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
   // ずかんで「いっしょ」にした仲間がいれば、ホームにも その仲間を出す（たまごの間は たまご）
   const buddy = buddyOf(m);
   const pal = egg ? null : buddy.partner;
+  // 仲間のレベル（いっしょに たたかって ためた経験値で上がる）
+  const fg = pal ? friendGrowthOf(friendTotalOf(m, pal)) : null;
+  const gr = fg ?? p.growth;
   const elColor = ELEMENTS[pal ? buddy.element : SPECIES[m.species].type].color;
   const left = open ? open.questions.length - open.index : 0;
   const until = ready || grow ? null : p.snap.restUntil;
@@ -92,7 +97,7 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
             {!egg && (
               <b className="lv">
                 <small>Lv</small>
-                {p.growth.level}
+                {gr.level}
               </b>
             )}
           </div>
@@ -105,11 +110,11 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
             <p>たまごが、ことこと動いているよ。</p>
           ) : (
             <>
-              <Bar value={p.growth.into} max={p.growth.need} label="けいけんち" />
+              <Bar value={gr.into} max={gr.need} label="けいけんち" />
               <p className="small">
-                <T>{egg ? `かえるまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}` : `つぎのレベルまで、あと${p.growth.need - p.growth.into}の{経験値|けいけんち}`}</T>
+                <T>{egg ? `かえるまで、あと${gr.need - gr.into}の{経験値|けいけんち}` : `つぎのレベルまで、あと${gr.need - gr.into}の{経験値|けいけんち}`}</T>
               </p>
-              {grow && (
+              {grow && !pal && (
                 <p className="small">
                   <T>{"なんだか、ようすがかわってきたみたい…"}</T>
                 </p>

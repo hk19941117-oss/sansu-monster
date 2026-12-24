@@ -58,10 +58,12 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   const [invite, setInvite] = useState<{ id: EnemyId; state: "ask" | "joined" | "no" } | null>(null);
   // いっしょにたたかった仲間が進化した時。before：「ようすが…」、after：進化したすがた
   const [evo, setEvo] = useState<{ from: EnemyId; to: EnemyId; after: boolean } | null>(null);
+  const [lvUp, setLvUp] = useState<{ id: EnemyId; level: number } | null>(null);
   useEffect(() => {
     let id = 0;
     void p.store.session(p.session.id).then((s) => {
       if (s?.invite && !s.inviteAnswered) setInvite({ id: s.invite, state: "ask" });
+      if (s?.friendLevelUp) setLvUp(s.friendLevelUp);
       if (s?.friendEvolved) {
         setEvo({ ...s.friendEvolved, after: false });
         id = window.setTimeout(() => setEvo({ ...s.friendEvolved!, after: true }), document.querySelector(".app.still") ? 0 : 2400);
@@ -146,6 +148,14 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
                     : `${n}{問|もん}に取り組んだよ`}
         </T>
       </h1>
+      {lvUp && (
+        <section className="window friend-lvup" aria-live="polite">
+          <img src={ENEMIES[lvUp.id].image} alt="" width={72} height={72} />
+          <p>
+            <T>{`${ENEMIES[lvUp.id].name}の レベルが ${lvUp.level}に あがった！`}</T>
+          </p>
+        </section>
+      )}
       {evo && (
         <section className={`window invite friend-evo${evo.after ? " got" : " asking"}`} aria-live="polite">
           <div className="evo-pics">

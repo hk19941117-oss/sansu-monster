@@ -4,7 +4,7 @@ import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
 import { battleOf, maxHpOf, optsOf } from "../engine/battle";
 import { canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
-import { growthOf, localDay, xpFor, type Stage } from "../engine/progress";
+import { friendGrowthOf, growthOf, localDay, xpFor, type Stage } from "../engine/progress";
 import { restUntil } from "../engine/rest";
 import { bondOf, type Bond } from "../engine/bond";
 import { masteryOf, weakOf, type Mastery } from "../engine/mastery";
@@ -64,6 +64,8 @@ export type Session = {
   inviteAnswered?: boolean;
   /** このバトルのあとで進化した仲間 */
   friendEvolved?: { from: EnemyId; to: EnemyId };
+  /** いっしょに たたかった仲間の レベルが上がった時 */
+  friendLevelUp?: { id: EnemyId; level: number };
   /** 冒険のダンジョンの強さ（★）。0 か なし が1周目 */
   rank?: number;
   /** 冒険の5階（ボス） */
@@ -93,9 +95,13 @@ export type Monster = {
   partner?: EnemyId | null;
   /** 仲間の経験値（いっしょにたたかった時にたまる。進化すると0から） */
   friendXp?: Record<string, number>;
+  /** 仲間の経験値の合計（レベルを決める。進化しても 引きつぐ） */
+  friendTotal?: Record<string, number>;
   /** しゅぎょう（練習モード）で正解した数。単元ごと */
   train?: Train;
 };
+/** 仲間の経験値の合計（前の版で ためた friendXp も ふくめる） */
+export const friendTotalOf = (m: Pick<Monster, "friendTotal" | "friendXp">, id: string) => m.friendTotal?.[id] ?? m.friendXp?.[id] ?? 0;
 export type Evolution = {
   id: string;
   monsterId: string;
@@ -332,8 +338,14 @@ export class Store {
       // しゅぎょう（練習・苦手克服）で正解すると、その単元のしゅぎょうがたまる
       if (m && (!s.setting.mode || s.setting.mode === "nigate") && outcome !== "explained") patch.train = { ...(m.train ?? {}), [question.unit]: (m.train?.[question.unit] ?? 0) + 1 };
       let friendEvolved: { from: EnemyId; to: EnemyId } | undefined;
+      let friendLevelUp: { id: EnemyId; level: number } | undefined;
       if (m && partner) {
         const fx = { ...(m.friendXp ?? {}), [partner]: (m.friendXp?.[partner] ?? 0) + a.xp };
+        // レベル：合計の経験値。前の版で ためた分（friendXp）も 合計に入れる
+        const before = friendTotalOf(m, partner);
+        const ft = { ...(m.friendTotal ?? {}), [partner]: before + a.xp };
+        const lv = friendGrowthOf(before + a.xp).level;
+        if (lv > friendGrowthOf(before).level) friendLevelUp = { id: partner, level: lv };
         const to = NEXT[partner];
         if (end && to && fx[partner] >= GAME.friend.evolveXp) {
           friendEvolved = { from: partner, to };
@@ -341,10 +353,16 @@ export class Store {
           fx[to] = 0;
           patch.friends = [...new Set((m.friends ?? []).map((f) => (f === partner ? to : f)))];
           patch.partner = to;
+          ft[to] = ft[partner];
+          delete ft[partner];
+          // このバトルの とちゅうで上がったレベルも、進化したあとの名前で見せる
+          const up = friendLevelUp ?? (s.friendLevelUp?.id === partner ? s.friendLevelUp : undefined);
+          if (up) friendLevelUp = { ...up, id: to };
         }
         patch.friendXp = fx;
+        patch.friendTotal = ft;
       }
-      await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}), ...(invite ? { invite: s.enemy } : {}), ...(friendEvolved ? { friendEvolved } : {}) });
+      await db.sessions.update(sessionId, { index: next, questions, ...(end ? { endedAt: now.toISOString() } : {}), ...(invite ? { invite: s.enemy } : {}), ...(friendEvolved ? { friendEvolved } : {}), ...(friendLevelUp ? { friendLevelUp } : {}) });
       if (m) await db.monsters.update(m.id, patch);
       return a;
     });

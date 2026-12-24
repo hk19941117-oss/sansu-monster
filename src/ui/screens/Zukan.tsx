@@ -6,6 +6,8 @@ import { FIRST_THREE, THINGS } from "../../monsters/things";
 import type { Monster, Store } from "../../storage/db";
 import { Bar, Btn, buddyOf, Medal, T } from "../bits";
 import { GAME } from "../../config/game";
+import { friendGrowthOf } from "../../engine/progress";
+import { friendTotalOf } from "../../storage/db";
 
 /** 図鑑にのせる中身。はじめの3体と、身近なもののモンスター */
 const INFO: Record<string, { from: string; desc: string; height: string; weight: string; next?: string }> = { ...FIRST_THREE, ...Object.fromEntries(THINGS.map((t) => [t.id, t])) };
@@ -76,6 +78,17 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
             </dl>
             {friends.includes(sel) && (
               <div className="friend-grow">
+                {(() => {
+                  const fg = friendGrowthOf(friendTotalOf(monster, sel));
+                  return (
+                    <p className="friend-lv">
+                      <b>Lv {fg.level}</b>
+                      <small>
+                        <T>{`つぎのレベルまで、あと${fg.need - fg.into}の{経験値|けいけんち}`}</T>
+                      </small>
+                    </p>
+                  );
+                })()}
                 {NEXT[sel] ? (
                   <>
                     <Bar value={Math.min(GAME.friend.evolveXp, monster.friendXp?.[sel] ?? 0)} max={GAME.friend.evolveXp} label="進化まで" />

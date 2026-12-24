@@ -14,6 +14,14 @@ export function growthOf(totalXp: number): Growth {
   return { stage: "baby", level, into: rest, need: GAME.needForNext(level) };
 }
 
+/** 仲間のレベル：いっしょに たたかって ためた経験値の合計から。Lv1 から はじまり、自分のモンスターと同じ ふえ方 */
+export function friendGrowthOf(totalXp: number): { level: number; into: number; need: number } {
+  let rest = Math.max(0, totalXp);
+  let level = 1;
+  while (rest >= GAME.needForNext(level)) rest -= GAME.needForNext(level++);
+  return { level, into: rest, need: GAME.needForNext(level) };
+}
+
 /** again：解説を見て一度点が入った問題。合わせても、1回で正解した時と同じ点にする */
 export function xpFor(kind: XpKind, outcome: Outcome, sameSkillToday: number, rushed: boolean, again = false): number {
   if (rushed || sameSkillToday >= GAME.sameSkillPerDay) return 0;

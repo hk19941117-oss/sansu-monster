@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { growthOf, outcomeOf, xpFor } from "../src/engine/progress";
+import { friendGrowthOf, growthOf, outcomeOf, xpFor } from "../src/engine/progress";
 import type { Outcome, PracticeSetting } from "../src/engine/types";
-import { AppDB, Store, type Monster } from "../src/storage/db";
+import { AppDB, friendTotalOf, Store, type Monster } from "../src/storage/db";
 
 const setting: PracticeSetting = { unit: "kuku", level: 1, dans: [7], count: 5 };
 const at = (d: number, m = 0) => new Date(2026, 11, d, 10, m);
@@ -131,6 +131,9 @@ describe("保存", () => {
     const no = (await win(0));
     if (no.invite) expect(await store.answerInvite(no.id, false)).toBeNull();
   });
+  it("仲間のレベルは Lv1 から、自分のモンスターと同じ ふえ方で上がる", () => {
+    expect([friendGrowthOf(0).level, friendGrowthOf(49).level, friendGrowthOf(50).level, friendGrowthOf(50 + 55).level]).toEqual([1, 1, 2, 3]);
+  });
   it("いっしょにたたかう仲間にも経験値が入り、たまるとバトルのあとで進化する。進化しない仲間はそのまま", async () => {
     const store = new Store(new AppDB("friend2"));
     const m = await store.chooseEgg("mebumo");
@@ -144,6 +147,11 @@ describe("保存", () => {
     const s = await win();
     expect(s.friendEvolved).toEqual({ from: "nejineji", to: "boruton" });
     let me = (await store.load()).monster!;
+    // 仲間のレベル：前の版の280に、今回の経験値を足した合計で決まり、進化しても引きつぐ
+    expect(me.friendTotal?.nejineji).toBeUndefined();
+    expect(me.friendTotal?.boruton).toBeGreaterThan(280);
+    expect(friendGrowthOf(friendTotalOf(me, "boruton")).level).toBeGreaterThan(friendGrowthOf(280).level - 1);
+    if (friendGrowthOf(me.friendTotal!.boruton!).level > friendGrowthOf(280).level) expect(s.friendLevelUp?.id).toBe("boruton");
     expect([me.friends, me.partner, me.friendXp?.boruton, me.xp > m.xp]).toEqual([["boruton", "gearon"], "boruton", 0, true]);
     expect((await store.seen()).has("boruton")).toBe(true);
     await store.setPartner(me.id, "gearon");

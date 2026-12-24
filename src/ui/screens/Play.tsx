@@ -5,11 +5,11 @@ import { towerLimitMs } from "../../engine/tower";
 import { battleOf, optsOf, powerOf, timeOf } from "../../engine/battle";
 import { TRAIN } from "../../engine/train";
 import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
-import { growthOf, outcomeOf } from "../../engine/progress";
+import { friendGrowthOf, growthOf, outcomeOf } from "../../engine/progress";
 import type { Outcome, Question, UnitId } from "../../engine/types";
 import { UNITS } from "../../engine/units";
 import { ENEMIES, ENEMY_IDS, enemyOf } from "../../monsters/catalog";
-import type { Monster, Session, Store } from "../../storage/db";
+import { friendTotalOf, type Monster, type Session, type Store } from "../../storage/db";
 import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, plain, T } from "../bits";
 import { Typed } from "../Typed";
 import { Whiteboard, type Stroke } from "../Whiteboard";
@@ -296,7 +296,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // ボスの真の姿は、名前に「真・」がつく
   const enemy = session.trueBoss ? { ...base, name: `{真|しん}・${base.name}` } : base;
   const buddy = buddyOf(monster);
-  const level = growthOf(monster.xp).level;
+  // 仲間と たたかう時は、仲間のレベルを出す
+  const level = buddyOf(monster).partner ? friendGrowthOf(friendTotalOf(monster, buddyOf(monster).partner!)).level : growthOf(monster.xp).level;
   // カプセルが開いたら「いけっ」と出す（最初の1回だけ）
   const [out, setOut] = useState(false);
   useEffect(() => {
@@ -375,7 +376,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 <T>{ELEMENTS[buddy.element].name}</T>
               </em>
               <T>{buddy.name}</T>
-              {monster.seenStage !== "egg" && <small className="lv">Lv{level}</small>}
+              {(monster.seenStage !== "egg" || buddyOf(monster).partner) && <small className="lv">Lv{level}</small>}
             </b>
             <Bar value={myHp} max={state.myMax} label={`${plain(buddy.name)}のHP`} />
             <span>
