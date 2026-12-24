@@ -36,10 +36,29 @@ function make(): Ctx | null {
   return { ac, master, bgm, sfx, pulse, noise };
 }
 
-/** 画面に はじめて さわった時に よぶ */
+/**
+ * 画面に さわった時に よぶ。
+ * タブレットやスマホでは、指を「はなした」時（pointerup・touchend・click）でないと 音を出す許可が出ない。
+ * 許可が出て 音が出せるようになったら、流すはずだった曲を 鳴らしはじめる。
+ */
 export function unlock() {
+  // iPhone・iPad：マナーモードでも 音が出るようにする（対応している Safari だけ）
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  if (nav.audioSession && nav.audioSession.type !== "playback") nav.audioSession.type = "playback";
   if (!ctx) ctx = make();
-  if (ctx?.ac.state === "suspended") void ctx.ac.resume();
+  if (!ctx) return;
+  const c = ctx;
+  if (c.ac.state !== "running") {
+    // 古い iPhone・iPad 用：さわった時に 無音を1回 鳴らすと、音が出せるようになる
+    const s = c.ac.createBufferSource();
+    s.buffer = c.ac.createBuffer(1, 1, 22050);
+    s.connect(c.ac.destination);
+    s.start(0);
+    void c.ac.resume().then(() => {
+      if (want && (!playing || playing.id !== want)) start(want);
+    }, () => undefined);
+    return;
+  }
   if (want && (!playing || playing.id !== want)) start(want);
 }
 

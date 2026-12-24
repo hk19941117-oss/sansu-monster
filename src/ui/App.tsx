@@ -49,16 +49,17 @@ export function App() {
   useEffect(() => {
     const down = () => unlock();
     const click = (e: MouseEvent) => {
+      unlock();
       const b = (e.target as HTMLElement | null)?.closest("button");
       if (!b || b.disabled) return;
       sfx(b.classList.contains("key") ? "key" : b.textContent?.includes("もどる") ? "cancel" : "select");
     };
-    window.addEventListener("pointerdown", down, true);
-    window.addEventListener("keydown", down, true);
+    // タブレット・スマホは 指を はなした時（pointerup・touchend）でないと 音の許可が出ない
+    const ev = ["pointerdown", "pointerup", "touchend", "keydown"] as const;
+    for (const e of ev) window.addEventListener(e, down, true);
     window.addEventListener("click", click, true);
     return () => {
-      window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("keydown", down, true);
+      for (const e of ev) window.removeEventListener(e, down, true);
       window.removeEventListener("click", click, true);
     };
   }, []);

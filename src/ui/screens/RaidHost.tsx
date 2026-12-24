@@ -150,8 +150,11 @@ export function RaidHost() {
   }, [phase, hp, kids, unit, boss, send]);
   useEffect(() => {
     const down = () => unlock();
-    window.addEventListener("pointerdown", down, true);
-    return () => window.removeEventListener("pointerdown", down, true);
+    const ev = ["pointerdown", "pointerup", "touchend", "keydown", "click"] as const;
+    for (const e of ev) window.addEventListener(e, down, true);
+    return () => {
+      for (const e of ev) window.removeEventListener(e, down, true);
+    };
   }, []);
 
   const start = () => {
