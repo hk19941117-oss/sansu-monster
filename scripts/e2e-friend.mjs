@@ -53,6 +53,12 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".entry.friend .friend-tag", { hasText: "いっしょ" }).waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-zukan-friend.png` });
   await press("もどる");
+  // ホームにも「いっしょ」の仲間が出る（最初のモンスターに固定しない）
+  await page.locator(".hud").waitFor();
+  const hudName = (await page.locator(".hud h1").innerText()).replace(/\s/g, "");
+  assert.ok(hudName.includes(enemy.replace(/\s/g, "").replace(/^.*?([ァ-ヶー]+)$/, "$1")), `ホーム：${hudName} / ${enemy}`);
+  assert.ok(await page.locator(".buddy img.monster").count(), "ホームの仲間の絵");
+  await page.screenshot({ path: `${SHOTS}/${name}-partner-home.png` });
   await press("つづきから");
   await page.locator(".formula").waitFor();
   const me = (await page.locator(".me .hp b").innerText()).replace(/\s/g, "");

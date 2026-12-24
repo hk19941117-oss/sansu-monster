@@ -5,7 +5,7 @@ import { GAME } from "../../config/game";
 import { formOf } from "../../monsters/catalog";
 import { linesOf } from "../../monsters/talk";
 import type { Snapshot } from "../../storage/db";
-import { Bar, Btn, Heart, MonsterArt, T } from "../bits";
+import { Bar, Btn, buddyOf, Heart, MonsterArt, T } from "../bits";
 import { Scene } from "../Scene";
 import { Hero } from "../Hero";
 import { ENEMIES, type EnemyId } from "../../monsters/catalog";
@@ -23,6 +23,10 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
   const form = formOf(m.species, m.seenStage, m.branch);
   const grow = p.snap.growReady;
   const egg = m.seenStage === "egg";
+  // ずかんで「いっしょ」にした仲間がいれば、ホームにも その仲間を出す（たまごの間は たまご）
+  const buddy = buddyOf(m);
+  const pal = egg ? null : buddy.partner;
+  const elColor = ELEMENTS[pal ? buddy.element : SPECIES[m.species].type].color;
   const left = open ? open.questions.length - open.index : 0;
   const until = ready || grow ? null : p.snap.restUntil;
   const [now, setNow] = useState(Date.now());
@@ -75,15 +79,15 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
         <span className="scene-fx" aria-hidden>
           <i className="spot" />
           <i className="motes" />
-          <i className="altar" style={{ "--el": ELEMENTS[SPECIES[m.species].type].color } as CSSProperties} />
+          <i className="altar" style={{ "--el": elColor } as CSSProperties} />
         </span>
-        <section className="window hud" style={{ "--el": ELEMENTS[SPECIES[m.species].type].color } as CSSProperties}>
+        <section className="window hud" style={{ "--el": elColor } as CSSProperties}>
           <span className="crest" aria-hidden>
-            <T>{egg ? "？" : ELEMENTS[SPECIES[m.species].type].name}</T>
+            <T>{egg ? "？" : ELEMENTS[pal ? buddy.element : SPECIES[m.species].type].name}</T>
           </span>
           <div className="who">
             <h1>
-              <T>{form.name}</T>
+              <T>{pal ? buddy.name : form.name}</T>
             </h1>
             {!egg && (
               <b className="lv">
@@ -147,7 +151,7 @@ export function Home(p: { onDaily: () => Promise<string | null>; onHero: () => v
             <T>{lines[said % lines.length]}</T>
           </span>
           <span key={`hop${said}`} className={said ? "hop pet" : undefined}>
-            <MonsterArt species={m.species} stage={m.seenStage} branch={m.branch} size={240} idle />
+            {pal ? <img className="monster idle" src={ENEMIES[pal].image} alt={buddy.name} width={240} height={240} draggable={false} /> : <MonsterArt species={m.species} stage={m.seenStage} branch={m.branch} size={240} idle />}
           </span>
         </button>
       </Scene>

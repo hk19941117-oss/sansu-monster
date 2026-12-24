@@ -152,12 +152,33 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .rpg .fighter.me::before,.rpg .fighter.enemy::before,.rpg .fighter.enemy .appear::before,.rpg .ball-intro{display:none}
 .rpg .fighter.enemy{inset:0 0 var(--msg-h) 0}
 .rpg .fighter.enemy .monster{width:min(100cqh - var(--msg-h) - 16px,50cqw);margin-top:24px}
-.rpg .fighter.me .body{left:50%;bottom:calc(var(--msg-h) - var(--me) * .4);translate:-50% 0;opacity:0}
-.rpg .fighter.me .in{animation:none}
-.rpg .fighter.me .monster{filter:drop-shadow(0 6px 0 rgb(0 0 0/.3))}
-.rpg .fighter.me .body.attack{animation:dqJump .75s cubic-bezier(.3,0,.3,1)}
-@keyframes dqJump{0%{opacity:1;transform:translateY(60%) scale(.9)}30%{opacity:1;transform:translateY(-18%) scale(1)}55%{opacity:1;transform:translateY(-46%) scale(.8)}80%{opacity:1;transform:translateY(-10%) scale(1)}100%{opacity:0;transform:translateY(70%)}}
-.rpg .fighter.me .body.hurt{animation:none}
+/* 自分のモンスターは 戦闘画面には出さない（上の窓に名前とHP） */
+.rpg .fighter.me .body{display:none}
+/* こうげきが当たると、相手に 切ったあとが のこる（ななめの白い線。わざの時は ×の字） */
+.rpg .fighter.enemy .body{position:relative}
+.rpg .fighter.enemy .body.hurt::after,.rpg .fighter.enemy .body.beaten::after{
+  content:"";position:absolute;inset:6% 4% 10%;pointer-events:none;z-index:2;
+  background:
+    linear-gradient(52deg,transparent 48.6%,#fff 49.6%,#fff 50.4%,transparent 51.4%),
+    linear-gradient(52deg,transparent 46.5%,rgb(255 240 170/.5) 49%,rgb(255 240 170/.5) 51%,transparent 53.5%);
+  -webkit-mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 45%,transparent 72%);mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 45%,transparent 72%);
+  filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 2px #ffe45c);
+  animation:slash 1.1s ease-out both;
+}
+.rpg.waza .fighter.enemy .body.hurt::after,.rpg.waza .fighter.enemy .body.beaten::after{
+  background:
+    linear-gradient(52deg,transparent 48.6%,#fff 49.6%,#fff 50.4%,transparent 51.4%),
+    linear-gradient(128deg,transparent 48.6%,#fff 49.6%,#fff 50.4%,transparent 51.4%),
+    linear-gradient(52deg,transparent 46.5%,rgb(255 240 170/.5) 49%,rgb(255 240 170/.5) 51%,transparent 53.5%),
+    linear-gradient(128deg,transparent 46.5%,rgb(255 240 170/.5) 49%,rgb(255 240 170/.5) 51%,transparent 53.5%);
+}
+@keyframes slash{
+  0%{clip-path:inset(0 100% 100% 0);opacity:1}
+  18%{clip-path:inset(0 0 0 0);opacity:1}
+  70%{clip-path:inset(0 0 0 0);opacity:.9}
+  100%{clip-path:inset(0 0 0 0);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.rpg .fighter.enemy .body.hurt::after,.rpg .fighter.enemy .body.beaten::after{animation:none;opacity:.8}}
 /* 自分が うけたダメージの数字は、自分の窓の下に */
 .rpg .fighter.me .pop{left:24px;right:auto;width:auto;top:clamp(64px,22cqh,110px);bottom:auto;font-size:clamp(28px,10cqh,50px)}
 /* メッセージの窓：右下に ▼ */
