@@ -65,7 +65,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
             await page.waitForTimeout(3500);
             assert.ok((await page.locator(".btn.next, .next-wait").count()) > 0, "時間では進まない");
             assert.equal(await page.locator(".formula").count(), 0, "正解のあとは式を消す");
-            assert.equal(await page.locator(".say .explain-doc h3").count(), 4, "正解のあとも、くわしい解説を出す");
+            assert.equal(await page.locator(".say .explain-doc h3").count(), 3, "正解のあとも、くわしい解説を出す（この先は ボタン）");
             await shot("right-doc");
           }
           await page.locator(".btn.next").click();
@@ -118,7 +118,10 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.keyboard.press("Enter");
   await press("解説");
   await page.waitForTimeout(300);
-  assert.equal(await page.locator(".explain-doc h3").count(), 4, "3年で習ったこと・考え方・たしかめ・この先");
+  // 見えているのは 3年で習ったこと・考え方・たしかめ。「この先」は ボタンで ひらく
+  assert.equal(await page.locator(".explain-doc h3").count(), 3, "3年で習ったこと・考え方・たしかめ");
+  await page.locator(".doc-more .chip", { hasText: "この" }).click();
+  assert.equal(await page.locator(".explain-doc h3").count(), 4, "この先を ひらく");
   await shot("explain");
   await page.locator(".btn.next").click();
   await page.locator(".slot.answer").first().waitFor();
@@ -148,7 +151,10 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   assert.equal(await page.locator(".btn.next").count(), 0, "読む時間のあいだは、次の問題へ を出さない");
   assert.equal(await page.locator(".play.doc .formula, .play.doc .ask-top, .play.doc .good").count(), 0, "解説の時は、式・タイマー・コメントを消す");
   await page.waitForTimeout(300);
-  assert.equal(await page.locator(".explain-doc h3").count(), 4, "前に習ったこと・考え方・たしかめ・この先");
+  // 図が いちばん上。見えているのは 考え方・たしかめ だけ（前に習ったこと・この先は ボタン）
+  assert.equal(await page.locator(".explain-doc h3").count(), 2, "考え方・たしかめ");
+  assert.equal(await page.locator(".explain-doc .doc-fig").count(), 1, "図を出す");
+  await page.locator(".doc-more .chip", { hasText: "この" }).click();
   assert.ok((await page.locator(".explain-doc").innerText()).includes("未来"), "この先で、未来の大陸とのつながりを出す");
   await shot("explain3");
   await page.locator(".btn.next").click();

@@ -14,10 +14,13 @@ export type Answer = { kind: "int"; value: number } | { kind: "pair"; value: num
 /** 検算できるように、ヒントや解説に出す式は文と別に持つ */
 export type Fact = { a: number; op: "×" | "+" | "−" | "÷"; b: number; result: number };
 /** plain は、下に式を書かない（答えが見えてしまう時） */
-export type DotArray = { rows: number; groups: number[]; plain?: boolean; extra?: number; note?: string };
+/** label：1つ1つの丸に書く数（「10」なら、10の まとまり） */
+export type DotArray = { rows: number; groups: number[]; plain?: boolean; extra?: number; note?: string; label?: string };
+/** テープ図：同じ大きさの まとまり（cells）と、のこり（rest）。total は全体の長さの名前 */
+export type Tape = { cell: string; n: number; rest?: string; total: string; sub?: string };
 /** 筆算の図。done は、一の位から何けた分の答えを見せるか */
 export type Column = { a: number; b: number; op: "＋" | "−"; done: number };
-export type Hint = { text: string; facts: Fact[]; dots?: DotArray; column?: Column; clock?: { h: number; m: number } };
+export type Hint = { text: string; facts: Fact[]; dots?: DotArray; column?: Column; clock?: { h: number; m: number }; tape?: Tape };
 
 export type Outcome = "first" | "retry" | "hint" | "explained";
 

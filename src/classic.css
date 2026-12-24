@@ -415,3 +415,24 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .app.still .waza-cut{display:none}
 @media (max-width:620px){.waza-btn b{display:none}.waza-btn.full b,.waza-btn.armed b{display:inline}}
 @media (max-width:620px){.ask-top .wb-open{font-size:0;gap:0;padding:4px 8px}.ask-top .wb-open svg{width:20px;height:20px}}
+/* くわしい解説：図を上に、読むのは「考え方」と「たしかめ」だけ */
+.explain-doc .doc-fig{display:grid;justify-items:center;margin:2px 0 6px;padding:8px;background:#0e1430;border:2px solid #3a4a8a;border-radius:12px}
+.explain-doc .doc-fig svg.dots{width:100%;max-width:100%!important;height:clamp(110px,30vh,260px)}
+.explain-doc .doc-fig .clock{width:clamp(110px,24vh,190px);height:auto}
+.explain-doc .doc-sec{display:grid;gap:2px}
+.explain-doc .doc-sec.steps p{font-size:1.06em}
+.explain-doc .doc-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.explain-doc .doc-more .chip{font-size:13px;padding:4px 10px;min-height:0}
+.dots-label{font-size:10px;font-weight:800;fill:#3a2a00;pointer-events:none}
+/* テープ図 */
+.tape{margin:0;display:grid;gap:4px;justify-items:stretch;width:min(100%,420px)}
+.tape-row{display:flex;height:38px;border:3px solid #fff;border-radius:6px;overflow:hidden}
+.tape-cell{flex:1 1 0;display:grid;place-items:center;font-weight:800;font-size:14px;background:#2f6fe0;color:#fff;border-right:2px dashed #fff;min-width:0;white-space:nowrap}
+.tape-cell:nth-child(even){background:#2758b8}
+.tape-cell.rest{flex:.6 1 0;background:#f0a92a;color:#000}
+.tape-cell:last-child{border-right:0}
+.tape figcaption{display:grid;justify-items:center;gap:0;font-weight:800}
+.tape-brace{width:100%;height:10px;border:3px solid var(--hi);border-top:0;border-radius:0 0 10px 10px}
+.tape figcaption b{color:var(--hi);font-size:18px}
+.tape figcaption small{color:#ccc;font-size:12px}
+@media (min-width:700px){.explain-doc{font-size:18px}.explain-doc .doc-fig .hissan{font-size:34px}.tape{width:min(100%,560px)}.tape-row{height:48px}.tape-cell{font-size:18px}}

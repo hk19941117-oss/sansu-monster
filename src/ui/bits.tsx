@@ -3,7 +3,7 @@ import { ENEMIES, formOf, SPECIES, type EnemyId, type SpeciesId } from "../monst
 import type { Branch } from "../engine/evolve";
 import { ELEMENTS, type ElementId } from "../monsters/elements";
 import type { Stage } from "../engine/progress";
-import type { Column, DotArray } from "../engine/types";
+import type { Column, DotArray, Tape } from "../engine/types";
 
 export const RubyOn = createContext(true);
 
@@ -89,9 +89,9 @@ export function Fighter({ side, name, type, hp, max, act, pop, good = false, cls
 }
 
 /** かけ算の図。たてが1つ分、横がいくつ分 */
-export function Dots({ rows, groups, plain, extra = 0, note }: DotArray) {
+export function Dots({ rows, groups, plain, extra = 0, note, label }: DotArray) {
   const caption = !plain;
-  const s = 22;
+  const s = label ? (label.length > 2 ? 36 : 28) : 22;
   const gap = 14;
   let x = 0;
   const cols = groups.filter((n) => n > 0);
@@ -103,6 +103,12 @@ export function Dots({ rows, groups, plain, extra = 0, note }: DotArray) {
         {Array.from({ length: n * rows }, (_, i) => (
           <rect key={i} x={x0 + Math.floor(i / rows) * s + 3} y={(i % rows) * s + 3} width={s - 6} height={s - 6} rx={(s - 6) / 2} />
         ))}
+        {label &&
+          Array.from({ length: n * rows }, (_, i) => (
+            <text key={`t${i}`} className="dots-label" x={x0 + Math.floor(i / rows) * s + s / 2} y={(i % rows) * s + s / 2 + 3.5} textAnchor="middle">
+              {label}
+            </text>
+          ))}
         {caption && (
           <text x={x0 + (n * s) / 2} y={rows * s + 20} textAnchor="middle">
             {rows}×{n}
@@ -139,6 +145,27 @@ export function Dots({ rows, groups, plain, extra = 0, note }: DotArray) {
         </text>
       )}
     </svg>
+  );
+}
+
+/** テープ図：「1m＝100cm」が いくつ分と、のこり */
+export function TapeFig({ cell, n, rest, total, sub }: Tape) {
+  return (
+    <figure className="tape" aria-label={`${total}の テープ図`}>
+      <div className="tape-row">
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i} className="tape-cell">
+            {cell}
+          </span>
+        ))}
+        {rest && <span className="tape-cell rest">{rest}</span>}
+      </div>
+      <figcaption>
+        <span className="tape-brace" aria-hidden />
+        <b>{total}</b>
+        {sub && <small>{sub}</small>}
+      </figcaption>
+    </figure>
   );
 }
 

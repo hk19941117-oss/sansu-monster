@@ -4,7 +4,7 @@
  * 「この先」では、未来の大陸のどの問題で、同じ考え方を使うかを伝える（今の学習が、どこにつながるか）。
  * 図（点・筆算・時計）は、もとの解説のものをそのまま使う。
  */
-import type { Hint, Question, UnitId, UnitModule } from "../types";
+import type { Hint, Question, Tape, UnitId, UnitModule } from "../types";
 import { docWith } from "./explain";
 import { amari } from "./amari";
 import { gyaku } from "./gyaku";
@@ -24,9 +24,10 @@ const stepsOf = (u: UnitModule, q: Question) =>
     .map((s) => s.trim())
     .filter((s) => s && !s.includes("でも、同じ答え"))
     .map((s) => `${s}。`);
-const keep = (u: UnitModule, q: Question, h: Hint): Hint => {
+/** もとの解説の図を そのまま使う。fig を わたすと、図を足す・かえる */
+const keep = (u: UnitModule, q: Question, h: Hint, fig: Partial<Hint> = {}): Hint => {
   const old = u.explain(q);
-  return { ...old, text: h.text, facts: old.facts };
+  return { ...old, text: h.text, facts: old.facts, ...fig };
 };
 
 function kukuD(q: Question): Hint {
@@ -95,8 +96,8 @@ function amariD(q: Question): Hint {
     q,
     docWith(TITLE, {
       recall: [`・わり算は、同じ数ずつ 分けること。`, `・分けきれずに のこった 数が あまり。あまりは、わる数の ${b}より 小さい。`],
-      steps: [`${b}の{段|だん}で、${a}を こえない いちばん 大きい 答えを さがす。`, `${b}×${x}＝${b * x}、${b}×${x + 1}＝${b * (x + 1)}。${a}を こえないのは ${b}×${x}。`, `あまりは ${a}−${b * x}＝${r}。`, `だから ${a}÷${b}＝${x}あまり${r}。`],
-      check: [`${b}×${x}＋${r}＝${a}（わる数×答え＋あまり＝わられる数）。`, `あまりの ${r}は、わる数の ${b}より 小さいね。`],
+      steps: [`${b}の{段|だん}で ${a}を こえない 答え：${b}×${x}＝${b * x}（${b}×${x + 1}＝${b * (x + 1)}は こえる）。`, `あまりは ${a}−${b * x}＝${r}。だから ${x}あまり${r}。`],
+      check: [`${b}×${x}＋${r}＝${a}。あまりの ${r}は、${b}より 小さいね。`],
       next: [`4年では、もっと 大きい 数の わり算でも あまりを 出す。いつも「あまりが わる数より 小さいか」を たしかめるよ。`],
     }),
   );
@@ -121,6 +122,8 @@ function nanjuD(q: Question): Hint {
       check: [`入れかえて ${b}×${a}と 考えても ${ans}。`],
       next: [`未来の大陸の「大きな数」では ${x}0万×${y}、「小数の かけ算」では 0.${x}×${y}が 出てくる。`, `まとまりを 10万や 0.1に かえるだけで、同じ しくみで とけるよ。`],
     }),
+    // まとまり（10・100）を 丸1つで あらわした図。数が多すぎる時は 出さない
+    x * y <= 45 ? { dots: { rows: y, groups: [x], label: String(ua > 1 && ub > 1 ? ua * 10 : ua > 1 ? ua : 10), plain: true, note: `${ua > 1 && ub > 1 ? ua * 10 : ua > 1 ? ua : 10}が ${x * y}こ` } } : {},
   );
 }
 
@@ -137,8 +140,16 @@ function writtenD(u: UnitModule, op: "＋" | "−") {
         check: [op === "＋" ? `${ans}−${b}＝${a}（たし算は、ひき算で たしかめられる）。` : `${ans}＋${b}＝${a}（ひき算は、たし算で たしかめられる）。`],
         next: [`未来の大陸の「小数の たし算・ひき算」も、{位|くらい}を そろえて 同じように 計算する。`, `0.1が 10こで 1の{位|くらい}に くり上がる。整数と 同じ しくみだよ。`],
       }),
+      { column: { a, b, op, done: 9 } },
     );
   };
+}
+
+/** 単位の テープ図：1${big}（＝${rate}${small}）が n こと、のこり */
+function tapeOf(n: number, big: string, small: string, rate: number, rest: number): Partial<Hint> {
+  if (n < 1 || n > 8) return {};
+  const tape: Tape = { cell: `1${big}`, n, ...(rest ? { rest: `${rest}${small}` } : {}), total: `${n * rate + rest}${small}`, sub: `1${big}＝${rate}${small}` };
+  return { tape };
 }
 
 function taniD(q: Question): Hint {
@@ -157,6 +168,7 @@ function taniD(q: Question): Hint {
       check: back ? [`${q.a}${big}＝${q.a * rate}${small}。もとの 数に もどるね。`] : [q.b ? `${total}${small}は、${rate}${small}が ${q.a}こと ${q.b}${small}。${q.a}${big}${q.b}${small}に もどるね。` : `${total}${small}は、${rate}${small}が ${q.a}こ。${q.a}${big}に もどるね。`],
       next: [`未来の大陸の「面積」では 1m²＝10000cm²、「時間と{秒|びょう}」では 0.5時間＝30分 のように、同じ「1${big}は ${small}の いくつ分か」で 考えるよ。`],
     }),
+    tapeOf(q.a, big, small, rate, back ? 0 : q.b),
   );
 }
 

@@ -11,7 +11,8 @@ import { UNITS } from "../../engine/units";
 import { ENEMIES, ENEMY_IDS, enemyOf } from "../../monsters/catalog";
 import { friendTotalOf, type Monster, type Session, type Store } from "../../storage/db";
 import { sfx } from "../../audio/sound";
-import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, plain, T } from "../bits";
+import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, plain, T, TapeFig } from "../bits";
+import type { Hint } from "../../engine/types";
 import { Typed } from "../Typed";
 import { Whiteboard, type Stroke } from "../Whiteboard";
 import { ELEMENTS } from "../../monsters/elements";
@@ -90,7 +91,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // くわしい解説を出している時（式・コメント・タイマーは消して、解説だけを見せる）
   const docMode = rightDoc || ((phase === "explain" || (phase === "timeout" && (linked || practice))) && explain.text.startsWith("【"));
   // 「次の問題へ」は、解説を読む時間がたってから出す（長い解説ほど長く。2.5〜8秒）
-  const waitMs = docMode ? Math.min(8000, 2500 + explain.text.replace(/\|[^}]*\}|[{}]/g, "").length * 25) * READ_WAIT : 0;
+  const waitMs = docMode ? Math.min(7000, 2000 + docParts(explain.text).main.join("").replace(/\|[^}]*\}|[{}]/g, "").length * 25) * READ_WAIT : 0;
   const [readFor, setReadFor] = useState<{ q: unknown; ph: string } | null>(null);
   useEffect(() => {
     if (!docMode) return;
@@ -543,18 +544,16 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 <T>{`しくみ：${link.why}`}</T>
               </p>
             )}
-            {rightDoc && (
-              <ExplainDoc text={explain.text} />
-            )}
+            {rightDoc && <ExplainDoc text={explain.text} fig={explain} />}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
-            {phase === "explain" && (explain.text.startsWith("【") ? <ExplainDoc text={explain.text} /> : <p><T>{explain.text}</T></p>)}
+            {phase === "explain" && (explain.text.startsWith("【") ? <ExplainDoc text={explain.text} fig={explain} /> : <p><T>{explain.text}</T></p>)}
             {phase === "timeout" && !docMode && (
               <p>
                 <b>{miss === "wrong" ? "ざんねん！" : "時間切れ！"}</b>
                 <T>{`　答えは、${unit.full(question)}。${tower ? "" : "あとで、もう一度出るよ。"}`}</T>
               </p>
             )}
-            {phase === "timeout" && (linked || practice) && explain.text.startsWith("【") && <ExplainDoc text={explain.text} />}
+            {phase === "timeout" && (linked || practice) && explain.text.startsWith("【") && <ExplainDoc text={explain.text} fig={explain} />}
             {phase === "answer" && hint && (
               <p>
                 <T>{hint.text}</T>
@@ -585,9 +584,10 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               onClose={() => setBoard(false)}
             />
           )}
-          {shown?.dots && <Dots {...shown.dots} />}
-          {shown?.clock && <Clock {...shown.clock} />}
-          {shown?.column && <Hissan {...shown.column} />}
+          {!docMode && shown?.dots && <Dots {...shown.dots} />}
+          {!docMode && shown?.clock && <Clock {...shown.clock} />}
+          {!docMode && shown?.column && <Hissan {...shown.column} />}
+          {!docMode && shown?.tape && <TapeFig {...shown.tape} />}
         </section>
 
         <section className="hand">
@@ -638,22 +638,60 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   );
 }
 
-/** くわしい解説：【見出し】の行を見出しにして、あとの行を ならべる */
-function ExplainDoc({ text }: { text: string }) {
+/** くわしい解説を、見出しごとに分ける。main：さいしょから見せる行（考え方・たしかめ。未来の大陸は「3年で習ったこと」も） */
+function docParts(text: string) {
+  const secs: { title: string; lines: string[] }[] = [];
+  for (const line of text.split("\n")) {
+    const h = line.match(/^【(.+)】$/);
+    if (h) secs.push({ title: h[1], lines: [] });
+    else secs.at(-1)?.lines.push(line);
+  }
+  const isMain = (t: string) => /考|たしかめ/.test(t) || t.startsWith("3年");
+  return { secs, isMain, main: secs.filter((x) => isMain(x.title)).flatMap((x) => x.lines) };
+}
+
+/**
+ * くわしい解説：図を いちばん上に。読むのは「考え方」と「たしかめ」だけにして、
+ * 「前に習ったこと」「この先」は ボタンで ひらく（読む量を へらす）。
+ */
+function ExplainDoc({ text, fig }: { text: string; fig?: Hint }) {
+  const { secs, isMain } = docParts(text);
+  const [open, setOpen] = useState<string | null>(null);
+  const more = secs.filter((x) => !isMain(x.title));
+  const figure = fig && (fig.dots || fig.clock || fig.column || fig.tape);
   return (
     <div className="explain-doc">
-      {text.split("\n").map((line, i) => {
-        const h = line.match(/^【(.+)】$/);
-        return h ? (
-          <h3 key={i}>
-            <T>{h[1]}</T>
-          </h3>
-        ) : (
-          <p key={i}>
-            <T>{line}</T>
-          </p>
-        );
-      })}
+      {figure && (
+        <div className="doc-fig">
+          {fig.dots && <Dots {...fig.dots} />}
+          {fig.clock && <Clock {...fig.clock} />}
+          {fig.column && <Hissan {...fig.column} />}
+          {fig.tape && <TapeFig {...fig.tape} />}
+        </div>
+      )}
+      {secs
+        .filter((x) => isMain(x.title) || open === x.title)
+        .map((x) => (
+          <section key={x.title} className={`doc-sec${/考/.test(x.title) ? " steps" : ""}`}>
+            <h3>
+              <T>{x.title}</T>
+            </h3>
+            {x.lines.map((l, i) => (
+              <p key={i}>
+                <T>{l}</T>
+              </p>
+            ))}
+          </section>
+        ))}
+      {more.length > 0 && (
+        <div className="doc-more">
+          {more.map((x) => (
+            <button key={x.title} type="button" className="chip" aria-pressed={open === x.title} onClick={() => setOpen((o) => (o === x.title ? null : x.title))}>
+              <T>{x.title}</T>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
