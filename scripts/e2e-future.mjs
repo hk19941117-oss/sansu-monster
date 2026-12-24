@@ -214,7 +214,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   await page.locator(".rpg.true").waitFor();
   await page.waitForTimeout(2200);
   await page.screenshot({ path: `${SHOTS}/${name}-f-true.png` });
-  // 九九を3問つづけて自分の力で正解すると、わざが出る
+  // わざゲージが満タンになったら「わざ」を おして正解すると、わざが出る
   const kuku = async () => {
     const t = (await page.locator(".formula").innerText()).trim();
     const [a, b] = t.match(/\d+/g).map(Number);
@@ -223,6 +223,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
   };
   let waza = false;
   for (let i = 0; i < 25 && !(await page.locator(".result").count()); i++) {
+    if (!waza && (await page.locator(".waza-btn.full").count())) await page.locator(".waza-btn").click();
     await kuku();
     await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.right"));
     if (!waza && (await page.locator(".rpg.waza").count())) {

@@ -167,7 +167,7 @@ function WazaCard({ unit, train }: { unit: UnitId; train?: Train }) {
         <p className="small">さいこうの レベル！</p>
       )}
       <p className="small">
-        <T>{`{正解|せいかい}するたびに、${STAT_NAME[t.stat]}も {上|あ}がる。バトルで3{問|もん}つづけて{自分|じぶん}の{力|ちから}で{正解|せいかい}すると、わざが {出|で}るよ。`}</T>
+        <T>{`{正解|せいかい}するたびに、${STAT_NAME[t.stat]}も {上|あ}がる。わざを おぼえると、バトルで わざゲージが {満|まん}タンの{時|とき}に {大|おお}ダメージを{出|だ}せるよ。`}</T>
       </p>
     </section>
   );

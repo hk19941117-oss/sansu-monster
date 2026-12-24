@@ -21,7 +21,7 @@ type Phase = "answer" | "choose" | "right" | "explain" | "timeout";
 /** 答えの欄の文字と、今書いている欄 */
 type Typed = { v: string[]; at: number };
 const EMPTY: Typed = { v: [], at: 0 };
-type Done = { outcome: Outcome; again: boolean; inputs?: number[]; unit?: UnitId };
+type Done = { outcome: Outcome; again: boolean; inputs?: number[]; unit?: UnitId; waza?: boolean };
 /** ?wait=0 の時は、解説を読む時間を待たない（テスト用） */
 const READ_WAIT = typeof location !== "undefined" && new URLSearchParams(location.search).get("wait") === "0" ? 0 : 1;
 const PRAISE = { first: "{正解|せいかい}！", retry: "もう一度考えて、できたね！", hint: "ヒントを手がかりに、できたね！" } as const;
@@ -40,6 +40,8 @@ export function Play(p: Props) {
 function Battle({ store, session, monster, past, onDone, onRest, onError }: Props & { past: Done[] }) {
   const [at, setAt] = useState<{ index: number; questions: Question[] }>({ index: session.index, questions: session.questions });
   const [done, setDone] = useState<Done[]>(past);
+  // わざの じゅんび（ゲージが満タンの時に ボタンを おす。次に正解すると わざが出る）
+  const [armed, setArmed] = useState(false);
   const [typed, setTyped] = useState<Typed>(EMPTY);
   const [notice, setNotice] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("answer");
@@ -116,7 +118,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     (p: { inputs: number[]; explained: boolean; timedOut?: boolean }) => {
       if (saving.current) return;
       const outcome = outcomeOf({ tries: p.inputs.length, hintSteps: hintStep, explained: p.explained });
-      setDone((d) => [...d, { outcome: again && outcome === "first" ? "retry" : outcome, again, inputs: p.inputs, unit: question.unit }]);
+      const fire = armed && !p.explained;
+      setDone((d) => [...d, { outcome: again && outcome === "first" ? "retry" : outcome, again, inputs: p.inputs, unit: question.unit, ...(fire ? { waza: true } : {}) }]);
+      if (fire) setArmed(false);
       saving.current = store
         .finishQuestion(session.id, index, {
           inputs: p.inputs,
@@ -126,10 +130,11 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           rushed: rushed.current,
           timedOut: p.timedOut,
           activeMs: Math.round(active.current),
+          waza: fire,
         })
         .catch(onError);
     },
-    [store, session.id, index, hintStep, again, onError, question.unit],
+    [store, session.id, index, hintStep, again, onError, question.unit, armed],
   );
 
   // 保存が終わってから次へ進む。急いで押しても、最後の1問が消えないようにする
@@ -290,6 +295,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // 正解した時に あたえたダメージ。わざが出ると大きい
   const hitNow = state.last || Math.round(GAME.battle.hit * (session.atk ?? 1));
   const wazaNow = phase === "right" && state.waza;
+  // わざの名前：その単元の わざを おぼえていれば それ、まだなら「ひっさつ たいあたり」
+  const wazaName = session.waza?.[question.unit] ? TRAIN[question.unit].waza : "ひっさつ たいあたり";
+  const gaugeFull = state.gauge >= GAME.train.gauge;
   // 効果音：正解で切る（わざは2回）、たおすと しずむ音、まちがい・時間切れで こうげきを受ける
   useEffect(() => {
     if (phase === "right") {
@@ -333,7 +341,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
       ? won
         ? `${en}を たおした！`
         : wazaNow
-          ? `${meName}の ${TRAIN[question.unit].waza}！ かいしんの いちげき！ ${en}に ${hitNow}の ダメージ！`
+          ? `${meName}の ${wazaName}！ かいしんの いちげき！ ${en}に ${hitNow}の ダメージ！`
           : `${meName}の こうげき！ ${en}に ${hitNow}の ダメージ！`
       : phase === "choose"
         ? inputs.length === 1
@@ -347,7 +355,9 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               ? `${floor}かい： ${en}が あらわれた！` + (out && floor === 1 ? ` いけっ、${meName}！` : "")
               : fresh && done.length === 0
                 ? (session.boss ? `ボスの ${en}が あらわれた！` : `${en}が あらわれた！`) + (out ? ` いけっ、${meName}！` : "")
-                : state.angry
+                : armed
+                  ? `${meName}は ちからを ためている！ せいかいで ${wazaName}だ！`
+                  : state.angry
                   ? `${en}は いかりくるっている！`
                   : `こたえて こうげきだ！`;
   const tag = tower
@@ -432,6 +442,16 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
           </div>
           {phase === "right" && <i className={`pop${wazaNow ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>−{hitNow}</i>}
         </div>
+        {wazaNow && (
+          <div className="waza-cut" aria-hidden>
+            <span className="waza-band">
+              <span className="waza-mon">
+                <Buddy monster={monster} size={120} />
+              </span>
+              <b>{wazaName}</b>
+            </span>
+          </div>
+        )}
         <div className="msg" role="status">
           {tag && (
             <em className={`floor-tag${tower ? " tower" : ""}${session.boss ? " boss" : ""}`}>
@@ -454,6 +474,23 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                   <path d="M4 20l1-5L15 5l4 4L9 19z" fill="#ffd84a" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
                 </svg>
                 ホワイトボード{strokes.length > 0 ? "（かいたよ）" : ""}
+              </button>
+            )}
+            {!tower && (
+              <button
+                type="button"
+                className={`waza-btn${gaugeFull ? " full" : ""}${armed ? " armed" : ""}`}
+                onClick={() => setArmed((v) => !v)}
+                disabled={!gaugeFull || phase !== "answer"}
+                aria-pressed={armed}
+                aria-label={gaugeFull ? `わざ ${wazaName}` : `わざゲージ ${state.gauge}／${GAME.train.gauge}`}
+              >
+                <span className="waza-gauge" aria-hidden>
+                  {Array.from({ length: GAME.train.gauge }, (_, i) => (
+                    <i key={i} className={i < state.gauge ? "on" : ""} />
+                  ))}
+                </span>
+                <b>{armed ? "じゅんびOK！" : gaugeFull ? "わざ！" : "わざ"}</b>
               </button>
             )}
           </div>}

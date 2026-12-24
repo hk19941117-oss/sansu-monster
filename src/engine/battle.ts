@@ -1,8 +1,11 @@
 import { GAME } from "../config/game";
 import type { Outcome, UnitId } from "./types";
 
-/** last：さいごの答えで あたえたダメージ。waza：さいごの答えで わざが出たか */
-export type BattleState = { enemyHp: number; enemyMax: number; myHp: number; myMax: number; end: "win" | "rest" | null; angry: boolean; last: number; waza: boolean; streak: number };
+/** last：さいごの答えで あたえたダメージ。waza：さいごの答えで わざが出たか。gauge：わざゲージ（0〜GAME.train.gauge） */
+export type BattleState = { enemyHp: number; enemyMax: number; myHp: number; myMax: number; end: "win" | "rest" | null; angry: boolean; last: number; waza: boolean; streak: number; gauge: number };
+
+/** わざの倍率：その単元の わざを おぼえていれば その強さ、まだなら「ひっさつ たいあたり」 */
+export const wazaMulOf = (waza: Partial<Record<UnitId, number>> | undefined, unit: UnitId | undefined) => (unit && waza?.[unit]) || GAME.train.basic;
 
 /** レベルが上がると、自分のHPも少しずつ増える */
 export const maxHpOf = (level: number) => GAME.battle.baseHp + GAME.battle.hpPerLevel * level;
@@ -23,7 +26,7 @@ export const optsOf = (s: { myStart?: number; boss?: boolean; rank?: number; atk
 export function battleOf(
   target: number,
   myMax: number,
-  done: { outcome: Outcome; again: boolean; inputs?: number[]; unit?: UnitId }[],
+  done: { outcome: Outcome; again: boolean; inputs?: number[]; unit?: UnitId; waza?: boolean }[],
   opt: { start?: number; boss?: boolean; power?: number; atk?: number; def?: number; waza?: Partial<Record<UnitId, number>> } = {},
 ): BattleState {
   const { hit } = GAME.battle;
@@ -34,18 +37,23 @@ export function battleOf(
   let streak = 0;
   let last = 0;
   let waza = false;
+  let gauge = 0;
+  const need = GAME.train.gauge;
   for (const a of done) {
     const angry = !!opt.boss && enemyMax - dealt <= enemyMax / 2;
     const missed = a.outcome === "explained" || (a.inputs?.length ?? 1) > 1;
     if (missed) lost += angry ? 2 : 1;
-    // 自分の力で1回で正解した数を数え、わざをおぼえている単元なら、3問ごとに わざが出る
     streak = a.outcome === "first" && !missed ? streak + 1 : 0;
-    const mul = a.unit && opt.waza?.[a.unit] && streak > 0 && streak % GAME.train.streak === 0 ? opt.waza[a.unit]! : 1;
-    waza = mul > 1;
+    // わざ：ゲージが満タンの時に ボタンを おして正解すると、大ダメージ。正解するたびに ゲージが1つ たまる（ヒントや考え直しでもOK）
+    const right = a.outcome !== "explained";
+    waza = !!a.waza && right && gauge >= need;
+    const mul = waza ? wazaMulOf(opt.waza, a.unit) : 1;
+    if (waza) gauge = 0;
+    else if (right) gauge = Math.min(need, gauge + 1);
     last = a.outcome === "explained" ? 0 : Math.round(hit * (opt.atk ?? 1) * mul);
     dealt += last;
   }
   const enemyHp = Math.max(0, enemyMax - dealt);
   const myHp = Math.max(0, Math.min(myMax, opt.start ?? myMax) - Math.round(lost * hit * (opt.power ?? 1) * (opt.def ?? 1)));
-  return { enemyHp, enemyMax, myHp, myMax, end: enemyHp === 0 ? "win" : myHp === 0 ? "rest" : null, angry: !!opt.boss && enemyHp <= enemyMax / 2 && enemyHp > 0, last, waza, streak };
+  return { enemyHp, enemyMax, myHp, myMax, end: enemyHp === 0 ? "win" : myHp === 0 ? "rest" : null, angry: !!opt.boss && enemyHp <= enemyMax / 2 && enemyHp > 0, last, waza, streak, gauge };
 }

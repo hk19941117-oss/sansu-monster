@@ -391,3 +391,27 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .raid-slash{position:absolute;width:min(40vh,46vw);height:min(40vh,46vw);pointer-events:none}
 .raid-slash path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 6px #ff3d6e);stroke-dasharray:100;stroke-dashoffset:100;animation:raidSlash .45s ease-out forwards}
 @keyframes raidSlash{60%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+/* わざゲージとボタン（自分で おして、次の正解で わざ） */
+.waza-btn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:14px;border:2px solid #777;background:#000;color:#aaa;font:inherit;font-weight:800;font-size:15px;line-height:1.2}
+.waza-btn:disabled{opacity:1;cursor:default}
+.waza-gauge{display:inline-flex;gap:2px}
+.waza-gauge i{width:11px;height:16px;border:2px solid #888;border-radius:3px;background:#111}
+.waza-gauge i.on{background:linear-gradient(#ffe45c,#ff9a2a);border-color:#ffe45c}
+.waza-btn.full{color:#000;background:linear-gradient(#ffe45c,#ffb02a);border-color:#fff;box-shadow:0 0 0 0 rgb(255 228 92/.8);animation:wazaReady 1s ease-in-out infinite}
+.waza-btn.full .waza-gauge i.on{border-color:#7a4a00;background:#fff3b0}
+.waza-btn.armed{background:linear-gradient(#ff7a3d,#e0244a);color:#fff;animation:wazaArmed .5s ease-in-out infinite alternate}
+@keyframes wazaReady{50%{box-shadow:0 0 0 6px rgb(255 228 92/0)}}
+@keyframes wazaArmed{to{transform:scale(1.08);box-shadow:0 0 14px 4px #ff7a3d}}
+/* わざが出た時の カットイン */
+.waza-cut{position:absolute;inset:0;z-index:30;display:grid;place-items:center;pointer-events:none;background:rgb(255 255 255/0);animation:wazaFlashBg 1.4s ease-out forwards}
+.waza-band{position:relative;display:flex;align-items:center;gap:12px;width:120%;justify-content:center;padding:10px 0;background:linear-gradient(90deg,transparent,#000 12%,#1a0b2e 50%,#000 88%,transparent);border-block:4px solid #ffe45c;transform:skewY(-6deg);animation:wazaBand 1.4s cubic-bezier(.2,.9,.2,1) forwards}
+.waza-band b{font-size:clamp(26px,6vw,54px);color:#fff;-webkit-text-stroke:2px #e0244a;paint-order:stroke;letter-spacing:.04em;text-shadow:0 0 18px #ff7a3d;transform:skewY(6deg)}
+.waza-mon{display:grid;transform:skewY(6deg);animation:wazaMon 1.4s ease-out forwards}
+.waza-mon .monster,.waza-mon svg{width:clamp(64px,14vw,120px);height:auto}
+@keyframes wazaFlashBg{0%{background:rgb(255 255 255/.85)}12%{background:rgb(255 255 255/0)}100%{background:rgb(255 255 255/0)}}
+@keyframes wazaBand{0%{transform:skewY(-6deg) translateX(-110%)}18%{transform:skewY(-6deg) translateX(0)}78%{transform:skewY(-6deg) translateX(0);opacity:1}100%{transform:skewY(-6deg) translateX(110%);opacity:0}}
+@keyframes wazaMon{0%{scale:.6}25%{scale:1.15}40%{scale:1}}
+.app.still .waza-cut,.app.still .waza-band,.app.still .waza-mon{animation:none}
+.app.still .waza-cut{display:none}
+@media (max-width:620px){.waza-btn b{display:none}.waza-btn.full b,.waza-btn.armed b{display:inline}}
+@media (max-width:620px){.ask-top .wb-open{font-size:0;gap:0;padding:4px 8px}.ask-top .wb-open svg{width:20px;height:20px}}

@@ -85,17 +85,24 @@ describe("しゅぎょう", () => {
     expect(myMaxOf(1, { tashizan: 50 })).toBe(myMaxOf(1, undefined) + 6);
     for (const u of Object.keys(UNITS)) expect(TRAIN[u as UnitId]).toBeDefined();
   });
-  it("わざは、その単元を3問つづけて自分の力で正解すると出て、大きなダメージ", () => {
+  it("わざは、ゲージが満タンの時に ボタンを おして正解すると出て、大きなダメージ", () => {
     const first = { outcome: "first" as const, again: false, inputs: [1], unit: "kuku" as const };
-    const no = battleOf(10, 60, [first, first, first]);
-    expect(no.enemyHp).toBe(70);
-    const yes = battleOf(10, 60, [first, first, first], { waza: { kuku: 2 } });
-    expect(yes).toMatchObject({ enemyHp: 60, waza: true, last: 20 });
-    // まちがえると、数え直し
-    const miss = { outcome: "retry" as const, again: false, inputs: [2, 1], unit: "kuku" as const };
-    expect(battleOf(10, 60, [first, first, miss, first], { waza: { kuku: 2 } }).waza).toBe(false);
-    // ほかの単元のわざは出ない
-    expect(battleOf(10, 60, [first, first, first], { waza: { warizan: 2 } }).waza).toBe(false);
+    const hint = { outcome: "hint" as const, again: false, inputs: [1], unit: "kuku" as const };
+    const shown = { outcome: "explained" as const, again: false, inputs: [2], unit: "kuku" as const };
+    // 正解するたびに ゲージが たまる（ヒントでもOK、解説を見た時は たまらない）。まちがえても へらない
+    expect(battleOf(20, 60, [first, hint, shown]).gauge).toBe(2);
+    expect(battleOf(20, 60, [first, first, first, first, first]).gauge).toBe(4);
+    // ボタンを おさなければ、わざは出ない
+    expect(battleOf(20, 60, [first, first, first, first, first]).waza).toBe(false);
+    // 満タンで おして正解：おぼえた わざの倍率。ゲージは からっぽに
+    const yes = battleOf(20, 60, [first, first, first, first, { ...first, waza: true }], { waza: { kuku: 4 } });
+    expect(yes).toMatchObject({ waza: true, last: 40, gauge: 0, enemyHp: 200 - 80 });
+    // まだ おぼえていない単元は「ひっさつ たいあたり」（2倍）
+    expect(battleOf(20, 60, [first, first, first, first, { ...first, waza: true }]).last).toBe(20);
+    // ゲージが たりない時は出ない
+    expect(battleOf(20, 60, [first, { ...first, waza: true }]).waza).toBe(false);
+    // 解説を見た答えでは出ない
+    expect(battleOf(20, 60, [first, first, first, first, { ...shown, waza: true }]).waza).toBe(false);
   });
   it("こうげきで あたえるダメージが、まもりで受けるダメージが変わる", () => {
     const first = { outcome: "first" as const, again: false, inputs: [1] };
@@ -138,7 +145,7 @@ describe("未来の大陸と真の姿", () => {
     await store.db.monsters.update(monster.id, { train: { kuku: 60, warizan: 25 } });
     const m = (await store.db.monsters.get(monster.id))!;
     const s = await store.startSession(m, { unit: "kuku", level: 1, dans: [3], count: 5 });
-    expect(s).toMatchObject({ atk: 1.1, def: 0.96, waza: { kuku: 2.5, warizan: 2 } });
+    expect(s).toMatchObject({ atk: 1.1, def: 0.96, waza: { kuku: 4, warizan: 3 } });
   });
   it("真の姿は、メダルがないといどめない。勝つと真のメダルで、洞くつの進み具合はそのまま", async () => {
     expect(await store.startTrue(monster, "kuku")).toBeNull();

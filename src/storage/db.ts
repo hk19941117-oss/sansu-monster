@@ -47,6 +47,8 @@ export type Attempt = {
   timedOut?: boolean;
   /** 答えている時間の合計（ミリ秒）。仲良し度に使う */
   activeMs?: number;
+  /** わざが出た答え */
+  waza?: boolean;
 };
 export type Session = {
   id: string;
@@ -415,7 +417,7 @@ export class Store {
   async finishQuestion(
     sessionId: string,
     index: number,
-    r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean; timedOut?: boolean; activeMs?: number },
+    r: { inputs: number[]; outcome: Outcome; hintSteps: number; elapsedMs: number | null; rushed: boolean; timedOut?: boolean; activeMs?: number; waza?: boolean },
     now = new Date(),
     rng = Math.random,
   ): Promise<Attempt | null> {
@@ -458,6 +460,8 @@ export class Store {
         again,
         ...(r.timedOut ? { timedOut: true } : {}),
         ...(r.activeMs !== undefined ? { activeMs: r.activeMs } : {}),
+        // わざ：ゲージが満タンの時だけ（正解した時に出る）
+        ...(r.waza && outcome !== "explained" && (await this.gaugeOf(sessionId, s)) >= GAME.train.gauge ? { waza: true } : {}),
       };
       await db.attempts.add(a);
       const questions = [...s.questions];
@@ -503,6 +507,12 @@ export class Store {
       if (m) await db.monsters.update(m.id, patch);
       return a;
     });
+  }
+
+  /** そのバトルの わざゲージ */
+  private async gaugeOf(sessionId: string, s: Session): Promise<number> {
+    const done = (await this.db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
+    return battleOf(s.setting.count, s.myMax, done, optsOf(s)).gauge;
   }
 
   /** 仲間になりたがっている相手に、はい・いいえを答える。2回目からは何もしない */
