@@ -1,0 +1,132 @@
+/*
+ * 昔ながらの RPG の「コマンドウィンドウ」の見た目。いちばん最後に読みこみ、上書きする。
+ * ・黒い窓に、白い角丸の線（外がわに黒いふち）
+ * ・文字は白。えらべるものは ▶ の カーソルで しめす
+ * ・特定のゲームのロゴ・モンスター・名前は つかわない（ジャンルに共通の かたちだけ）
+ */
+:root{--win:#000;--wline:#fff;--hi:#ffe45c;--wsoft:#c2c6dc;--night:#05061a}
+body,.page,.play,.home,.choose,.page.record,.family{background:var(--night);color:#fff;--ink:#fff;--soft:var(--wsoft)}
+.page h1,.page h2,.window h1,.window h2,.home>.window h1,.home>.window h2{color:#fff;text-shadow:none}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+
+/* ===== 窓 ===== */
+.window,.home>.window,.choose>.window,.record .window,.result section.window,.result section.window:not(.gain),.result section.window.invite,.result section.window.friend-evo,
+.ask,.daily-egg,.score,.way,.entry,.mode-card,.seat,.look,.mon-pick button,.hair-pick button,.notice,.area,.zukan-detail,.land-head,.coop-arena,.hero-stage,.stage,
+.rpg .hp,.rpg .msg,.bubble,.hud,.idea-card{
+  background:var(--win);color:#fff;--ink:#fff;--soft:var(--wsoft);
+  border:3px solid var(--wline);border-radius:10px;
+  box-shadow:0 0 0 3px #000,0 6px 0 3px rgb(0 0 0/.35);
+}
+.window h1,.window h2,.area h2,.land-head h2,.idea-card h2{color:#fff}
+.small,.window small,.daily-text small,.land-head p{color:var(--wsoft)}
+.area{background:color-mix(in srgb,var(--el) 18%,#000)}
+.area.locked{filter:grayscale(1) brightness(.6)}
+.hero-stage{background:linear-gradient(#1c2050,#3d2f62 62%,#1d3d3a 62%)}
+.hud{background:rgb(0 0 0/.88)}
+.hud::before{display:none}
+.hud .who .lv{color:#000;background:#fff;box-shadow:none}
+.home>.scene::after{border-color:#ffffff88;box-shadow:inset 0 0 0 5px #00000088,inset 0 0 0 6.5px #ffffff33,inset 0 0 90px 30px rgb(0 0 0/.55)}
+.land-head{background:linear-gradient(135deg,#1a1040,#000 60%)}
+.grade-tag{background:#fff;color:#000}
+.facts li,.facts.soft li,.window .facts li{background:#000;color:#fff;border:2px solid #fff}
+.egg span{background:#000;color:#fff;border:2px solid #fff}
+.pet-hint{background:#000;color:#fff;border:2px solid #fff}
+
+/* ふきだし */
+.bubble::after{background:#000;border-color:#fff}
+
+/* ===== えらぶもの（ボタン・チップ・キー） ===== */
+.btn,.chip,.key,.switch,.gear,.dress-btn,.home .btn,.choose .btn,.home .btn.plain,.family-btn,.record .top .btn,.record .btn:not(.main),.record .tabs .chip,
+.menu .btn,.menu .btn.adv,.btn.red,.wb-open{
+  position:relative;background:#000;color:#fff;--d:#000;
+  border:3px solid #fff;border-radius:10px;
+  box-shadow:0 0 0 2px #000,0 5px 0 2px #000;
+}
+.btn small,.chip small,.btn.red small,.menu .btn.adv small,.btn.main small{color:var(--wsoft)}
+.btn:disabled,.key:disabled,.choose .btn:disabled{background:#000;color:#6f7390;border-color:#555}
+/* ▶ カーソル：えらんでいるもの・おすすめのボタンに出す */
+.btn.main,.key.go,.home .btn.main,.choose .btn.main:not(:disabled),.chip[aria-pressed=true],.chip[aria-selected=true],.record .tabs .chip[aria-selected=true]{
+  background:#000;color:var(--hi);border-color:var(--hi);
+}
+.btn.main:not(:disabled)::before,.key.go:not(:disabled)::before,.chip[aria-pressed=true]::before,.chip[aria-selected=true]::before,.record .tabs .chip[aria-selected=true]::before{
+  content:"▶";position:absolute;left:10px;top:50%;translate:0 -50%;font-size:.75em;color:var(--hi);animation:cursorBlink 1s steps(1) infinite;
+}
+.btn:not(.main):not(:disabled):hover::before,.btn:not(.main):focus-visible::before{content:"▶";position:absolute;left:10px;top:50%;translate:0 -50%;font-size:.75em;color:#fff}
+.chip[aria-pressed=true] small,.chip[aria-pressed=true] .grade{color:var(--hi)}
+@keyframes cursorBlink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.btn.main::before,.key.go::before,.chip::before{animation:none}}
+.switch b{background:#000;color:var(--wsoft);border:2px solid #fff}
+.switch[aria-checked=true] b{background:#fff;color:#000}
+.true-btn{background:#1d0d4a!important;color:#e6d4ff!important;border-color:#c9a8ff!important}
+.look[aria-pressed=true],.mon-pick button[aria-pressed=true],.hair-pick button[aria-pressed=true]{border-color:var(--hi);box-shadow:0 0 0 3px #000,0 0 0 5px var(--hi)}
+.way,.mode-card,.entry,.score{border-color:#fff}
+
+/* ホームのタイル */
+.side .tile,.side .tile-go,.side .icon-btn{background:#000;color:#fff;border:3px solid #fff}
+.side .tile>span{text-shadow:none}
+.side .tile.main{color:var(--hi);border-color:var(--hi)}
+.side .tile .deco{opacity:.85}
+.side .badge{background:#d23a3a;border-color:#fff}
+
+/* ===== バー ===== */
+.bar,.home>.window .bar,.window .bar,.rpg .hp .bar,.record .train-row .bar,.hud .bar{background:#000;border:2px solid #fff;border-radius:4px}
+.bar i,.hud .bar>*{background:#fff!important}
+.rpg .hp .bar i{background:#5fe08a!important}
+.timer{background:#000;border:2px solid #fff}
+.timer i{background:#fff}
+.heart path,.window .heart path,.home>.window .heart path{fill:#33354a}
+.heart.on path,.window .heart.on path,.home>.window .heart.on path{fill:#ff5d7a}
+
+/* ===== バトル ===== */
+.arena,.arena.rpg{border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 3px #000}
+.rpg .hp,.rpg .msg{background:rgb(0 0 0/.9)}
+.rpg .msg .floor-tag{background:#fff;color:#000}
+.slot{background:#000;border:3px solid #fff;color:#fff}
+.slot.now{border-color:var(--hi);box-shadow:0 0 0 3px #000,0 0 0 5px #ffe45c66}
+.slot.right{background:#000;color:var(--hi);border-color:var(--hi)}
+.slot.explain,.slot.timeout{background:#000;color:#9fd8ff;border-color:#9fd8ff}
+.key{font-size:inherit}
+.key.go{border-width:3px}
+.ask .bridge{color:#fff;background:#000;border:2px dashed #fff}
+.ask .bridge rt{color:#fff}
+.say .why,.say .why.big{color:var(--hi);background:#000;border:2px solid var(--hi);box-shadow:none}
+.dots-note{fill:var(--wsoft)}
+.clock{--ink:#1d2340}
+.hissan .sum td{color:#7de39a}
+.next-wait{background:#000;border:3px solid #ffffff66;color:#fff}
+.next-wait i{background:linear-gradient(90deg,#ffffff22,#ffffff55)}
+
+/* くわしい解説：見出しは黄色い文字＋下線 */
+.explain-doc h3{color:var(--hi);background:none;padding:0 2px;border-radius:0;border-bottom:2px solid var(--hi)}
+.explain-doc h3 rt{color:var(--hi)}
+
+/* しゅぎょう・わざ・称号 */
+.train-row .up{color:#ff8a8a}
+.waza-new{color:#000;background:linear-gradient(90deg,var(--hi),transparent)}
+.train-card .waza-name,.idea-card h2{color:var(--hi)}
+.unit-group h3{color:var(--hi)}
+.chip .grade{color:var(--wsoft)}
+.waza-list li,.record .titles li{background:#000;border:2px solid #555;color:#8a8ea8}
+.waza-list li small,.record .titles li small{color:#8a8ea8}
+.waza-list li.got,.record .titles li.got{background:#000;border-color:#fff;color:#fff}
+.waza-list li.got span{color:var(--hi)}
+.record .titles li.on{box-shadow:0 0 0 3px var(--hi)}
+.record .past li{border-color:#444}
+.hud .hud-title{color:var(--hi)}
+/* ホームのタイルには カーソルを出さない（黄色いわくで しめす） */
+.side .tile::before,.side .tile-go::before{display:none}
+.side .tile.main,.side .tile.main>span{color:var(--hi)}
+/* タイトルの スタート */
+.start{background:#000;color:var(--hi);border:4px solid #fff;border-radius:12px;box-shadow:0 0 0 3px #000,0 7px 0 3px rgb(0 0 0/.4);padding:14px 56px 14px 72px}
+.start::before{content:"▶";position:absolute;left:26px;top:50%;translate:0 -50%;font-size:.7em;animation:cursorBlink 1s steps(1) infinite}
+/* スマホ：なでるの札が きせかえと重ならないよう、少し左へ */
+@media(max-width:520px){.home .pet-hint{translate:-82% 0;font-size:12px}}
+/* ずかんのカード */
+.entry.unknown{background:#000;color:#6f7390;border-color:#555}
+.entry.sel{outline:3px solid var(--hi)}
+.entry .silhouette{filter:brightness(0) invert(.35)}
+/* 洞くつの十字ボタン */
+.pad button{background:#000;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2px #000}
+.pad button:active{background:#222;box-shadow:0 0 0 2px #000}
+/* カーソルのぶん、おすすめボタンの文字を右へ */
+.btn.main:not(:disabled){padding-left:34px}
