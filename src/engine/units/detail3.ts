@@ -123,7 +123,7 @@ function nanjuD(q: Question): Hint {
       next: [`未来の大陸の「大きな数」では ${x}0万×${y}、「小数の かけ算」では 0.${x}×${y}が 出てくる。`, `まとまりを 10万や 0.1に かえるだけで、同じ しくみで とけるよ。`],
     }),
     // まとまり（10・100）を 丸1つで あらわした図。数が多すぎる時は 出さない
-    x * y <= 45 ? { dots: { rows: y, groups: [x], label: String(ua > 1 && ub > 1 ? ua * 10 : ua > 1 ? ua : 10), plain: true, note: `${ua > 1 && ub > 1 ? ua * 10 : ua > 1 ? ua : 10}が ${x * y}こ` } } : {},
+    x * y <= 45 ? { dots: { rows: Math.min(x, y), groups: [Math.max(x, y)], label: String(ua > 1 && ub > 1 ? ua * 10 : ua > 1 ? ua : 10), plain: true, note: `${ua > 1 && ub > 1 ? ua * 10 : ua > 1 ? ua : 10}が ${x * y}こ` } } : {},
   );
 }
 

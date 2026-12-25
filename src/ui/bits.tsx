@@ -4,6 +4,7 @@ import type { Branch } from "../engine/evolve";
 import { ELEMENTS, type ElementId } from "../monsters/elements";
 import type { Stage } from "../engine/progress";
 import type { Column, DotArray, Tape } from "../engine/types";
+import { MIKATA, type Mikata, type MikataId } from "../engine/mikata";
 
 export const RubyOn = createContext(true);
 
@@ -260,4 +261,54 @@ export function Buddy({ monster, size }: { monster: BuddySource; size: number })
   const b = buddyOf(monster);
   if (b.partner) return <img className="monster" src={ENEMIES[b.partner].image} alt={b.name} width={size} height={size} draggable={false} />;
   return <MonsterArt species={monster.species} stage={monster.seenStage} branch={monster.branch} size={size} />;
+}
+
+/** 見方・考え方の しるし */
+export function MikataIcon({ id }: { id: MikataId }) {
+  const st = { fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg className={`mk-icon mk-${id}`} viewBox="0 0 24 24" aria-hidden="true">
+      {id === "matomari" && (
+        <>
+          <rect x="3" y="4" width="8" height="16" rx="2" {...st} />
+          <path d="M3 8h8M3 12h8M3 16h8" {...st} />
+          <circle cx="17" cy="9" r="2.4" fill="currentColor" />
+          <circle cx="17" cy="16" r="2.4" fill="currentColor" />
+        </>
+      )}
+      {id === "ikutsu" && (
+        <>
+          {[4, 10, 16].map((x) => (
+            <g key={x}>
+              <circle cx={x + 2} cy="8" r="2" fill="currentColor" />
+              <circle cx={x + 2} cy="15" r="2" fill="currentColor" />
+            </g>
+          ))}
+          <path d="M3 20h18" {...st} />
+        </>
+      )}
+      {id === "wakeru" && (
+        <>
+          <rect x="3" y="6" width="18" height="12" rx="2" {...st} />
+          <path d="M13 3v18" {...st} strokeDasharray="2.5 2.5" />
+        </>
+      )}
+      {id === "gyaku" && <path d="M4 8h14l-3-3M20 16H6l3 3" {...st} />}
+      {id === "kimari" && <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" {...st} />}
+      {id === "kurai" && <path d="M6 4v16M12 4v16M18 4v16M3 15h18" {...st} />}
+    </svg>
+  );
+}
+
+/** 見方・考え方の 札。big：解説の いちばん上に出す大きい札 */
+export function MikataTag({ m, big, lead }: { m: Mikata; big?: boolean; lead?: string }) {
+  return (
+    <div className={`mikata mk-${m.id}${big ? " big" : ""}`}>
+      <span className="mk-head">
+        <MikataIcon id={m.id} />
+        <b>{lead ?? ""}{MIKATA[m.id].name}</b>
+      </span>
+      {big && <span className="mk-say">{m.say}</span>}
+    </div>
+  );
 }

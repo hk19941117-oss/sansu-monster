@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, useMemo } from "react";
 import { GAME } from "../../config/game";
 import { dungeonOf } from "../../engine/adventure";
 import { towerLimitMs } from "../../engine/tower";
@@ -11,7 +11,8 @@ import { UNITS } from "../../engine/units";
 import { ENEMIES, ENEMY_IDS, enemyOf } from "../../monsters/catalog";
 import { friendTotalOf, type Monster, type Session, type Store } from "../../storage/db";
 import { sfx } from "../../audio/sound";
-import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, plain, T, TapeFig } from "../bits";
+import { Bar, Btn, Buddy, buddyOf, Clock, Dots, Hissan, MikataTag, plain, T, TapeFig } from "../bits";
+import { mikataOf, type Mikata } from "../../engine/mikata";
 import type { Hint } from "../../engine/types";
 import { Typed } from "../Typed";
 import { Whiteboard, type Stroke } from "../Whiteboard";
@@ -299,6 +300,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // わざの名前：その単元の わざを おぼえていれば それ、まだなら「ひっさつ たいあたり」
   const wazaName = session.waza?.[question.unit] ? TRAIN[question.unit].waza : "ひっさつ たいあたり";
   const gaugeFull = state.gauge >= GAME.train.gauge;
+  // 算数の 見方・考え方（解説・ヒント・正解の時に 出す）
+  const mks = useMemo(() => mikataOf(question), [question]);
   // 効果音：正解で切る（わざは2回）、たおすと しずむ音、まちがい・時間切れで こうげきを受ける
   useEffect(() => {
     if (phase === "right") {
@@ -544,20 +547,24 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 <T>{`しくみ：${link.why}`}</T>
               </p>
             )}
-            {rightDoc && <ExplainDoc text={explain.text} fig={explain} />}
+            {phase === "right" && !docMode && !tower && mks[0] && <MikataTag m={mks[0]} lead="つかった：" />}
+            {rightDoc && <ExplainDoc text={explain.text} fig={explain} mks={mks} />}
             {phase === "choose" && <p>{slow ? "ゆっくり考えてみよう。どうする？" : (notice ?? "もう少し考えてみよう。どうする？")}</p>}
-            {phase === "explain" && (explain.text.startsWith("【") ? <ExplainDoc text={explain.text} fig={explain} /> : <p><T>{explain.text}</T></p>)}
+            {phase === "explain" && (explain.text.startsWith("【") ? <ExplainDoc text={explain.text} fig={explain} mks={mks} /> : <><>{mks[0] && <MikataTag m={mks[0]} big />}</><p><T>{explain.text}</T></p></>)}
             {phase === "timeout" && !docMode && (
               <p>
                 <b>{miss === "wrong" ? "ざんねん！" : "時間切れ！"}</b>
                 <T>{`　答えは、${unit.full(question)}。${tower ? "" : "あとで、もう一度出るよ。"}`}</T>
               </p>
             )}
-            {phase === "timeout" && (linked || practice) && explain.text.startsWith("【") && <ExplainDoc text={explain.text} fig={explain} />}
+            {phase === "timeout" && (linked || practice) && explain.text.startsWith("【") && <ExplainDoc text={explain.text} fig={explain} mks={mks} />}
             {phase === "answer" && hint && (
-              <p>
-                <T>{hint.text}</T>
-              </p>
+              <>
+                {mks[0] && <MikataTag m={mks[0]} lead="ヒント：" />}
+                <p>
+                  <T>{hint.text}</T>
+                </p>
+              </>
             )}
             {phase === "answer" && !hint && again && inputs.length === 0 && (
               <p>
@@ -654,13 +661,28 @@ function docParts(text: string) {
  * くわしい解説：図を いちばん上に。読むのは「考え方」と「たしかめ」だけにして、
  * 「前に習ったこと」「この先」は ボタンで ひらく（読む量を へらす）。
  */
-function ExplainDoc({ text, fig }: { text: string; fig?: Hint }) {
+function ExplainDoc({ text, fig, mks = [] }: { text: string; fig?: Hint; mks?: Mikata[] }) {
   const { secs, isMain } = docParts(text);
   const [open, setOpen] = useState<string | null>(null);
   const more = secs.filter((x) => !isMain(x.title));
   const figure = fig && (fig.dots || fig.clock || fig.column || fig.tape);
   return (
     <div className="explain-doc">
+      {mks.length > 0 && (
+        <div className="mikata-box">
+          <span className="mk-title">
+            <T>{"{見方|みかた}・{考|かんが}え{方|かた}"}</T>
+          </span>
+          <MikataTag m={mks[0]} big />
+          {mks.length > 1 && (
+            <div className="mk-also">
+              {mks.slice(1).map((m) => (
+                <MikataTag key={m.id} m={m} lead="＋ " />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {figure && (
         <div className="doc-fig">
           {fig.dots && <Dots {...fig.dots} />}

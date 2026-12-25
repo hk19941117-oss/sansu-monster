@@ -436,3 +436,21 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .tape figcaption b{color:var(--hi);font-size:18px}
 .tape figcaption small{color:#ccc;font-size:12px}
 @media (min-width:700px){.explain-doc{font-size:18px}.explain-doc .doc-fig .hissan{font-size:34px}.tape{width:min(100%,560px)}.tape-row{height:48px}.tape-cell{font-size:18px}}
+/* 算数の 見方・考え方 */
+.mikata{--mk:#ffe45c;display:inline-grid;gap:2px;justify-self:center;margin:4px auto 2px;padding:3px 12px 3px 8px;border:2px solid var(--mk);border-radius:999px;background:rgb(0 0 0/.6);color:#fff;font-weight:800;font-size:14px;line-height:1.3;max-width:100%}
+.mikata .mk-head{display:inline-flex;align-items:center;gap:6px}
+.mikata .mk-head b{color:var(--mk)}
+.mk-icon{width:20px;height:20px;flex:none;color:var(--mk)}
+.mikata.big{display:grid;justify-self:stretch;margin:0;border-radius:12px;padding:6px 12px;background:#0b0f24}
+.mikata.big .mk-head b{font-size:1.15em}
+.mikata.big .mk-icon{width:26px;height:26px}
+.mikata .mk-say{font-size:.95em;color:#fff;padding-left:32px}
+.mk-matomari{--mk:#5ad1ff}.mk-ikutsu{--mk:#ffd23f}.mk-wakeru{--mk:#7ee36b}.mk-gyaku{--mk:#ff8fb1}.mk-kimari{--mk:#c49bff}.mk-kurai{--mk:#ffa94d}
+.mikata-box{display:grid;gap:6px;margin-bottom:6px;padding:8px;border:3px solid #ffe45c;border-radius:14px;background:linear-gradient(#1c1640,#0b0f24);box-shadow:0 0 14px rgb(255 228 92/.25)}
+.mikata-box .mk-title{justify-self:start;font-weight:800;font-size:13px;color:#000;background:#ffe45c;border-radius:6px;padding:0 8px}
+.mikata-box .mk-title rt{color:#000}
+.say > .mikata{display:flex;width:max-content}
+@media (max-width:520px){.mikata{font-size:12.5px}.mikata .mk-say{padding-left:0}.mikata.big .mk-head b{font-size:1.05em}}
+.mikata-box .mk-also{display:flex;flex-wrap:wrap;gap:6px}
+.mikata-box .mk-also .mikata{margin:0;font-size:12.5px}
+@media (max-height:760px){.explain-doc .doc-fig .clock{width:104px}.explain-doc .doc-fig svg.dots{height:clamp(84px,20vh,150px)}.explain-doc .doc-fig{padding:4px}.mikata-box{padding:6px;gap:4px}.mikata.big{padding:4px 10px}}
