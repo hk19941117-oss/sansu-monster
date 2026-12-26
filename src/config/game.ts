@@ -33,6 +33,14 @@ export const GAME = {
     /** どれもこれ未満なら、児童が3つから選ぶ */
     low: 40,
   },
+  /**
+   * 冒険のバトル（ターン制・手持ち3体）。turns：同じレベルで たおすのに いる正解の数。atkStep：レベル1つで こうげきが ふえる わりあい。
+   * foeHit：相手の こうげき（同じレベルの モンスターの さいだいHPの わりあい）。レベルの差で gapMin〜gapMax 倍に かわる（相手のレベル÷こちらのレベル）。miss：まちがえた時の 相手の こうげきの倍率。angry：ボスが おこった時。
+   * strong・weak：相性の倍率。count：用意しておく問題の数（たおせなければ、相手は にげる）
+   * turnSec：1ターンの時間（秒）。この時間に 正解した数だけ こうげきでき、ターンの おわりに 相手が 1回 こうげきしてくる。単元の pace を かける
+   * （turns・bossTurns は、同じレベルで たおすのに いる 正解の数）
+   */
+  team: { turns: 6, bossTurns: 15, trueTurns: 20, atkStep: 0.1, foeHit: 1 / 8, gapMin: 0.5, gapMax: 3, miss: 2, angry: 1.5, strong: 1.5, weak: 0.7, count: 24, bossCount: 48, trueCount: 60, size: 3, turnSec: 10, mixPace: 1.3 },
   battle: {
     /** 1回のダメージ */
     hit: 10,

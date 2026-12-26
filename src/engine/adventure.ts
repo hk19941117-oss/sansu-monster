@@ -184,6 +184,8 @@ export type Run = {
   /** この冒険で勝ったバトルの数（むずかしさを決める） */
   wins?: number;
   hp: number | null;
+  /** 冒険の手持ちが うけた ダメージ（手持ちの id ごと）。ないものは 満タン */
+  teamDmg?: Record<string, number>;
   medal: boolean;
   clears: number;
   clearedAt: string | null;
@@ -208,6 +210,29 @@ export const isUra = (d: Dungeon) => d.id === "ura";
 
 /** ダンジョンの強さ（★の数−1）。ボスをたおすたびに1つ上がる。うらのダンジョンは、はじめからいちばん強い */
 export const rankOf = (d: Dungeon, run: Run | undefined) => (isUra(d) ? GAME.rank.max : Math.min(GAME.rank.max, run?.clears ?? 0));
+
+/**
+ * 相手の レベル。はじまりの大陸は 1つ目が Lv1、次から 2ずつ上がる。未来の大陸は Lv21から。まぼろしの迷宮は Lv30。
+ * 洞くつの中では、勝つほど 少し強い相手が出る。ボスは +2、真の姿は +12。強さ★1つで +4
+ */
+export function baseLevelOf(d: Dungeon): number {
+  if (isUra(d)) return 30;
+  const home = DUNGEONS.filter((x) => !x.land && !isUra(x));
+  const i = home.indexOf(d);
+  if (i >= 0) return 1 + 2 * i;
+  const fut = DUNGEONS.filter((x) => x.land === "mirai");
+  return 21 + 2 * Math.max(0, fut.indexOf(d));
+}
+/** マップに出す「おすすめ レベル」（ボスと同じくらい） */
+export const recommendOf = (d: Dungeon, run: Run | undefined) => baseLevelOf(d) + 2 + (isUra(d) ? 0 : 4 * rankOf(d, run));
+export function foeLevelOf(d: Dungeon, run: Run | undefined, boss: boolean, trueBoss = false): number {
+  if (trueBoss) return baseLevelOf(d) + 12 + (isUra(d) ? 4 : 0);
+  const rank = isUra(d) ? 0 : 4 * rankOf(d, run);
+  return baseLevelOf(d) + rank + (boss ? 2 : Math.min(2, Math.floor((run?.wins ?? 0) / 2)));
+}
+/** 手持ちの HPを 回復する（heal を わたさないと 満タン） */
+export const healTeam = (dmg: Record<string, number> | undefined, heal?: number): Record<string, number> =>
+  heal === undefined ? {} : Object.fromEntries(Object.entries(dmg ?? {}).map(([k, v]) => [k, Math.max(0, v - heal)] as const).filter(([, v]) => v > 0));
 
 /** そのダンジョンに入れるか。1つ目と、前のボスをたおしたあと。一度入ったところは、ずっと入れる。うらは、ほかの10のメダルがそろったら */
 export function isOpen(runs: Record<string, Run>, i: number): boolean {
@@ -249,9 +274,9 @@ export function step(run: Run, d: Dungeon, dir: Dir, myMax: number, rng: () => n
     const opened = [...p.opened, to];
     if (tile === "key") return { run: { ...moved, opened, key: true }, event: "key", heal: 0 };
     const next = Math.min(myMax, hp + GAME.adventure.heal);
-    return { run: { ...moved, opened, hp: next }, event: "chest", heal: next - hp };
+    return { run: { ...moved, opened, hp: next, teamDmg: healTeam(run.teamDmg, GAME.adventure.heal) }, event: "chest", heal: next - hp };
   }
-  if (tile === "spring") return { run: { ...moved, hp: myMax }, event: "spring", heal: myMax - hp };
+  if (tile === "spring") return { run: { ...moved, hp: myMax, teamDmg: {} }, event: "spring", heal: myMax - hp };
   if (tile === "start") return { run: moved, event: "move", heal: 0 };
   // ゆか：歩数を数え、0になったら出会う
   const left = (run.next ?? 0) > 0 ? run.next! - 1 : encounterSteps(rng) - 1;
@@ -284,7 +309,14 @@ export function trueSetting(d: Dungeon): PracticeSetting {
  * 勝ち：その場所にもどり、HPは持ちこし。ボスに勝つとメダル、入口からやり直し（かぎ・たからばこももとどおり）。
  * HPが0：入口にもどる（見つけたかぎ・あけたたからばこはそのまま）。どちらでもない（とちゅうで終わった）：バトルが残る。
  */
-export function afterFloor(run: Run, boss: boolean, end: "win" | "rest" | null, hpLeft: number, floor = 0): { run: Run; result: FloorResult } {
+export function afterFloor(run: Run, boss: boolean, end: "win" | "rest" | null, hpLeft: number, floor = 0, teamDmg?: Record<string, number>): { run: Run; result: FloorResult } {
+  const r = afterFloor0(run, boss, end, hpLeft, floor);
+  // 手持ちの ダメージ：勝った時・とちゅうは 持ちこし、入口に もどったら 満タン
+  if (teamDmg && r.run.hp !== null) r.run = { ...r.run, teamDmg };
+  else if (r.run.hp === null) r.run = { ...r.run, teamDmg: {} };
+  return r;
+}
+function afterFloor0(run: Run, boss: boolean, end: "win" | "rest" | null, hpLeft: number, floor = 0): { run: Run; result: FloorResult } {
   if (end === "win" && boss) return { run: { ...newRun(run.id), medal: true, clears: run.clears + 1, clearedAt: run.clearedAt, best: run.best, last: run.last }, result: { kind: "medal", floor, hp: null, healed: 0 } };
   if (end === "win") return { run: { ...run, fight: null, hp: hpLeft, wins: (run.wins ?? 0) + 1 }, result: { kind: "next", floor, hp: hpLeft, healed: 0 } };
   if (end === "rest") return { run: { ...run, at: null, fight: null, hp: null }, result: { kind: "fail", floor, hp: null, healed: 0 } };

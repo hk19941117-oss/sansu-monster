@@ -152,14 +152,19 @@ describe("未来の大陸と真の姿", () => {
     await store.db.adventure.put({ ...newRun("kuku"), medal: true, clears: 1, at: 40, key: true });
     const s = (await store.startTrue(monster, "kuku"))!;
     expect(s).toMatchObject({ trueBoss: true, boss: true, enemy: "rantanta" });
-    expect(s.questions.length).toBe(20);
-    for (let i = 0; i < 20; i++) await store.finishQuestion(s.id, i, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false });
-    const r = await store.finishFloor(s.id);
+    expect(s.questions.length).toBe(60);
+    // 真の姿は Lv13。レベルが 足りないと 勝てないので、育てた モンスターで いどむ
+    const strong = { ...monster, xp: 4000 };
+    const s2 = (await store.startTrue(strong, "kuku"))!;
+    expect(s2.team![0].level).toBeGreaterThan(s2.foe!.level);
+    for (let cur = s2; !cur.endedAt; cur = (await store.session(s2.id))!) await store.finishQuestion(s2.id, cur.index, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false });
+    expect((await store.session(s.id))!.endedAt).toBeTruthy();
+    const r = await store.finishFloor(s2.id);
     expect(r?.result.kind).toBe("true");
     const run = (await store.db.adventure.get("kuku"))!;
     expect(run).toMatchObject({ trueMedal: true, trueClears: 1, at: 40, key: true, medal: true });
     // 2回呼んでも1回分
-    await store.finishFloor(s.id);
+    await store.finishFloor(s2.id);
     expect((await store.db.adventure.get("kuku"))!.trueClears).toBe(1);
   });
 });

@@ -126,7 +126,8 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
   const after = growthOf(p.monster.xp);
   const hatch = p.monster.seenStage === "egg" && after.stage === "baby";
 
-  if (n === 0)
+  // 冒険：答えないまま ターンが すぎて たおれた時も、結果（入口へ）を出す
+  if (n === 0 && !(p.session.team && end))
     return (
       <main className="page">
         <h1>また、やりたい時に来てね。</h1>

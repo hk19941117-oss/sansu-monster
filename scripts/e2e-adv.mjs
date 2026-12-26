@@ -56,6 +56,12 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".spot-info.locked").waitFor();
   await page.locator(".spot").first().click();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map.png` });
+  // てもち：おすすめレベルと、仲間えらび（まだ 仲間が いない時の 文）
+  assert.ok((await page.locator(".team-row .rec").innerText()).includes("Lv"));
+  await page.locator(".team-slot.empty").first().click();
+  await page.locator(".team-picker").waitFor();
+  await page.screenshot({ path: `${SHOTS}/${name}-adv-team.png` });
+  await page.locator(".team-picker .btn", { hasText: "やめる" }).click();
   // 洞くつ：画面のマップから道を調べて、矢印キーで1歩ずつ歩く。行き先は、かぎ→ボス
   const look = () =>
     page.evaluate(() => ({
@@ -135,20 +141,34 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
     }
   }
   assert.ok(battles >= 3, `バトルは${battles}回`);
-  // ボス：半分まで正解してから、1問まちがえて解説を見る（ダメージ20）
+  // ボス：おこるまで（HPが半分まで）正解してから、1問まちがえて解説を見る
   await page.locator(".floor-tag", { hasText: "ボス" }).waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-boss.png` });
-  for (let i = 0; i < 8; i++) await answer();
+  // ターン制：相手のレベルと、ターンの 時計が出る
+  assert.ok((await page.locator(".fighter.enemy .lv").innerText()).startsWith("Lv"));
+  await page.locator(".turn-bar").waitFor();
+  for (let i = 0; i < 40 && !(await page.locator(".fighter.angry").count()); i++) await answer();
   assert.ok(await page.locator(".fighter.angry").count());
   const hp = async () => Number((await page.locator(".me .hp span").innerText()).match(/\d+/)[0]);
+  // ターンの はじめに まちがえる（とちゅうで 相手の こうげきが まざらないように）
+  await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 });
+  await page.locator(".turn-bar:not(.foe)").waitFor({ timeout: 10000 });
   const before = await hp();
   const [a, b] = (await page.locator(".formula").innerText()).match(/\d+/g).map(Number);
   await page.keyboard.type(String(a * b + 1));
   await page.keyboard.press("Enter");
+  // 時間で区切る ターン：まちがえても すぐには ダメージを うけない（時間が へるだけ）
+  await page.locator("button", { hasText: "もう一度考える" }).waitFor();
+  assert.equal(await hp(), before, "まちがえても すぐには へらない");
+  // ターンの おわりに、相手が こうげきしてくる
+  await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/${name}-adv-angry.png` });
+  assert.ok((await page.locator(".msg .typed").getAttribute("aria-label")).includes("こうげき"));
+  await page.locator(".turn-bar:not(.foe)").waitFor({ timeout: 10000 });
+  assert.ok((await hp()) < before, "ターンの おわりに こうげきされた");
   await press("解説");
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${SHOTS}/${name}-adv-angry.png` });
-  assert.equal(before - (await hp()), 20, "おこったボスのダメージ");
   await page.locator(".btn.next").click();
   await settle();
   await clear();
@@ -172,12 +192,15 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.equal(await page.locator(".spot").first().locator(".stars").innerText(), "★★");
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-map2.png` });
+  // 答えないまま ターンが すぎると、相手の こうげきで 手持ちが たおれ、入口へ（テスト用に ターンを 短くする）
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0&turnms=700`);
+  await page.locator(".btn.adv").click();
   await page.locator(".spot").nth(1).click();
   await page.locator(".spot-info .btn", { hasText: "ダンジョン" }).click();
   await page.locator(".cave-view").waitFor();
   assert.equal(await toFight(false), false);
   await page.locator(".floor-tag").waitFor();
-  while (!(await page.locator(".result").count())) await answer(true);
+  await page.locator(".result").waitFor({ timeout: 120000 }).catch(async (e) => { await page.screenshot({ path: `${SHOTS}/${name}-adv-stuck.png` }); throw e; });
   await page.locator(".floor-result.fail").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-fail.png` });
   await page.locator(".after .btn.main").click();

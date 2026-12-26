@@ -1,4 +1,4 @@
-/** 属性。強さの差はつけない（どのモンスターでも、ダメージは同じ）。見た目と、図鑑の分け方に使う */
+/** 属性。見た目・図鑑の分け方と、冒険のバトルの「相性」に使う */
 export type ElementId = "honoo" | "mizu" | "kusa" | "denki" | "tetsu" | "kaze" | "koori" | "tsuchi" | "kami";
 export const ELEMENTS: Record<ElementId, { name: string; color: string }> = {
   honoo: { name: "{炎|ほのお}", color: "#f26b4a" },
@@ -11,3 +11,22 @@ export const ELEMENTS: Record<ElementId, { name: string; color: string }> = {
   tsuchi: { name: "{土|つち}", color: "#a8693e" },
   kami: { name: "{紙|かみ}", color: "#8a74dc" },
 };
+
+/**
+ * 相性：こうげきする属性 → 強い相手（1.5倍）。ぎゃくに、相手から見て強い属性には 0.7倍。
+ * 炎→草・氷・紙、水→炎・土、草→水・土、でんき→水・風、てつ→氷・紙、風→炎・草、氷→草・風、土→でんき・炎・てつ、紙→土・水
+ */
+export const STRONG: Record<ElementId, ElementId[]> = {
+  honoo: ["kusa", "koori", "kami"],
+  mizu: ["honoo", "tsuchi"],
+  kusa: ["mizu", "tsuchi"],
+  denki: ["mizu", "kaze"],
+  tetsu: ["koori", "kami"],
+  kaze: ["honoo", "kusa"],
+  koori: ["kusa", "kaze"],
+  tsuchi: ["denki", "honoo", "tetsu"],
+  kami: ["tsuchi", "mizu"],
+};
+export type Eff = "good" | "bad" | null;
+/** こうげきの 相性（good：こうかは ばつぐん、bad：いまひとつ） */
+export const effOf = (atk: ElementId | null | undefined, def: ElementId | null | undefined): Eff => (!atk || !def ? null : STRONG[atk].includes(def) ? "good" : STRONG[def].includes(atk) ? "bad" : null);

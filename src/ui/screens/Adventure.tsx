@@ -1,9 +1,12 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { DUNGEONS, isOpen, isUra, newRun, placeOf, rankOf, type Dungeon, type Run } from "../../engine/adventure";
-import { ENEMIES } from "../../monsters/catalog";
-import { ELEMENTS } from "../../monsters/elements";
-import type { Monster, Store } from "../../storage/db";
-import { Btn, Medal, T } from "../bits";
+import { DUNGEONS, isOpen, isUra, newRun, placeOf, rankOf, recommendOf, type Dungeon, type Run } from "../../engine/adventure";
+import { ENEMIES, type EnemyId } from "../../monsters/catalog";
+import { effOf, ELEMENTS, type ElementId } from "../../monsters/elements";
+import { GAME } from "../../config/game";
+import { partyOf, teamOf, type Monster, type Store } from "../../storage/db";
+import { friendGrowthOf } from "../../engine/progress";
+import { friendTotalOf } from "../../storage/db";
+import { Btn, Buddy, buddyOf, Medal, T } from "../bits";
 import { Hero } from "../Hero";
 import type { HeroLook } from "../heroSvg";
 import { Landmark, SPOTS, Terrain } from "../worldMap";
@@ -11,7 +14,8 @@ import { Landmark, SPOTS, Terrain } from "../worldMap";
 const color = (d: Dungeon) => (d.element ? ELEMENTS[d.element].color : "#7d6be0");
 
 /** 冒険の せかいちず。大陸の地図の上のダンジョンをえらび、下の窓から入る。ボスをたおすと次のダンジョンが開く */
-export function Adventure({ store, hero, onBack, onGo, onTower, onTrue }: { store: Store; monster: Monster; hero?: HeroLook; onBack: () => void; onGo: (dungeon: string) => void; onTower: () => void; onTrue: (dungeon: string) => void }) {
+export function Adventure({ store, monster, hero, onBack, onGo, onTower, onTrue, onParty }: { store: Store; monster: Monster; hero?: HeroLook; onBack: () => void; onGo: (dungeon: string) => void; onTower: () => void; onTrue: (dungeon: string) => void; onParty: () => void }) {
+  const [picking, setPicking] = useState(false);
   const [runs, setRuns] = useState<Record<string, Run> | null>(null);
   const [sel, setSel] = useState<number | null>(null);
   useEffect(() => {
@@ -180,6 +184,7 @@ export function Adventure({ store, hero, onBack, onGo, onTower, onTrue }: { stor
           </p>
           {!(ura && !open) && <img src={ENEMIES[d.boss].image} alt="" className={`goal${r.medal ? "" : " silhouette"}`} />}
         </div>
+        {open && <TeamRow monster={monster} d={d} rec={recommendOf(d, r)} onEdit={() => setPicking(true)} />}
         {open && (
           <div className="area-go">
             {r.medal && (
@@ -193,6 +198,120 @@ export function Adventure({ store, hero, onBack, onGo, onTower, onTrue }: { stor
           </div>
         )}
       </section>
+      {picking && (
+        <TeamPicker
+          monster={monster}
+          d={d}
+          onClose={() => setPicking(false)}
+          onSave={(party) => {
+            void store.setParty(monster.id, party).then(() => {
+              setPicking(false);
+              onParty();
+            });
+          }}
+        />
+      )}
     </main>
+  );
+}
+
+/** 相性のしるし：相手（ダンジョンの属性）に 強い ◎、弱い ▲ */
+function EffMark({ el, foe }: { el: ElementId; foe: ElementId | null }) {
+  const e = effOf(el, foe);
+  if (!e) return null;
+  return <em className={`eff-mark ${e}`}>{e === "good" ? "つよい" : "よわい"}</em>;
+}
+
+/** 手持ち（自分のモンスター＋仲間2体）と、おすすめレベル */
+function TeamRow({ monster, d, rec, onEdit }: { monster: Monster; d: Dungeon; rec: number; onEdit: () => void }) {
+  const team = teamOf(monster);
+  const low = team[0].level < rec;
+  return (
+    <div className="team-row">
+      <div className="team-head">
+        <b>
+          <T>{"てもち"}</T>
+        </b>
+        <span className={`rec${low ? " low" : ""}`}>
+          <T>{`おすすめ Lv${rec}`}</T>
+        </span>
+      </div>
+      <div className="team-list">
+        {Array.from({ length: GAME.team.size }, (_, i) => {
+          const m = team[i];
+          if (!m)
+            return (
+              <button key={i} type="button" className="team-slot empty" onClick={onEdit}>
+                ＋
+              </button>
+            );
+          const look = m.me ? { ...monster, partner: null } : { ...monster, partner: m.id as EnemyId };
+          return (
+            <button key={m.id} type="button" className="team-slot" onClick={onEdit} aria-label={`${plainName(look)} Lv${m.level}`}>
+              <Buddy monster={look} size={44} />
+              <small>Lv{m.level}</small>
+              <i className="el-dot" style={{ background: ELEMENTS[m.element].color }} />
+              <EffMark el={m.element} foe={d.element} />
+            </button>
+          );
+        })}
+      </div>
+      {low && (
+        <p className="team-hint">
+          <T>{"レベルが たりないかも。しゅぎょうや ほかの ダンジョンで レベルを 上げよう"}</T>
+        </p>
+      )}
+    </div>
+  );
+}
+const plainName = (m: Monster) => buddyOf(m).name.replace(/\{([^|}]*)\|[^}]*\}/g, "$1");
+
+/** 手持ちの 仲間を 2体まで えらぶ */
+function TeamPicker({ monster, d, onClose, onSave }: { monster: Monster; d: Dungeon; onClose: () => void; onSave: (party: EnemyId[]) => void }) {
+  const [pick, setPick] = useState<EnemyId[]>(partyOf(monster));
+  const friends = (monster.friends ?? []).map((id) => ({ id, level: friendGrowthOf(friendTotalOf(monster, id)).level, element: ENEMIES[id].element })).sort((a, b) => b.level - a.level);
+  const toggle = (id: EnemyId) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= GAME.team.size - 1 ? [...p.slice(1), id] : [...p, id]));
+  return (
+    <div className="team-picker" role="dialog" aria-label="てもちを えらぶ">
+      <section className="window">
+        <h2>
+          <T>{"てもちの 仲間を えらぶ（2{体|たい}まで）"}</T>
+        </h2>
+        {d.element && (
+          <p className="small">
+            <T>{`${d.name}は ${ELEMENTS[d.element].name}の ダンジョン。「つよい」仲間が おすすめ`}</T>
+          </p>
+        )}
+        {friends.length === 0 ? (
+          <p>
+            <T>{"まだ 仲間が いないよ。バトルで たおした モンスターが 仲間に なることが あるよ"}</T>
+          </p>
+        ) : (
+          <div className="team-choices">
+            {friends.map((f) => (
+              <button key={f.id} type="button" className="team-choice" aria-pressed={pick.includes(f.id)} onClick={() => toggle(f.id)}>
+                <img src={ENEMIES[f.id].image} alt="" width={48} height={48} />
+                <span>
+                  <b>
+                    <T>{ENEMIES[f.id].name}</T>
+                  </b>
+                  <small>
+                    Lv{f.level} <i className="el-dot" style={{ background: ELEMENTS[f.element].color }} /> <T>{ELEMENTS[f.element].name}</T>
+                  </small>
+                </span>
+                <EffMark el={f.element} foe={d.element} />
+                {pick.includes(f.id) && <em className="order">{pick.indexOf(f.id) + 2}</em>}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="row two">
+          <Btn onClick={onClose}>やめる</Btn>
+          <Btn kind="main" onClick={() => onSave(pick)}>
+            きめる
+          </Btn>
+        </div>
+      </section>
+    </div>
   );
 }

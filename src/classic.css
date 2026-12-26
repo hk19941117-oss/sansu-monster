@@ -454,3 +454,58 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .mikata-box .mk-also{display:flex;flex-wrap:wrap;gap:6px}
 .mikata-box .mk-also .mikata{margin:0;font-size:12.5px}
 @media (max-height:760px){.explain-doc .doc-fig .clock{width:104px}.explain-doc .doc-fig svg.dots{height:clamp(84px,20vh,150px)}.explain-doc .doc-fig{padding:4px}.mikata-box{padding:6px;gap:4px}.mikata.big{padding:4px 10px}}
+/* 冒険の手持ち（3体）の HP */
+.team-pips{display:flex;gap:4px;margin-top:3px}
+.team-pips .pip{position:relative;flex:1;height:7px;border:1.5px solid #fff;border-radius:4px;background:#222;overflow:hidden;opacity:.75}
+.team-pips .pip>i{position:absolute;inset:0 auto 0 0;background:#5be37a}
+.team-pips .pip.now{opacity:1;box-shadow:0 0 0 1.5px var(--hi)}
+.team-pips .pip.down{opacity:.4}
+.fighter.enemy .hp .lv{margin-left:6px}
+/* 冒険の地図：てもち */
+.team-row{display:grid;gap:6px;margin-top:6px;padding:8px 10px;border:2px solid #fff;border-radius:12px;background:#0b0f24}
+.team-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+.team-head .rec{font-size:13px;padding:1px 10px;border-radius:999px;background:#2b3a6a;color:#fff}
+.team-head .rec.low{background:#c0103a;animation:wazaReady 1.2s ease-in-out infinite}
+.team-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.team-slot{position:relative;display:grid;justify-items:center;gap:0;padding:4px 2px 6px;border:2px solid #556;border-radius:12px;background:#000;color:#fff;font:inherit;font-weight:800;min-height:72px}
+.team-slot.empty{place-items:center;font-size:28px;color:#888;border-style:dashed}
+.team-slot small{font-size:12px}
+.el-dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;vertical-align:middle}
+.team-slot .el-dot{position:absolute;top:5px;left:6px}
+.eff-mark{font-style:normal;font-size:11px;font-weight:800;padding:0 6px;border-radius:999px;line-height:1.5}
+.eff-mark.good{background:#ffe45c;color:#000}
+.eff-mark.bad{background:#555;color:#ddd}
+.team-slot .eff-mark{position:absolute;top:3px;right:4px}
+.team-hint{margin:0;font-size:12.5px;color:#ffb3c0;font-weight:700}
+.team-picker{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:12px;background:rgb(0 0 0/.75)}
+.team-picker .window{width:min(560px,100%);max-height:90dvh;overflow:auto;display:grid;gap:10px}
+.team-picker h2{margin:0;font-size:20px}
+.team-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.team-choice{position:relative;display:flex;align-items:center;gap:6px;padding:6px 8px;border:2px solid #556;border-radius:12px;background:#000;color:#fff;font:inherit;text-align:left}
+.team-choice[aria-pressed="true"]{border-color:var(--hi);box-shadow:0 0 0 2px var(--hi) inset}
+.team-choice span{display:grid;gap:1px;min-width:0}
+.team-choice b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-choice small{font-size:12px;color:#ccc}
+.team-choice .eff-mark{position:absolute;top:-8px;right:6px}
+.team-choice .order{position:absolute;bottom:-8px;right:6px;font-style:normal;font-weight:800;background:var(--hi);color:#000;border-radius:999px;padding:0 7px;font-size:12px}
+/* 洞くつ：手持ちの HP */
+.team-mini{display:inline-flex;gap:6px;margin-left:6px}
+.team-mini .tm{display:inline-flex;align-items:center;gap:2px}
+.team-mini .tm>i{position:relative;display:block;width:34px;height:6px;border:1.5px solid #fff;border-radius:3px;background:#222;overflow:hidden}
+.team-mini .tm>i>i{position:absolute;inset:0 auto 0 0;background:#5be37a}
+.team-mini .tm.down{opacity:.4}
+/* 冒険：時間で区切る ターン */
+.turn-bar{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.turn-bar .turn-no{flex:none;font-size:13px;color:var(--hi)}
+.turn-track{position:relative;flex:1;height:14px;border:2px solid #fff;border-radius:8px;background:#111;overflow:hidden}
+.turn-track>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3fd0ff,#5be37a);transition:width .1s linear}
+.turn-bar.soon .turn-track>i{background:linear-gradient(90deg,#ff5a5a,#ffb02a)}
+.turn-bar.foe .turn-track{border-color:#ff5a5a}
+.turn-bar .combo{flex:none;font-style:normal;font-weight:800;font-size:18px;min-width:3.2em;text-align:right;color:#fff}
+.turn-bar .combo small{font-size:11px;margin-left:1px}
+.turn-bar .combo.hot{color:var(--hi);text-shadow:0 0 8px #ff9a2a}
+.rpg .hp b>span:not(.lv){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rpg .hp b .lv{flex:none}
+.turn-bar .combo small{margin:0 3px 0 0}
+@media (max-width:620px){.ask-top:has(.turn-bar){flex-wrap:wrap;row-gap:6px}.ask-top .turn-bar{flex-basis:100%;order:-1}}
+.rpg .hp small.lv{display:inline}

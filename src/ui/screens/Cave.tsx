@@ -3,7 +3,7 @@ import { jingle, sfx } from "../../audio/sound";
 import { caveOf, dungeonOf, isUra, newRun, placeOf, rankOf, type Dir, type Run, type StepEvent } from "../../engine/adventure";
 import { ENEMIES } from "../../monsters/catalog";
 import { ELEMENTS } from "../../monsters/elements";
-import type { Monster, Store } from "../../storage/db";
+import { teamOf, type Monster, type Store } from "../../storage/db";
 import { Bar, Btn, Buddy, Medal, T } from "../bits";
 import { Hero, type HeroLook } from "../Hero";
 import { Typed } from "../Typed";
@@ -191,7 +191,10 @@ export function Cave({ store, monster, hero, myMax, dungeon, onBack, onFight }: 
   const fy = Math.floor(prev / cave.w);
   const cx = clamp(hx - Math.floor(vc / 2), 0, cave.w - vc);
   const cy = clamp(hy - Math.floor(vr / 2), 0, cave.h - vr);
-  const hp = run.hp ?? myMax;
+  // 手持ち（3体）の HP。洞くつの中では、うけた ダメージを 持ちこす
+  const team = teamOf(monster).map((m) => ({ ...m, hp: Math.max(0, m.max - (run.hp === null ? 0 : (run.teamDmg?.[m.id] ?? 0))) }));
+  const hp = team[0].hp;
+  void myMax;
   const el = d.element ? ELEMENTS[d.element].color : "#7d6be0";
   const press = (dir: Dir) => {
     stop();
@@ -214,11 +217,23 @@ export function Cave({ store, monster, hero, myMax, dungeon, onBack, onFight }: 
         <b>
           <T>{monster.seenStage === "egg" ? "たまご" : "HP"}</T>
         </b>
-        <Bar value={hp} max={myMax} label="HP" />
+        <Bar value={hp} max={team[0].max} label="HP" />
         <span>
           {hp}
-          <small>／{myMax}</small>
+          <small>／{team[0].max}</small>
         </span>
+        {team.length > 1 && (
+          <span className="team-mini" aria-label="てもちの HP">
+            {team.slice(1).map((m) => (
+              <span key={m.id} className={`tm${m.hp <= 0 ? " down" : ""}`}>
+                <Buddy monster={{ ...monster, partner: m.id as never }} size={26} />
+                <i>
+                  <i style={{ width: `${Math.round((100 * m.hp) / m.max)}%` }} />
+                </i>
+              </span>
+            ))}
+          </span>
+        )}
         <em className={`key-badge${p.key ? " got" : ""}`} title="かぎ">
           <svg viewBox="0 0 24 24" aria-hidden>
             <circle cx="7" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="2.6" />

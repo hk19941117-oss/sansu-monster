@@ -176,7 +176,10 @@ describe("冒険の記録", () => {
   /** 右手を壁につけて歩く。出会ったらバトルして、ボスに勝つまで */
   it("洞くつを歩いて、出会ったモンスターとたたかい、かぎを取ってボスに勝つとメダル。同じバトルを2回数えない", async () => {
     const store = new Store(new AppDB("adv1"));
-    const m = await store.chooseEgg("hidamo");
+    // ターン制：レベルが 足りないと 勝てないので、しっかり 育てておく
+    const m0 = await store.chooseEgg("hidamo");
+    await store.db.monsters.update(m0.id, { xp: 2600 });
+    const m = (await store.db.monsters.get(m0.id))!;
     const d = DUNGEONS[2];
     const c = caveOf(d);
     let battles = 0;
@@ -217,7 +220,12 @@ describe("冒険の記録", () => {
       if (s.event === "encounter") break;
     }
     const s = await store.startFloor(m, "kuku");
-    await solve(store, s.id, "explained");
+    // 時間で区切る ターン：答えられないまま ターンが おわるたびに 相手が こうげきしてくる
+    await store.finishQuestion(s.id, 0, { inputs: [1], outcome: "explained", hintSteps: 0, elapsedMs: 900, rushed: false, turn: 0 });
+    for (let t = 0; t < 99 && !(await store.session(s.id))!.endedAt; t++) await store.endTurn(s.id, t);
+    // 同じ ターンを 2回 おえても 数えない
+    const ended = (await store.session(s.id))!;
+    expect(await store.endTurn(s.id, 0)).toMatchObject({ turns: ended.turns });
     expect((await store.finishFloor(s.id))!.result.kind).toBe("fail");
     const run = (await store.runs()).kuku;
     expect(placeOf(run, DUNGEONS[0])).toMatchObject({ at: caveOf(DUNGEONS[0]).start, fight: null });
