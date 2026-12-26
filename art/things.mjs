@@ -1180,5 +1180,202 @@ export const DRAW = {
     face(p, 200, 230, { gap: 52 });
     return p.svg();
   },
+  /** そろばん */
+  sorobanba() {
+    const ink = "#4a2e17", W = ["#d9a066", "#a8703c"], p = pen(ink);
+    feet(p, 200, 352, 110, W);
+    arms(p, 200, 214, 172, W, 30);
+    p.shape(rect(40, 70, 320, 266, 24), W);
+    p.shape(rect(64, 144, 272, 168, 10), ["#fff3dc", "#efd9b0"], { s: 4, w: 6 });
+    for (let x = 96; x <= 304; x += 41.6) p.line(`M${x} 146V310`, 5, ink, { op: 0.7 });
+    p.shape(rect(64, 186, 272, 14, 4), W, { s: 2, w: 5 });
+    for (let x = 96; x <= 305; x += 41.6) {
+      p.shape(ell(x, 166, 17, 11), ["#7a4a2a", "#4e2c16"], { s: 3, w: 4 });
+      for (const y of [222, 246, 270, 294]) p.shape(ell(x, y, 17, 10), ["#7a4a2a", "#4e2c16"], { s: 3, w: 4 });
+    }
+    face(p, 200, 98, { gap: 44, size: 0.8 });
+    return p.svg();
+  },
+  /** 虫めがね */
+  mushimeganen() {
+    const ink = "#4a3a22", G = ["#ffd96b", "#e2a83a"], p = pen(ink);
+    p.raw(`<g fill="#ffb02a" opacity=".9"><path d="M330 70l8 18 18 8-18 8-8 18-8-18-18-8 18-8z"/><path d="M360 130l5 10 10 5-10 5-5 10-5-10-10-5 10-5z"/></g>`);
+    feet(p, 300, 354, 34, ["#8a5a32", "#5e3a1c"]);
+    p.shape(rect(-22, 0, 44, 140, 18), ["#8a5a32", "#5e3a1c"], { t: "translate(252 222) rotate(-38)" });
+    p.shape(ell(176, 166, 118), G);
+    p.shape(ell(176, 166, 94), ["#eaf8ff", "#b6def5"], { s: 6 });
+    p.raw(`<path d="M116 116Q140 86 176 82" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/>`);
+    face(p, 176, 166, { gap: 40, size: 0.85 });
+    return p.svg();
+  },
+  /** はかり */
+  hakarin() {
+    const ink = "#4a1f22", R = ["#ff7a6b", "#d34a44"], p = pen(ink);
+    feet(p, 200, 352, 70, R);
+    p.shape(rect(186, 96, 28, 40, 6), ["#e3e8ef", "#aab4c3"], { w: 5 });
+    p.shape(ell(200, 94, 128, 22), ["#f2f5f9", "#bcc6d3"], { s: 4 });
+    arms(p, 200, 240, 118, R, 34);
+    p.shape(rect(90, 130, 220, 210, 46), R);
+    p.shape(ell(200, 232, 78), ["#ffffff", "#e9edf2"], { s: 4 });
+    p.raw([...Array(10)].map((_, i) => { const a = -Math.PI * 0.75 + (i / 9) * Math.PI * 1.5; return `<path d="M${200 + 62 * Math.sin(a)} ${232 - 62 * Math.cos(a)}L${200 + 70 * Math.sin(a)} ${232 - 70 * Math.cos(a)}" stroke="${ink}" stroke-width="${i % 3 ? 3 : 5}" stroke-linecap="round"/>`; }).join(""));
+    p.line("M200 232L238 182", 5, "#e0244a", { op: 0.55 });
+    face(p, 200, 228, { gap: 34, size: 0.78 });
+    return p.svg();
+  },
+  /** 上ばき */
+  uwabakki() {
+    const ink = "#2a3448", B = ["#7cc4ff", "#3f8fe0"], p = pen(ink);
+    p.shape(`M70 330L70 192Q70 168 94 168L168 168Q194 212 246 222L300 232Q352 244 352 292L352 330Z`, ["#ffffff", "#e3e8ef"]);
+    p.shape(`M248 222L300 232Q352 244 352 292L352 330L248 330Q228 282 248 222Z`, B);
+    p.flat(`M80 170Q124 156 166 170Q124 184 80 170Z`, "#5a6478", { line: true });
+    p.shape(`M150 186L216 212L204 240L138 214Z`, B, { s: 3, w: 5 });
+    p.shape(rect(62, 318, 298, 24, 10), B, { s: 3 });
+    p.shape(rect(80, 196, 44, 54, 6), ["#ffffff", "#eef1f6"], { s: 2, w: 4 });
+    p.raw(`<text x="102" y="230" font-size="17" font-weight="700" fill="${ink}" font-family="sans-serif" text-anchor="middle">3ねん</text>`);
+    face(p, 176, 270, { gap: 32, size: 0.78 });
+    return p.svg();
+  },
+  /** ちきゅうぎ */
+  chikyuugin() {
+    const ink = "#1d3557", p = pen(ink);
+    p.shape(ell(200, 346, 74, 18), ["#ffd36b", "#e8ae3a"], { s: 3 });
+    p.shape(rect(190, 284, 20, 60, 6), ["#ffd36b", "#e8ae3a"], { s: 2, w: 5 });
+    p.raw(`<path d="M86 230A128 128 0 0 1 292 62" fill="none" stroke="${ink}" stroke-width="16" stroke-linecap="round"/><path d="M86 230A128 128 0 0 1 292 62" fill="none" stroke="#ffd36b" stroke-width="7" stroke-linecap="round"/>`);
+    p.shape(ell(200, 170, 108), ["#7cc8ff", "#3c8ad8"]);
+    p.raw(`<defs><clipPath id="cg"><circle cx="200" cy="170" r="104"/></clipPath></defs><g clip-path="url(#cg)" fill="#7fd36b" stroke="${ink}" stroke-width="4" stroke-linejoin="round"><path d="M96 100Q130 80 150 104Q140 130 116 136Q96 128 96 100Z"/><path d="M250 80Q300 90 306 130Q280 150 262 128Q238 112 250 80Z"/><path d="M230 232Q270 226 282 250Q260 280 228 270Z"/><path d="M110 228Q138 220 146 244Q126 262 106 252Z"/></g>`);
+    face(p, 200, 168, { gap: 40, size: 0.85 });
+    return p.svg();
+  },
+  /** えのぐ */
+  enogun() {
+    const ink = "#2b2a40", p = pen(ink);
+    p.raw(`<g stroke="${ink}" stroke-width="5"><circle cx="70" cy="330" r="22" fill="#ff6b6b"/><circle cx="110" cy="350" r="14" fill="#ffd84a"/><circle cx="330" cy="334" r="20" fill="#4fb3ff"/></g>`);
+    feet(p, 200, 352, 40, ["#5c5f6a", "#3c3f48"]);
+    p.shape(rect(158, 300, 84, 46, 10), ["#5c5f6a", "#3c3f48"]);
+    p.shape(`M120 110L280 110L258 302L142 302Z`, ["#ffffff", "#e3e8ef"]);
+    p.raw(`<defs><clipPath id="eg"><path d="M120 110L280 110L258 302L142 302Z"/></clipPath></defs><g clip-path="url(#eg)"><rect x="100" y="206" width="200" height="22" fill="#ff6b6b"/><rect x="100" y="228" width="200" height="22" fill="#ffd84a"/><rect x="100" y="250" width="200" height="22" fill="#5cd67a"/><rect x="100" y="272" width="200" height="30" fill="#4fb3ff"/></g><path d="M120 110L280 110L258 302L142 302Z" fill="none" stroke="${ink}" stroke-width="7" stroke-linejoin="round"/>`);
+    p.shape(rect(110, 84, 180, 30, 6), ["#e3e8ef", "#aab4c3"], { s: 3, w: 6 });
+    p.line("M126 99H274", 3, ink, { op: 0.4 });
+    face(p, 200, 152, { gap: 40, size: 0.8 });
+    return p.svg();
+  },
+  /** けんばんハーモニカ */
+  kenhamon() {
+    const ink = "#1f3550", B = ["#6ad1d8", "#2f9fb0"], p = pen(ink);
+    p.line("M52 214C14 190 20 110 74 92", 16, ink); p.line("M52 214C14 190 20 110 74 92", 8, "#eaf2f7");
+    p.shape(rect(66, 76, 44, 26, 8), ["#ffffff", "#e3e8ef"], { s: 2, w: 5, t: "rotate(-14 88 89)" });
+    feet(p, 200, 352, 100, B);
+    p.shape(rect(40, 160, 320, 160, 30), B);
+    p.shape(rect(60, 236, 280, 66, 6), ["#ffffff", "#e9edf2"], { s: 2, w: 5 });
+    p.raw(Array.from({ length: 13 }, (_, i) => `<path d="M${81.5 + i * 21.5} 236V302" stroke="${ink}" stroke-width="3"/>`).join(""));
+    p.raw([0, 1, 3, 4, 5, 7, 8, 10, 11].map((i) => `<rect x="${73 + i * 21.5}" y="236" width="14" height="36" rx="2" fill="${ink}"/>`).join(""));
+    face(p, 200, 194, { gap: 40, size: 0.74 });
+    return p.svg();
+  },
+  /** ストップウォッチ */
+  sutoppun() {
+    const ink = "#2f3440", S = ["#e9edf3", "#a9b3c2"], p = pen(ink);
+    p.shape(rect(180, 50, 40, 36, 8), ["#ff8a5c", "#e0563a"], { w: 5 });
+    p.shape(rect(186, 78, 28, 22, 4), S, { s: 2, w: 5 });
+    p.shape(rect(0, 0, 26, 30, 6), ["#ff8a5c", "#e0563a"], { w: 5, t: "translate(286 92) rotate(40)" });
+    feet(p, 200, 352, 70, S);
+    p.shape(ell(200, 212, 128), S);
+    p.shape(ell(200, 212, 104), ["#ffffff", "#eef2f6"], { s: 4 });
+    p.raw([...Array(12)].map((_, i) => { const a = (i / 12) * Math.PI * 2; return `<path d="M${200 + 88 * Math.sin(a)} ${212 - 88 * Math.cos(a)}L${200 + 98 * Math.sin(a)} ${212 - 98 * Math.cos(a)}" stroke="${ink}" stroke-width="${i % 3 ? 3 : 6}" stroke-linecap="round"/>`; }).join(""));
+    p.line("M200 212L200 120", 5, "#e0244a", { op: 0.6 });
+    p.raw(`<circle cx="200" cy="212" r="7" fill="#e0244a"/>`);
+    face(p, 200, 216, { gap: 40, size: 0.82 });
+    return p.svg();
+  },
+  /** タブレット */
+  taburetta() {
+    const ink = "#1e2430", p = pen(ink);
+    p.shape(rect(-8, 0, 16, 170, 8), ["#ffd84a", "#e8ae3a"], { s: 2, w: 5, t: "translate(330 150) rotate(16)" });
+    feet(p, 200, 352, 76, ["#5c6270", "#3a3f4a"]);
+    arms(p, 200, 220, 150, ["#5c6270", "#3a3f4a"], 34);
+    p.shape(rect(66, 70, 268, 270, 28), ["#5c6270", "#3a3f4a"]);
+    p.shape(rect(86, 90, 228, 212, 12), ["#c9ecff", "#7cc4ff"], { s: 10, w: 5 });
+    p.raw(`<g fill="#fff" stroke="${ink}" stroke-width="3" opacity=".9"><rect x="104" y="230" width="52" height="52" rx="6"/><rect x="244" y="230" width="52" height="52" rx="6"/></g><text x="130" y="265" font-size="24" font-weight="700" text-anchor="middle" fill="${ink}" font-family="sans-serif">×</text><text x="270" y="265" font-size="24" font-weight="700" text-anchor="middle" fill="${ink}" font-family="sans-serif">÷</text>`);
+    p.raw(`<circle cx="200" cy="321" r="8" fill="#8a909c" stroke="${ink}" stroke-width="3"/>`);
+    face(p, 200, 168, { gap: 44, size: 0.85 });
+    return p.svg();
+  },
+  /** 給食の 食かん */
+  shokkanta() {
+    const ink = "#3a3f4a", S = ["#eef2f6", "#aeb8c6"], p = pen(ink);
+    p.raw(`<g fill="none" stroke="#ffb07a" stroke-width="8" stroke-linecap="round" opacity=".85"><path d="M140 70Q124 50 140 30Q156 10 140 -6"/><path d="M200 60Q184 40 200 20Q216 0 200 -16"/><path d="M260 70Q244 50 260 30Q276 10 260 -6"/></g>`);
+    p.shape(ell(70, 230, 26, 16), S, { s: 2 }); p.shape(ell(330, 230, 26, 16), S, { s: 2 });
+    feet(p, 200, 352, 76, S);
+    p.shape(rect(86, 140, 228, 200, 26), S);
+    p.shape(`M278 150L330 60L344 68L296 156Z`, ["#ffd36b", "#e8ae3a"], { s: 2, w: 5 });
+    p.shape(ell(200, 136, 124, 28), ["#f6f8fb", "#c3ccd8"], { s: 3 });
+    p.shape(ell(200, 112, 26, 14), ["#ff8a5c", "#e0563a"], { s: 2, w: 5 });
+    p.line("M96 300H304", 4, ink, { op: 0.3 });
+    face(p, 200, 220, { gap: 46, size: 0.9 });
+    return p.svg();
+  },
+  /** ひまわり */
+  himawarin() {
+    const ink = "#4a3412", L = ["#8fd957", "#4fae45"], p = pen(ink);
+    p.shape(rect(186, 220, 28, 120, 10), L, { s: 3 });
+    p.shape(`M200 300C150 260 100 270 80 300C110 320 160 320 200 300Z`, L, { s: 4 });
+    p.shape(`M200 280C250 240 300 250 320 280C290 300 240 300 200 280Z`, L, { s: 4 });
+    feet(p, 200, 352, 40, L);
+    for (let i = 0; i < 16; i++) p.shape(ell(0, -100, 22, 44), ["#ffe14a", "#f3a81f"], { s: 3, w: 5, t: `translate(200 150) rotate(${i * 22.5})` });
+    p.shape(ell(200, 150, 70), ["#d39a5a", "#a86a34"], { s: 5 });
+    face(p, 200, 148, { gap: 32, size: 0.78, eye: "#2b1a0c", cheek: "#ff7a6a" });
+    return p.svg();
+  },
+  /** 紙ひこうき */
+  kamihikoki() {
+    const ink = "#3a3a5a", p = pen(ink);
+    p.raw(`<g stroke="#9ab0d8" stroke-width="7" stroke-linecap="round" opacity=".8"><path d="M20 150H90"/><path d="M10 200H70"/><path d="M30 250H100"/></g>`);
+    p.shape(poly([110, 230], [370, 170], [190, 330]), ["#dfe4f6", "#b6bfe0"], { s: 4 });
+    p.shape(poly([80, 120], [370, 170], [110, 230]), ["#ffffff", "#e6e9f5"], { s: 6 });
+    p.shape(poly([110, 230], [370, 170], [160, 270]), ["#f4f6fc", "#cfd6ee"], { s: 4 });
+    face(p, 190, 178, { gap: 32, size: 0.7 });
+    return p.svg();
+  },
+  /** 雪の けっしょう */
+  kesshourin() {
+    const ink = "#284a78", C = ["#e6f6ff", "#9fd2f5"], p = pen(ink);
+    for (let i = 0; i < 6; i++) {
+      const t = `translate(200 200) rotate(${i * 60})`;
+      p.shape(rect(-14, -176, 28, 120, 12), C, { s: 3, w: 6, t });
+      p.shape(rect(-10, -40, 20, 52, 8), C, { s: 2, w: 5, t: `${t} translate(0 -100) rotate(45) translate(0 -8)` });
+      p.shape(rect(-10, -40, 20, 52, 8), C, { s: 2, w: 5, t: `${t} translate(0 -100) rotate(-45) translate(0 -8)` });
+    }
+    p.shape(poly(...[...Array(6)].map((_, i) => [200 + 80 * Math.cos((i * Math.PI) / 3), 200 + 80 * Math.sin((i * Math.PI) / 3)])), ["#ffffff", "#bfe3fb"], { s: 6 });
+    face(p, 200, 196, { gap: 34, size: 0.82, eye: "#1d2d4a" });
+    return p.svg();
+  },
+  /** てつぼう */
+  tetsuboun() {
+    const ink = "#3a2a22", Y = ["#ffd84a", "#e8ae3a"], O = ["#ff9a5c", "#e86a34"], p = pen(ink);
+    p.shape(rect(70, 100, 30, 250, 10), Y, { s: 3 });
+    p.shape(rect(300, 100, 30, 250, 10), Y, { s: 3 });
+    p.shape(ell(85, 98, 22), O, { s: 3 }); p.shape(ell(315, 98, 22), O, { s: 3 });
+    p.shape(rect(62, 118, 276, 20, 10), ["#eef2f6", "#9aa6b6"], { s: 2, w: 6 });
+    p.shape(ell(85, 352, 30, 12), Y, { s: 2 }); p.shape(ell(315, 352, 30, 12), Y, { s: 2 });
+    p.line("M152 138V170M248 138V170", 7);
+    p.shape(rect(120, 160, 160, 150, 44), O);
+    face(p, 200, 228, { gap: 38, size: 0.82 });
+    return p.svg();
+  },
+  /** 計算ドリル */
+  dorirun() {
+    const ink = "#3a2412", O = ["#ffb35c", "#e8852a"], p = pen(ink);
+    feet(p, 200, 354, 64, O);
+    arms(p, 200, 230, 130, O, 34);
+    p.shape(rect(90, 66, 230, 284, 16), O);
+    p.shape(rect(116, 92, 180, 66, 10), ["#ffffff", "#f1ece2"], { s: 3, w: 5 });
+    p.raw(`<text x="206" y="136" font-size="34" font-weight="800" text-anchor="middle" fill="${ink}" font-family="sans-serif">けいさん</text>`);
+    p.raw(Array.from({ length: 9 }, (_, i) => `<ellipse cx="94" cy="${92 + i * 30}" rx="16" ry="7" fill="none" stroke="#5c5f6a" stroke-width="6"/>`).join(""));
+    p.shape(ell(274, 304, 26), ["#ff6b6b", "#d93a3a"], { s: 2, w: 5 });
+    p.raw(`<text x="274" y="314" font-size="24" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">◎</text>`);
+    face(p, 206, 226, { gap: 42, size: 0.85 });
+    return p.svg();
+  },
+
 };
 

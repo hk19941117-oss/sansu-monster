@@ -131,3 +131,14 @@ describe("保存：依頼・どうぐや・伝説", () => {
     expect(await store.becomeLegend(m.id)).toBeNull();
   });
 });
+
+import { doneSetsBefore as before0, SETS as SETS0 } from "../src/engine/collections";
+describe("モンスターが ふえても、前の コンプリートは のこる", () => {
+  it("ふえる前の モンスターを ぜんぶ 見ていれば、コンプリートあつかい", () => {
+    const all = SETS0.find((s) => s.id === "seen-all")!;
+    const old = new Set(all.members.filter((m) => !["sorobanba", "dorirumasutaa"].includes(m)).filter((m) => !/^(sorobanba|mushimeganen|hakarin|uwabakki|chikyuugin|enogun|kenhamon|sutoppun|taburetta|shokkanta|himawarin|kamihikoki|kesshourin|tetsuboun|dorirun|sorobanou|oomeganen|hakarikingu|uwabakingu|aasudoomu|nijienogun|kenhamoon|sutoppumasutaa|gigataburetta|shokkanou|oohimawarion|jettohikoki|kesshoukuiin|takatetsuboun|dorirumasutaa)$/.test(m)));
+    expect(before0(old)).toContain("seen-all");
+    old.delete("moyan");
+    expect(before0(old)).not.toContain("seen-all");
+  });
+});

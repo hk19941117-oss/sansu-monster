@@ -525,3 +525,4 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .team-low{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .team-low .train-btn{flex:none;min-height:0;padding:6px 14px;font-size:14px}
 .waza-gauge.many{gap:2px}.waza-gauge.many i{width:7px}
+.team-gain{display:flex;align-items:center;gap:12px}.team-gain .team-faces{display:flex;gap:4px;flex:none}.team-gain p{margin:0;font-weight:800}

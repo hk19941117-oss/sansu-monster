@@ -3,7 +3,7 @@ import { DUNGEONS, isOpen, isUra, newRun, placeOf, rankOf, recommendOf, type Dun
 import { ENEMIES, type EnemyId } from "../../monsters/catalog";
 import { effOf, ELEMENTS, type ElementId } from "../../monsters/elements";
 import { GAME } from "../../config/game";
-import { partyOf, teamOf, type Monster, type Store } from "../../storage/db";
+import { lineupOf, teamOf, type Monster, type Store } from "../../storage/db";
 import { friendGrowthOf } from "../../engine/progress";
 import { friendTotalOf } from "../../storage/db";
 import { Btn, Buddy, buddyOf, Medal, T } from "../bits";
@@ -222,10 +222,11 @@ function EffMark({ el, foe }: { el: ElementId; foe: ElementId | null }) {
   return <em className={`eff-mark ${e}`}>{e === "good" ? "つよい" : "よわい"}</em>;
 }
 
-/** 手持ち（自分のモンスター＋仲間2体）と、おすすめレベル */
+/** 手持ち（3体まで）と、おすすめレベル */
 function TeamRow({ monster, d, rec, onEdit, onTrain }: { monster: Monster; d: Dungeon; rec: number; onEdit: () => void; onTrain: () => void }) {
   const team = teamOf(monster);
-  const low = team[0].level < rec;
+  const top = Math.max(...team.map((m) => m.level));
+  const low = top < rec;
   return (
     <div className="team-row">
       <div className="team-head">
@@ -259,7 +260,7 @@ function TeamRow({ monster, d, rec, onEdit, onTrain }: { monster: Monster; d: Du
       {low && (
         <div className="team-low">
           <p className="team-hint">
-            <T>{`あと Lv${rec - team[0].level}。しゅぎょうで レベルを 上げよう`}</T>
+            <T>{`あと Lv${rec - top}。しゅぎょうで レベルを 上げよう`}</T>
           </p>
           <Btn className="train-btn" onClick={onTrain}>
             <T>{"しゅぎょうへ"}</T>
@@ -271,48 +272,54 @@ function TeamRow({ monster, d, rec, onEdit, onTrain }: { monster: Monster; d: Du
 }
 const plainName = (m: Monster) => buddyOf(m).name.replace(/\{([^|}]*)\|[^}]*\}/g, "$1");
 
-/** 手持ちの 仲間を 2体まで えらぶ */
-function TeamPicker({ monster, d, onClose, onSave }: { monster: Monster; d: Dungeon; onClose: () => void; onSave: (party: EnemyId[]) => void }) {
-  const [pick, setPick] = useState<EnemyId[]>(partyOf(monster));
+/** 手持ちを 3体まで えらぶ（さいしょの モンスターを 入れなくても よい。えらんだ順に 出る） */
+function TeamPicker({ monster, d, onClose, onSave }: { monster: Monster; d: Dungeon; onClose: () => void; onSave: (lineup: string[]) => void }) {
+  const [pick, setPick] = useState<string[]>(lineupOf(monster));
+  const me = teamOf({ ...monster, lineup: ["me"] })[0];
   const friends = (monster.friends ?? []).map((id) => ({ id, level: friendGrowthOf(friendTotalOf(monster, id)).level, element: ENEMIES[id].element })).sort((a, b) => b.level - a.level);
-  const toggle = (id: EnemyId) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= GAME.team.size - 1 ? [...p.slice(1), id] : [...p, id]));
+  const all: { id: string; level: number; element: ElementId }[] = [{ id: "me", level: me.level, element: me.element }, ...friends];
+  const toggle = (id: string) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= GAME.team.size ? [...p.slice(1), id] : [...p, id]));
   return (
     <div className="team-picker" role="dialog" aria-label="てもちを えらぶ">
       <section className="window">
         <h2>
-          <T>{"てもちの 仲間を えらぶ（2{体|たい}まで）"}</T>
+          <T>{"てもちを えらぶ（3{体|たい}まで）"}</T>
         </h2>
         {d.element && (
           <p className="small">
             <T>{`${d.name}は ${ELEMENTS[d.element].name}の ダンジョン。「つよい」仲間が おすすめ`}</T>
           </p>
         )}
-        {friends.length === 0 ? (
-          <p>
-            <T>{"まだ 仲間が いないよ。バトルで たおした モンスターが 仲間に なることが あるよ"}</T>
+        <p className="small">
+          <T>{"えらんだ 順に たたかうよ。手持ちに 入った モンスターだけが 強くなる"}</T>
+        </p>
+        {friends.length === 0 && (
+          <p className="small">
+            <T>{"バトルで たおした モンスターが 仲間に なることが あるよ"}</T>
           </p>
-        ) : (
+        )}
+        {
           <div className="team-choices">
-            {friends.map((f) => (
+            {all.map((f) => (
               <button key={f.id} type="button" className="team-choice" aria-pressed={pick.includes(f.id)} onClick={() => toggle(f.id)}>
-                <img src={ENEMIES[f.id].image} alt="" width={48} height={48} />
+                {f.id === "me" ? <Buddy monster={{ ...monster, partner: null }} size={48} /> : <img src={ENEMIES[f.id as EnemyId].image} alt="" width={48} height={48} />}
                 <span>
                   <b>
-                    <T>{ENEMIES[f.id].name}</T>
+                    <T>{f.id === "me" ? plainName({ ...monster, partner: null }) : ENEMIES[f.id as EnemyId].name}</T>
                   </b>
                   <small>
                     Lv{f.level} <i className="el-dot" style={{ background: ELEMENTS[f.element].color }} /> <T>{ELEMENTS[f.element].name}</T>
                   </small>
                 </span>
                 <EffMark el={f.element} foe={d.element} />
-                {pick.includes(f.id) && <em className="order">{pick.indexOf(f.id) + 2}</em>}
+                {pick.includes(f.id) && <em className="order">{pick.indexOf(f.id) + 1}</em>}
               </button>
             ))}
           </div>
-        )}
+        }
         <div className="row two">
           <Btn onClick={onClose}>やめる</Btn>
-          <Btn kind="main" onClick={() => onSave(pick)}>
+          <Btn kind="main" disabled={!pick.length} onClick={() => onSave(pick)}>
             きめる
           </Btn>
         </div>

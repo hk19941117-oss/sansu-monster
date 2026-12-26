@@ -290,6 +290,19 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           </ul>
         </section>
       )}
+      {p.session.team && !p.session.team.some((t) => t.me) ? (
+        // さいしょの モンスターが 手持ちに いない時は、手持ちの 仲間が 育つ
+        <section className="window gain team-gain">
+          <span className="team-faces">
+            {p.session.team.map((t) => (
+              <img key={t.id} src={ENEMIES[t.id as EnemyId].image} alt="" width={56} height={56} />
+            ))}
+          </span>
+          <p>
+            <T>{`てもちの 仲間に {経験値|けいけんち} ＋${xp}`}</T>
+          </p>
+        </section>
+      ) : (
       <section className="window gain">
         <MonsterArt species={p.monster.species} stage={p.monster.seenStage} branch={p.monster.branch} size={96} idle={hatch || p.grow} />
         <div>
@@ -305,6 +318,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
           )}
         </div>
       </section>
+      )}
       {(!p.session.setting.mode || p.session.setting.mode === "nigate") && <TrainGain list={list} train={p.monster.train} />}
       {prev && (
         <section className="window compare">

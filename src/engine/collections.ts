@@ -38,3 +38,7 @@ export function setsOf(seen: Set<string>): SetProgress[] {
 /** 進化の つながりを、はじめから さいごまで ぜんぶ 出会った数 */
 export const linesDone = (seen: Set<string>) => LINES.filter((l) => l.every((m) => seen.has(m))).length;
 export const doneSets = (seen: Set<string>) => setsOf(seen).filter((p) => p.done).map((p) => p.set.id);
+/** 12月26日に ふえた 30体（それより前に コンプリートしていた子の 記録を のこすため） */
+const ADDED = new Set(["sorobanba", "mushimeganen", "hakarin", "uwabakki", "chikyuugin", "enogun", "kenhamon", "sutoppun", "taburetta", "shokkanta", "himawarin", "kamihikoki", "kesshourin", "tetsuboun", "dorirun", "sorobanou", "oomeganen", "hakarikingu", "uwabakingu", "aasudoomu", "nijienogun", "kenhamoon", "sutoppumasutaa", "gigataburetta", "shokkanou", "oohimawarion", "jettohikoki", "kesshoukuiin", "takatetsuboun", "dorirumasutaa"]);
+/** ふえる前の モンスターだけで コンプリートしていた セット */
+export const doneSetsBefore = (seen: Set<string>) => SETS.filter((set) => set.members.filter((m) => !ADDED.has(m)).every((m) => seen.has(m))).map((set) => set.id);

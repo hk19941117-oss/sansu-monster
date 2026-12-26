@@ -235,3 +235,31 @@ describe("冒険の記録", () => {
     expect(placeOf(run, DUNGEONS[0])).toMatchObject({ at: caveOf(DUNGEONS[0]).start, fight: null });
   });
 });
+
+describe("手持ちを 自由に えらぶ", () => {
+  it("さいしょの モンスターを 入れなくても よい。手持ちに 入った モンスターだけが 育つ", async () => {
+    const store = new Store(new AppDB("lineup1"));
+    const m0 = await store.chooseEgg("mebumo");
+    await store.db.monsters.update(m0.id, { friends: ["nejineji", "gearon", "enpitsun"], partner: "nejineji", friendTotal: { nejineji: 100, gearon: 100, enpitsun: 100 } });
+    await store.setParty(m0.id, ["gearon", "enpitsun", "nejineji", "me"]);
+    let m = (await store.db.monsters.get(m0.id))!;
+    // 3体まで。4つ目は 入らない
+    expect(m.lineup).toEqual(["gearon", "enpitsun", "nejineji"]);
+    // 1体は ひつよう
+    await store.setParty(m0.id, []);
+    expect((await store.db.monsters.get(m0.id))!.lineup).toEqual(["gearon", "enpitsun", "nejineji"]);
+    await store.setParty(m0.id, ["gearon"]);
+    m = (await store.db.monsters.get(m0.id))!;
+    const dirs: Dir[] = ["right", "down", "left", "up"];
+    for (let i = 0; i < 500; i++) if ((await store.step("kuku", dirs[i % 4], 50)).event === "encounter") break;
+    const s = await store.startFloor(m, "kuku");
+    expect(s.team!.map((t) => t.id)).toEqual(["gearon"]);
+    await store.finishQuestion(s.id, 0, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false, turn: 0 });
+    const after = (await store.db.monsters.get(m0.id))!;
+    expect(after.xp).toBe(m.xp);
+    expect(after.friendTotal!.gearon).toBeGreaterThan(100);
+    // いっしょ（partner）でも、手持ちに いなければ 育たない
+    expect(after.friendTotal!.nejineji).toBe(100);
+    expect(after.friendXp?.nejineji ?? 0).toBe(0);
+  });
+});

@@ -72,6 +72,8 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.ok((await page.locator(".team-row .rec").innerText()).includes("Lv"));
   await page.locator(".team-slot.empty").first().click();
   await page.locator(".team-picker").waitFor();
+  // さいしょの モンスターも えらべる（はじめは 入っている）
+  assert.equal(await page.locator(".team-choice[aria-pressed=true]").count(), 1);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-team.png` });
   await page.locator(".team-picker .btn", { hasText: "やめる" }).click();
   // 洞くつ：画面のマップから道を調べて、矢印キーで1歩ずつ歩く。行き先は、かぎ→ボス

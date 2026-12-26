@@ -6,7 +6,7 @@ import { battleOf, gaugeNeedOf, maxHpOf, optsOf, teamDmgOf, type Foe, type Membe
 import { BRANCHES, canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
 import { equipped, GEAR_BY_ID, ownedGear, type Equip, type GearCtx, type HelmLook, type ShieldLook, type WeaponLook } from "../engine/gear";
 import { GOLD, questBoard, weekOf, weekliesOf } from "../engine/quests";
-import { doneSets } from "../engine/collections";
+import { doneSets, doneSetsBefore } from "../engine/collections";
 import { friendGrowthOf, growthOf, localDay, xpFor, type Stage } from "../engine/progress";
 import { playedToday, restOf, type Rest } from "../engine/rest";
 import { bondOf, type Bond } from "../engine/bond";
@@ -112,8 +112,10 @@ export type Monster = {
   friendTotal?: Record<string, number>;
   /** しゅぎょう（練習モード）で正解した数。単元ごと */
   train?: Train;
-  /** 冒険の手持ち（自分のモンスターと いっしょに たたかう 仲間。2体まで） */
+  /** 冒険の手持ち（自分のモンスターと いっしょに たたかう 仲間。2体まで）。前の版の 記録 */
   party?: EnemyId[];
+  /** 冒険の手持ち（3体まで、出る順）。"me" は さいしょの モンスター。入れなくても よい */
+  lineup?: string[];
 };
 
 /** 冒険の手持ちの 仲間（いま 仲間のものだけ。えらんでいない時は「いっしょ」の仲間） */
@@ -123,17 +125,24 @@ export function partyOf(m: Monster): EnemyId[] {
   if (picked.length) return [...new Set(picked)].slice(0, GAME.team.size - 1);
   return m.partner && friends.includes(m.partner) ? [m.partner] : [];
 }
-/** 冒険の手持ち（1体目は 自分のモンスター） */
+/** 冒険の手持ちの 顔ぶれ（出る順）。"me" は さいしょの モンスター。えらんでいない時は さいしょの モンスター＋仲間 */
+export function lineupOf(m: Monster): string[] {
+  const friends = m.friends ?? [];
+  if (!m.lineup) return ["me", ...partyOf(m)];
+  const ids = [...new Set(m.lineup.filter((id) => id === "me" || friends.includes(id as EnemyId)))].slice(0, GAME.team.size);
+  return ids.length ? ids : ["me"];
+}
+/** 冒険の手持ち */
 export function teamOf(m: Monster): Member[] {
-  const level = growthOf(m.xp).level;
-  const me: Member = { id: "me", level, element: SPECIES[m.species].type, max: myMaxOf(level, m.train), me: true };
-  return [
-    me,
-    ...partyOf(m).map((f): Member => {
-      const lv = friendGrowthOf(friendTotalOf(m, f)).level;
-      return { id: f, level: lv, element: ENEMIES[f].element, max: maxHpOf(lv) };
-    }),
-  ];
+  return lineupOf(m).map((id): Member => {
+    if (id === "me") {
+      const level = growthOf(m.xp).level;
+      return { id: "me", level, element: SPECIES[m.species].type, max: myMaxOf(level, m.train), me: true };
+    }
+    const f = id as EnemyId;
+    const lv = friendGrowthOf(friendTotalOf(m, f)).level;
+    return { id: f, level: lv, element: ENEMIES[f].element, max: maxHpOf(lv) };
+  });
 }
 /** 仲間の経験値の合計（前の版で ためた friendXp も ふくめる） */
 export const friendTotalOf = (m: Pick<Monster, "friendTotal" | "friendXp">, id: string) => m.friendTotal?.[id] ?? m.friendXp?.[id] ?? 0;
@@ -162,6 +171,8 @@ export type Settings = {
   quests?: string[];
   /** どうぐやで 買った そうび */
   bought?: string[];
+  /** 一度 コンプリートした ずかんの セット（あとで モンスターが ふえても、もらった ものは なくならない） */
+  setsEver?: string[];
   /** つけている そうび */
   equip?: Equip;
   /** BGM・効果音（なしなら オン） */
@@ -358,7 +369,12 @@ export class Store {
     const st = await this.settingsNow();
     const m = monster === undefined ? await this.db.monsters.orderBy("startedAt").last() : monster;
     const c1 = await this.chapter1Runs();
-    return { runs: await this.everRuns(), bought: st.bought ?? [], sets: doneSets(await this.seen()), weeklies: weekliesOf(st.quests ?? []), legend: m?.seenStage === "legend", chapter1: Object.values(c1).filter((r) => r.medal).length };
+    const seen = await this.seen();
+    const now = doneSets(seen);
+    // さいしょの 1回は、モンスターが ふえる前に コンプリートしていた セットも 記録する
+    const sets = [...new Set([...(st.setsEver ?? doneSetsBefore(seen)), ...now])];
+    if (!st.setsEver || sets.length > st.setsEver.length) await this.db.settings.put({ ...st, setsEver: sets });
+    return { runs: await this.everRuns(), bought: st.bought ?? [], sets, weeklies: weekliesOf(st.quests ?? []), legend: m?.seenStage === "legend", chapter1: Object.values(c1).filter((r) => r.medal).length };
   }
 
   /** どうぐやで買う。ゴールドが たりない・もう もっている時は false */
@@ -515,8 +531,10 @@ export class Store {
       // 勝った時、たまに相手が仲間になりたがる（無限タワーでは出ない）
       const invite = end === "win" && s.setting.mode !== "tower" && m && !(m.friends ?? []).includes(s.enemy) && rng() < (s.boss ? GAME.friend.boss : GAME.friend.chance);
       // いっしょにたたかった仲間にも経験値が入り、たまると、バトルのあとで進化する
-      const partner = m?.partner && (m.friends ?? []).includes(m.partner) ? m.partner : null;
-      const patch: Partial<Monster> = m ? { xp: m.xp + a.xp } : {};
+      // 冒険では、手持ちに 入っている モンスターだけが 育つ（さいしょの モンスターも 同じ）
+      const inTeam = (id: string) => !s.team || s.team.some((t) => t.id === id);
+      const partner = m?.partner && (m.friends ?? []).includes(m.partner) && inTeam(m.partner) ? m.partner : null;
+      const patch: Partial<Monster> = m && inTeam("me") ? { xp: m.xp + a.xp } : {};
       // しゅぎょう（練習・苦手克服）で正解すると、その単元のしゅぎょうがたまる
       if (m && (!s.setting.mode || s.setting.mode === "nigate") && outcome !== "explained") patch.train = { ...(m.train ?? {}), [question.unit]: (m.train?.[question.unit] ?? 0) + 1 };
       let friendEvolved: { from: EnemyId; to: EnemyId } | undefined;
@@ -535,6 +553,7 @@ export class Store {
           fx[to] = 0;
           patch.friends = [...new Set((m.friends ?? []).map((f) => (f === partner ? to : f)))];
           patch.partner = to;
+          if (m.lineup) patch.lineup = m.lineup.map((f) => (f === partner ? to : f));
           ft[to] = ft[partner];
           delete ft[partner];
           // このバトルの とちゅうで上がったレベルも、進化したあとの名前で見せる
@@ -611,7 +630,7 @@ export class Store {
           const ft = { ...(m.friendTotal ?? {}) };
           ft[to] = ft[partner] ?? 0;
           delete ft[partner];
-          await db.monsters.update(m.id, { friendXp: fx, friendTotal: ft, partner: to, friends: [...new Set((m.friends ?? []).map((f) => (f === partner ? to : f)))], party: (m.party ?? []).map((f) => (f === partner ? to : f)) });
+          await db.monsters.update(m.id, { friendXp: fx, friendTotal: ft, partner: to, friends: [...new Set((m.friends ?? []).map((f) => (f === partner ? to : f)))], party: (m.party ?? []).map((f) => (f === partner ? to : f)), ...(m.lineup ? { lineup: m.lineup.map((f) => (f === partner ? to : f)) } : {}) });
           next.friendEvolved = { from: partner, to };
           if (next.friendLevelUp?.id === partner) next.friendLevelUp = { ...next.friendLevelUp, id: to };
         }
@@ -621,12 +640,14 @@ export class Store {
     });
   }
 
-  /** 冒険の手持ちを きめる（仲間から 2体まで） */
-  async setParty(monsterId: string, party: EnemyId[]) {
+  /** 冒険の手持ちを きめる（3体まで、出る順。"me" は さいしょの モンスター。1体は ひつよう） */
+  async setParty(monsterId: string, lineup: string[]) {
     const m = await this.db.monsters.get(monsterId);
     if (!m) return;
     const friends = m.friends ?? [];
-    await this.db.monsters.update(monsterId, { party: [...new Set(party.filter((f) => friends.includes(f)))].slice(0, GAME.team.size - 1) });
+    const ids = [...new Set(lineup.filter((id) => id === "me" || friends.includes(id as EnemyId)))].slice(0, GAME.team.size);
+    if (!ids.length) return;
+    await this.db.monsters.update(monsterId, { lineup: ids, party: ids.filter((id) => id !== "me") as EnemyId[] });
   }
 
   async setPartner(monsterId: string, partner: EnemyId | null) {
