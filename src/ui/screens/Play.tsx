@@ -55,9 +55,13 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   // 冒険（時間で区切る ターン）：いまの ターンの 番号、使った 時間、相手が こうげきしている あいだ
   const [turnNo, setTurnNo] = useState(session.turns ?? 0);
   const [turnUsed, setTurnUsed] = useState(0);
-  const [foeTurn, setFoeTurn] = useState(false);
+  // ターンの おわり：mine（こちらの こうげき）→ foe（相手の こうげき）
+  const [stage, setStage] = useState<null | "mine" | "foe">(null);
+  const foeTurn = stage !== null;
   const foeTurnRef = useRef(false);
   foeTurnRef.current = foeTurn;
+  // 問題が なくなった時は、すぐに ターンを おえる（ためた ちからで こうげきしてから おわる）
+  const outRef = useRef(false);
   /** timeout の場面が、時間切れか（time）、タワーでのまちがいか（wrong） */
   const [miss, setMiss] = useState<"time" | "wrong">("time");
   const [round, setRound] = useState(0);
@@ -155,7 +159,17 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     moving.current = true;
     await saving.current;
     const s = await store.session(session.id);
-    if (!s || s.endedAt || s.index >= s.questions.length) return onDone();
+    if (!s || s.endedAt) return onDone();
+    if (s.index >= s.questions.length) {
+      // 冒険：問題が なくなったら、すぐ ターンを おえて、ためた ちからで こうげき
+      if (timed && !outRef.current) {
+        outRef.current = true;
+        moving.current = false;
+        setTurnUsed(Number.MAX_SAFE_INTEGER);
+        return;
+      }
+      return onDone();
+    }
     if (await store.restUntil()) return onRest();
     moving.current = false;
     setAt({ index: s.index, questions: s.questions });
@@ -173,7 +187,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     rushed.current = false;
     saving.current = null;
     shownAt.current = askedAt.current = performance.now();
-  }, [store, session.id, onDone, onRest]);
+  }, [store, session.id, onDone, onRest, timed]);
 
   const submit = useCallback(() => {
     if (phase !== "answer" || foeTurnRef.current) return;
@@ -252,18 +266,33 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     }, 100);
     return () => clearInterval(id);
   }, [timed, foeTurn, phase, state.end]);
+  // ためた ちからで もう たおせる時は、時間を またずに ターンを おえる
+  const canFinish = timed && !foeTurn && !state.end && (state.turnHits ?? 0) > 0 && battleOf(session.setting.count, session.myMax, done, optsOf({ ...session, turns: turnNo + 1 })).enemyHp === 0;
+  useEffect(() => {
+    if (canFinish && phase !== "answer") setTurnUsed(Number.MAX_SAFE_INTEGER);
+  }, [canFinish, phase]);
   // ターンの おわり：相手が こうげきしてくる
   useEffect(() => {
     if (!timed || foeTurn || state.end || turnUsed < turnLimit) return;
-    setFoeTurn(true);
+    setStage("mine");
     void (async () => {
       await saving.current;
       const s = await store.endTurn(session.id, turnNo).catch(onError);
       setTurnNo((n) => n + 1);
-      await new Promise((r) => setTimeout(r, document.querySelector(".app.still") ? 200 : 1900));
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, document.querySelector(".app.still") ? 150 : ms));
+      await wait(1900);
+      // 相手が のこっていれば、相手の こうげき（たおした時は 出さない）
+      if (s) {
+        const list = await store.attemptsOf(session.id);
+        const b = battleOf(s.setting.count, s.myMax, list, optsOf(s));
+        if (b.end !== "win" && (b.foeLast ?? 0) > 0) {
+          setStage("foe");
+          await wait(1800);
+        }
+      }
       setTurnUsed(0);
-      setFoeTurn(false);
-      if (s && s.endedAt) void next();
+      setStage(null);
+      if (s && (s.endedAt || outRef.current)) void next();
     })();
   }, [timed, foeTurn, state.end, turnUsed, turnLimit, store, session.id, turnNo, onError, next]);
 
@@ -338,7 +367,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const dmg = teamMode ? (phase === "timeout" ? state.foeLast ?? 0 : state.next?.missed ?? 0) : Math.round(GAME.battle.hit * (state.angry ? 2 : 1) * powerOf(session.rank) * (session.def ?? 1));
   // 正解した時に あたえたダメージ。わざが出ると大きい
   const hitNow = state.last || Math.round(GAME.battle.hit * (session.atk ?? 1));
-  const wazaNow = phase === "right" && state.waza;
+  const wazaNow = timed ? stage === "mine" && state.waza && state.last > 0 : phase === "right" && state.waza;
   // わざの名前：その単元の わざを おぼえていれば それ、まだなら「ひっさつ たいあたり」
   const wazaName = session.waza?.[question.unit] ? TRAIN[question.unit].waza : "ひっさつ たいあたり";
   const gaugeFull = state.gauge >= GAME.train.gauge;
@@ -346,6 +375,10 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const mks = useMemo(() => mikataOf(question), [question]);
   // 効果音：正解で切る（わざは2回）、たおすと しずむ音、まちがい・時間切れで こうげきを受ける
   useEffect(() => {
+    if (phase === "right" && timed) {
+      sfx("correct");
+      return;
+    }
     if (phase === "right") {
       sfx("correct");
       const t1 = setTimeout(() => sfx(state.waza ? "waza" : "slash"), 120);
@@ -363,8 +396,21 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   useEffect(() => {
     if (hintStep > 0) sfx("hint");
   }, [hintStep]);
-  const myHp = Math.max(0, state.myHp - (missed && !timed ? dmg : 0));
-  const hurt = timed ? foeTurn : (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
+  // ターンの おわり：こちらの こうげき・相手の こうげきの 音
+  useEffect(() => {
+    if (stage === "mine" && state.last > 0) {
+      sfx(state.waza ? "waza" : "slash");
+      if (won) {
+        const t = setTimeout(() => sfx("defeat"), 700);
+        return () => clearTimeout(t);
+      }
+    }
+    if (stage === "foe") sfx("hit");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+  // ターンの おわり：こちらの こうげきを 見せている あいだは、相手の こうげきの 前の HP
+  const myHp = timed && stage === "mine" && state.fell === null ? Math.min(state.myMax, state.myHp + (state.foeLast ?? 0)) : Math.max(0, state.myHp - (missed && !timed ? dmg : 0));
+  const hurt = timed ? stage === "foe" : (phase === "choose" && inputs.length === 1) || (phase === "timeout" && (inputs.length === 0 || tower));
   // タワーでは、階ごとにちがう相手が出る
   const base = tower ? ENEMIES[ENEMY_IDS[(floor * 37) % ENEMY_IDS.length]] : enemyOf(session.enemy);
   // ボスの真の姿は、名前に「真・」がつく
@@ -394,8 +440,18 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const down = fellName ? ` ${fellName}は たおれた！` + (state.end === "rest" ? "" : ` いけっ、${meName}！`) : "";
   // 時間で区切る ターン：相手の こうげき（ターンの おわり）
   const foeMsg = `${en}の こうげき！ ${fellName ?? meName}は ${state.foeLast ?? 0}の ダメージを うけた！` + down;
-  const message = foeTurn
+  // ターンの おわりの こちらの こうげき：ためた数に おうじて 1回
+  const atkName = fellName ?? meName;
+  const mineMsg =
+    (state.lastHits ?? 0) > 0
+      ? `${state.lastHits}もん せいかい！ ` + (state.waza ? `${atkName}の ${wazaName}！ ` : `${atkName}の こうげき！ `) + `${en}に ${state.last}の ダメージ！` + effText + (won ? ` ${en}を たおした！` : "")
+      : `${atkName}は ちからを ためられなかった…`;
+  const message = stage === "mine"
+    ? mineMsg
+    : stage === "foe"
     ? foeMsg
+    : timed && phase === "right"
+      ? `せいかい！ ちからを ためた！（${state.turnHits ?? 0}）` + (state.armed ? ` ${wazaName}の じゅんびOK！` : "")
     : timed && phase === "choose"
       ? `ちがうみたい！ もう一度 考えよう`
       : phase === "right"
@@ -482,7 +538,7 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
               </span>
             )}
           </div>
-          {hurt && <i className="pop">−{dmg}</i>}
+          {hurt && <i className="pop">−{timed ? state.foeLast : dmg}</i>}
         </div>
         <div className={`fighter enemy${session.boss ? (state.angry ? " boss angry" : " boss") : ""}`}>
           <div className="hp">
@@ -504,12 +560,12 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
             )}
           </div>
           <div key={tower ? floor : "one"} className="appear">
-            <div className={`body ${phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""}`}>
+            <div className={`body ${timed ? (stage === "mine" && state.last > 0 ? (won ? "beaten" : "hurt") : stage === "foe" ? "attack" : "") : phase === "right" ? (won ? "beaten" : "hurt") : hurt ? "attack" : ""}`}>
               <img className="monster" src={enemy.image} alt={plain(enemy.name)} width={240} height={240} draggable={false} />
-              {phase === "right" && <i className="slash" aria-hidden />}
+              {(timed ? stage === "mine" && state.last > 0 : phase === "right") && <i className="slash" aria-hidden />}
             </div>
           </div>
-          {phase === "right" && <i className={`pop${wazaNow ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>−{hitNow}</i>}
+          {(timed ? stage === "mine" && state.last > 0 : phase === "right") && <i className={`pop${(timed ? state.waza : wazaNow) ? " waza" : ""}${session.trueBoss ? " true" : ""}`}>−{timed ? state.last : hitNow}</i>}
         </div>
         {wazaNow && (
           <div className="waza-cut" aria-hidden>

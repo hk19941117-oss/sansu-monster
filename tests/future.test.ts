@@ -157,7 +157,14 @@ describe("未来の大陸と真の姿", () => {
     const strong = { ...monster, xp: 4000 };
     const s2 = (await store.startTrue(strong, "kuku"))!;
     expect(s2.team![0].level).toBeGreaterThan(s2.foe!.level);
-    for (let cur = s2; !cur.endedAt; cur = (await store.session(s2.id))!) await store.finishQuestion(s2.id, cur.index, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false });
+    let cur = s2;
+    for (let turn = 0; !cur.endedAt && turn < 99; turn++) {
+      for (let k = 0; k < 4 && cur.index < cur.questions.length; k++) {
+        await store.finishQuestion(s2.id, cur.index, { inputs: [1], outcome: "first", hintSteps: 0, elapsedMs: 900, rushed: false, turn });
+        cur = (await store.session(s2.id))!;
+      }
+      cur = (await store.endTurn(s2.id, turn))!;
+    }
     expect((await store.session(s.id))!.endedAt).toBeTruthy();
     const r = await store.finishFloor(s2.id);
     expect(r?.result.kind).toBe("true");

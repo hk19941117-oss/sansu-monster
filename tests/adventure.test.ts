@@ -166,11 +166,15 @@ describe("冒険", () => {
 import "fake-indexeddb/auto";
 import { AppDB, Store } from "../src/storage/db";
 describe("冒険の記録", () => {
+  // 冒険は 時間で区切る ターン：1ターンに 3問 答えてから ターンを おえる
   const solve = async (store: Store, id: string, outcome: "first" | "explained") => {
     let cur = (await store.session(id))!;
-    while (!cur.endedAt) {
-      await store.finishQuestion(id, cur.index, { inputs: [1], outcome, hintSteps: 0, elapsedMs: 900, rushed: false });
-      cur = (await store.session(id))!;
+    for (let turn = 0; !cur.endedAt && turn < 99; turn++) {
+      for (let k = 0; k < 3 && cur.index < cur.questions.length; k++) {
+        await store.finishQuestion(id, cur.index, { inputs: [1], outcome, hintSteps: 0, elapsedMs: 900, rushed: false, turn });
+        cur = (await store.session(id))!;
+      }
+      cur = (await store.endTurn(id, turn))!;
     }
   };
   /** 右手を壁につけて歩く。出会ったらバトルして、ボスに勝つまで */

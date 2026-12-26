@@ -40,7 +40,7 @@ export const GAME = {
    * turnSec：1ターンの時間（秒）。この時間に 正解した数だけ こうげきでき、ターンの おわりに 相手が 1回 こうげきしてくる。単元の pace を かける
    * （turns・bossTurns は、同じレベルで たおすのに いる 正解の数）
    */
-  team: { turns: 6, bossTurns: 15, trueTurns: 20, atkStep: 0.1, foeHit: 1 / 8, gapMin: 0.5, gapMax: 3, miss: 2, angry: 1.5, strong: 1.5, weak: 0.7, count: 24, bossCount: 48, trueCount: 60, size: 3, turnSec: 10, mixPace: 1.3 },
+  team: { turns: 6, bossTurns: 15, trueTurns: 20, atkStep: 0.1, foeHit: 1 / 8, gapMin: 0.5, gapMax: 3, miss: 2, angry: 1.5, strong: 1.5, weak: 0.7, count: 24, bossCount: 48, trueCount: 60, size: 3, turnSec: 10, mixPace: 1.3, combo: 0.1 },
   battle: {
     /** 1回のダメージ */
     hit: 10,

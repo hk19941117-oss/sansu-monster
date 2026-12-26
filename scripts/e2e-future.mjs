@@ -227,17 +227,28 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
     await page.keyboard.type(String(/＝$/.test(t) ? (t.includes("÷") ? a / b : a * b) : b / a));
     await page.keyboard.press("Enter");
   };
+  // 冒険は 時間で区切る ターン：わざは、ためた ちからの こうげき（ターンの おわり）で 出る
   let waza = false;
-  for (let i = 0; i < 70 && !(await page.locator(".result").count()); i++) {
-    if (!waza && (await page.locator(".waza-btn.full").count())) await page.locator(".waza-btn").click();
-    await kuku();
-    await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.right"));
-    if (!waza && (await page.locator(".rpg.waza").count())) {
-      waza = true;
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${SHOTS}/${name}-f-waza.png` });
+  let armedNow = false;
+  for (let i = 0; i < 90 && !(await page.locator(".result").count()); i++) {
+    if (!waza && !armedNow && (await page.locator(".waza-btn.full").count())) {
+      await page.locator(".waza-btn").click();
+      armedNow = true;
     }
-    await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
+    if (await page.locator(".turn-bar.foe").count()) {
+      await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".turn-bar:not(.foe)"), null, { timeout: 15000 });
+      continue;
+    }
+    if (await page.locator(".formula").count()) await kuku();
+    if (armedNow && !waza) {
+      await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".rpg.waza"), null, { timeout: 30000 });
+      if (await page.locator(".rpg.waza").count()) {
+        waza = true;
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: `${SHOTS}/${name}-f-waza.png` });
+      }
+    }
+    await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".turn-bar.foe") || document.querySelector(".slot.answer")?.textContent.trim() === "", null, { timeout: 15000 });
   }
   assert.ok(waza, "わざが出る");
   // 真の姿は Lv13。レベルが 足りないと 負けることもある（勝ち負けは 単体テストで たしかめる）

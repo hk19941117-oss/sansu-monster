@@ -25,26 +25,32 @@ describe("冒険のバトル（ターン制・手持ち3体・相性）", () => 
     expect(five.foeLast).toBeGreaterThan(0);
     expect(battleOf(0, 0, run(6), { team, foe })).toMatchObject({ end: "win", enemyHp: 0 });
   });
-  it("時間で区切る ターン：時間内に 正解した数だけ こうげき。相手は ターンの おわりに 1回だけ", () => {
+  it("時間で区切る ターン：時間内に 正解した数で、ターンの おわりの 1回の こうげきの 大きさが きまる", () => {
     const foe = { level: 5, element: "denki" as const };
     const team = [mem("me", 5, "honoo", true)];
     const at = (turn: number) => ({ ...right, turn });
-    // 1ターンに 3問 正解：まだ 相手の こうげきは ない
+    // ターンの とちゅう：ちからを ためるだけ（まだ こうげきしない・されない）
     const a = battleOf(0, 0, [at(0), at(0), at(0)], { team, foe, turns: 0 });
-    expect(a).toMatchObject({ turnHits: 3, myHp: team[0].max });
-    // ターンが おわると 1回 こうげきされる
+    expect(a).toMatchObject({ turnHits: 3, myHp: team[0].max, enemyHp: a.enemyMax });
+    // ターンが おわると、3問分の 1回の こうげき。そのあと 相手が 1回
     const b = battleOf(0, 0, [at(0), at(0), at(0)], { team, foe, turns: 1 });
+    expect(b.lastHits).toBe(3);
+    expect(b.enemyHp).toBe(b.enemyMax - b.last);
     expect(b.myHp).toBe(team[0].max - b.foeLast!);
-    expect(b.turnHits).toBe(0);
+    // たくさん 正解するほど 1回の ダメージが 大きい（2問目から ボーナス）
+    const one = battleOf(0, 0, [at(0)], { team, foe, turns: 1 });
+    expect(b.last).toBeGreaterThan(one.last * 3);
+    // 正解0：こうげき できない
+    expect(battleOf(0, 0, [], { team, foe, turns: 1 }).last).toBe(0);
     // 速く たくさん 正解すると、少ない ターンで たおせる（うける こうげきが へる）
-    const fast = battleOf(0, 0, [at(0), at(0), at(0), at(1), at(1), at(1)], { team, foe, turns: 1 });
-    const slow = battleOf(0, 0, [at(0), at(1), at(2), at(3), at(4), at(5)], { team, foe, turns: 5 });
+    const fast = battleOf(0, 0, [at(0), at(0), at(0), at(1), at(1), at(1)], { team, foe, turns: 2 });
     expect(fast.end).toBe("win");
+    const slow = battleOf(0, 0, [at(0), at(1), at(2), at(3), at(4), at(5)], { team, foe, turns: 6 });
     expect(slow.end).toBe("win");
     expect(fast.myHp).toBeGreaterThan(slow.myHp);
-    // まちがえても、上乗せの ダメージは ない（時間が へるだけ）
+    // まちがえても、上乗せの ダメージは ない
     const w = battleOf(0, 0, [{ ...wrong, turn: 0 }], { team, foe, turns: 1 });
-    expect(w.foeLast).toBe(b.foeLast);
+    expect(w.foeLast).toBe(battleOf(0, 0, [at(0)], { team, foe, turns: 1 }).foeLast);
   });
   it("レベルが 足りないと 勝てない（だから しゅぎょうや 冒険で レベルを 上げる）", () => {
     const foe = { level: 15, element: "denki" as const };

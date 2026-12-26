@@ -133,7 +133,10 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
     await clear();
     assert.ok((await page.locator("h1").innerText()).includes("たおした"));
     if (battles++ === 0) await page.screenshot({ path: `${SHOTS}/${name}-adv-clear.png` });
-    await page.locator(".after .btn.main", { hasText: "ダンジョン" }).click();
+    await page.locator(".after .btn.main", { hasText: "ダンジョン" }).click({ timeout: 15000 }).catch(async (e) => {
+      await page.screenshot({ path: `${SHOTS}/${name}-adv-noback.png`, fullPage: true });
+      throw e;
+    });
     await page.locator(".cave-view").waitFor();
     if (!sawKey && (await page.locator(".key-badge.got").count())) {
       sawKey = true;
@@ -147,12 +150,14 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // ターン制：相手のレベルと、ターンの 時計が出る
   assert.ok((await page.locator(".fighter.enemy .lv").innerText()).startsWith("Lv"));
   await page.locator(".turn-bar").waitFor();
-  for (let i = 0; i < 40 && !(await page.locator(".fighter.angry").count()); i++) await answer();
+  // 1ターンに 2問ずつ 答えて、ターンの おわりの こうげきを 待つ（ボスが おこるまで）
+  for (let i = 0; i < 20 && !(await page.locator(".fighter.angry").count()); i++) {
+    for (let k = 0; k < 2; k++) await answer();
+    await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 });
+    await page.locator(".turn-bar:not(.foe)").waitFor({ timeout: 10000 });
+  }
   assert.ok(await page.locator(".fighter.angry").count());
   const hp = async () => Number((await page.locator(".me .hp span").innerText()).match(/\d+/)[0]);
-  // ターンの はじめに まちがえる（とちゅうで 相手の こうげきが まざらないように）
-  await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 });
-  await page.locator(".turn-bar:not(.foe)").waitFor({ timeout: 10000 });
   const before = await hp();
   const [a, b] = (await page.locator(".formula").innerText()).match(/\d+/g).map(Number);
   await page.keyboard.type(String(a * b + 1));
@@ -161,8 +166,12 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator("button", { hasText: "もう一度考える" }).waitFor();
   assert.equal(await hp(), before, "まちがえても すぐには へらない");
   // ターンの おわりに、相手が こうげきしてくる
+  // ターンの おわり：こちらの こうげき（ためた数）→ 相手の こうげき
   await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/${name}-adv-mine.png` });
+  await page.locator(".fighter.me .pop").waitFor({ timeout: 10000 });
+  await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-angry.png` });
   assert.ok((await page.locator(".msg .typed").getAttribute("aria-label")).includes("こうげき"));
   await page.locator(".turn-bar:not(.foe)").waitFor({ timeout: 10000 });

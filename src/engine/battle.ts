@@ -29,8 +29,10 @@ export type BattleState = {
   fell?: number | null;
   eff?: Eff;
   next?: { normal: number; missed: number };
-  /** 時間で区切る ターン：いまの ターンで 正解した数 */
+  /** 時間で区切る ターン：いまの ターンで 正解した数（ためた ちから）、さいごの ターンの 正解の数、いまの ターンで わざが きまっているか */
   turnHits?: number;
+  lastHits?: number;
+  armed?: boolean;
 };
 
 /** 冒険：レベルの こうげきの 倍率 */
@@ -201,10 +203,14 @@ export const teamDmgOf = (s: BattleState): Record<string, number> => Object.from
 /** 冒険の ターンの 時間（ミリ秒）。考える 問題ほど 長い */
 export const turnMsOf = (unit: UnitId, rankTime = 1) => GAME.team.turnSec * (unit === "mix" || unit === "mirai" ? GAME.team.mixPace : (GAME.time.pace[unit] ?? 1)) * rankTime * 1000;
 
+/** 1ターンの こうげきの 倍率：正解した数 ×（2問目から 1問ごとに +10%） */
+export const comboOf = (hits: number) => (hits <= 0 ? 0 : hits * (1 + GAME.team.combo * (hits - 1)));
+
 /**
  * 冒険のバトル（時間で区切る ターン・手持ち3体・相性）。
- * ・1ターンの 時間の あいだに 正解した数だけ こうげきできる（まちがえると 考え直す 時間が かかるだけ。上乗せの ダメージは ない）。
- * ・ターンが おわるたびに、相手が 1回 こうげきしてくる（turns：おわった ターンの数）。
+ * ・1ターンの 時間の あいだに 正解して「ちからを ためる」。ターンが おわると、ためた数に おうじた 1回の こうげき（たくさん 正解するほど 大きい）。
+ *   まちがえると 考え直す 時間が かかるだけ（上乗せの ダメージは ない）。
+ * ・こちらの こうげきの あと、相手が のこっていれば 相手が 1回 こうげきしてくる（turns：おわった ターンの数）。
  * ・手持ちの HPが 0になると 次の手持ち。みんな 0なら 入口へ。
  */
 function timedBattleOf(done: Done[], opt: Opt & { team: Member[]; foe: Foe }, turns: number): BattleState {
@@ -222,36 +228,44 @@ function timedBattleOf(done: Done[], opt: Opt & { team: Member[]; foe: Foe }, tu
   let foeLast = 0;
   let fell: number | null = null;
   let eff: Eff = null;
-  let turnHits = 0;
+  let lastHits = 0;
   const need = GAME.train.gauge;
   const counter = (i: number, angry: boolean) => {
     const m = opt.team[i];
     const gap = Math.min(t.gapMax, Math.max(t.gapMin, opt.foe.level / Math.max(1, m.level)));
     return Math.max(1, Math.round(foeAtkOf(opt.foe) * gap * effMul(effOf(opt.foe.element, m.element)) * (angry ? t.angry : 1) * (m.me ? (opt.def ?? 1) : 1)));
   };
-  const last1 = done.reduce((n, a) => Math.max(n, a.turn ?? 0), 0);
-  for (let turn = 0; turn <= Math.max(turns, last1); turn++) {
-    turnHits = 0;
-    for (const a of done) {
-      if ((a.turn ?? 0) !== turn || active < 0 || dealt >= enemyMax) continue;
-      const missed = a.outcome === "explained" || (a.inputs?.length ?? 1) > 1;
-      const right = a.outcome !== "explained";
-      streak = a.outcome === "first" && !missed ? streak + 1 : 0;
-      waza = !!a.waza && right && gauge >= need;
-      const mul = waza ? wazaMulOf(opt.waza, a.unit) : 1;
-      if (waza) gauge = 0;
-      else if (right) gauge = Math.min(need, gauge + 1);
-      const m = opt.team[active];
-      eff = right ? effOf(m.element, opt.foe.element) : null;
-      last = right ? Math.round(hit * atkOfLevel(m.level) * (m.me ? (opt.atk ?? 1) : 1) * mul * effMul(eff)) : 0;
-      dealt += last;
-      if (right) turnHits++;
-    }
-    // ターンの おわり：相手の こうげき（おわった ターンだけ）
-    if (turn < turns && active >= 0 && dealt < enemyMax) {
+  // ターンごとに、正解の数と わざを まとめる（わざゲージは 正解ごとに たまる）
+  const byTurn = new Map<number, { hits: number; waza: number }>();
+  for (const a of done) {
+    const turn = a.turn ?? 0;
+    const cur = byTurn.get(turn) ?? { hits: 0, waza: 0 };
+    const missed = a.outcome === "explained" || (a.inputs?.length ?? 1) > 1;
+    const right = a.outcome !== "explained";
+    streak = a.outcome === "first" && !missed ? streak + 1 : 0;
+    if (a.waza && right && gauge >= need && !cur.waza) {
+      cur.waza = wazaMulOf(opt.waza, a.unit);
+      gauge = 0;
+    } else if (right) gauge = Math.min(need, gauge + 1);
+    if (right) cur.hits++;
+    byTurn.set(turn, cur);
+  }
+  for (let turn = 0; turn < turns; turn++) {
+    if (active < 0 || dealt >= enemyMax) break;
+    const { hits, waza: wz } = byTurn.get(turn) ?? { hits: 0, waza: 0 };
+    // こちらの こうげき（ためた数に おうじて 1回）
+    const m = opt.team[active];
+    eff = hits > 0 ? effOf(m.element, opt.foe.element) : null;
+    last = hits > 0 ? Math.round(hit * atkOfLevel(m.level) * (m.me ? (opt.atk ?? 1) : 1) * comboOf(hits) * (wz || 1) * effMul(eff)) : 0;
+    waza = wz > 0 && hits > 0;
+    lastHits = hits;
+    dealt += last;
+    // 相手の こうげき
+    foeLast = 0;
+    fell = null;
+    if (dealt < enemyMax) {
       const angry = !!opt.boss && enemyMax - dealt <= enemyMax / 2;
       foeLast = counter(active, angry);
-      fell = null;
       hp[active] = Math.max(0, hp[active] - foeLast);
       if (hp[active] === 0) {
         fell = active;
@@ -263,6 +277,7 @@ function timedBattleOf(done: Done[], opt: Opt & { team: Member[]; foe: Foe }, tu
   const end = enemyHp === 0 ? "win" : active < 0 ? "rest" : null;
   const cur = active < 0 ? (fell ?? 0) : active;
   const angryNow = !!opt.boss && enemyHp <= enemyMax / 2 && enemyHp > 0;
+  const now = byTurn.get(turns) ?? { hits: 0, waza: 0 };
   return {
     enemyHp,
     enemyMax,
@@ -274,12 +289,14 @@ function timedBattleOf(done: Done[], opt: Opt & { team: Member[]; foe: Foe }, tu
     waza,
     streak,
     gauge,
-    team: opt.team.map((m, i) => ({ id: m.id, hp: hp[i], max: m.max })),
+    team: opt.team.map((mm, i) => ({ id: mm.id, hp: hp[i], max: mm.max })),
     active: cur,
     foeLast,
     fell,
     eff,
     next: active < 0 ? { normal: 0, missed: 0 } : { normal: counter(active, angryNow), missed: counter(active, angryNow) },
-    turnHits: (done.filter((a) => (a.turn ?? 0) === turns).length && turnHits) || 0,
+    turnHits: now.hits,
+    lastHits,
+    armed: now.waza > 0,
   };
 }

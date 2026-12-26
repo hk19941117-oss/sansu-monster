@@ -585,9 +585,9 @@ export class Store {
    * 冒険：ターンが おわった（相手が こうげきする）。turn は おわった ターンの 番号。同じ ターンを 2回 数えない。
    * 手持ちが みんな たおれたら、バトルを おえる
    */
-  async endTurn(sessionId: string, turn: number, now = new Date()): Promise<Session | null> {
+  async endTurn(sessionId: string, turn: number, now = new Date(), rng = Math.random): Promise<Session | null> {
     const { db } = this;
-    return db.transaction("rw", db.sessions, db.attempts, async () => {
+    return db.transaction("rw", db.sessions, db.attempts, db.monsters, async () => {
       const s = await db.sessions.get(sessionId);
       if (!s || !s.team || s.endedAt) return s ?? null;
       if ((s.turns ?? 0) > turn) return s;
@@ -595,6 +595,25 @@ export class Store {
       const next: Session = { ...s, turns: turn + 1 };
       const { end } = battleOf(next.setting.count, next.myMax, done, optsOf(next));
       if (end) next.endedAt = now.toISOString();
+      if (end === "win") {
+        const m = await db.monsters.get(s.monsterId);
+        // 勝った時、たまに相手が仲間になりたがる
+        if (m && !(m.friends ?? []).includes(s.enemy) && rng() < (s.boss ? GAME.friend.boss : GAME.friend.chance)) next.invite = s.enemy;
+        // いっしょの仲間の 進化（経験値が たまっていれば）
+        const partner = m?.partner && (m.friends ?? []).includes(m.partner) ? m.partner : null;
+        const to = partner ? NEXT[partner] : undefined;
+        if (m && partner && to && (m.friendXp?.[partner] ?? 0) >= GAME.friend.evolveXp) {
+          const fx = { ...(m.friendXp ?? {}) };
+          delete fx[partner];
+          fx[to] = 0;
+          const ft = { ...(m.friendTotal ?? {}) };
+          ft[to] = ft[partner] ?? 0;
+          delete ft[partner];
+          await db.monsters.update(m.id, { friendXp: fx, friendTotal: ft, partner: to, friends: [...new Set((m.friends ?? []).map((f) => (f === partner ? to : f)))], party: (m.party ?? []).map((f) => (f === partner ? to : f)) });
+          next.friendEvolved = { from: partner, to };
+          if (next.friendLevelUp?.id === partner) next.friendLevelUp = { ...next.friendLevelUp, id: to };
+        }
+      }
       await db.sessions.put(next);
       return next;
     });
