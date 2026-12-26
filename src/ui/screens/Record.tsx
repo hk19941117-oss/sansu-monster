@@ -18,7 +18,8 @@ import { Bar, Btn, Heart, Medal, MonsterArt, T } from "../bits";
 import { describe } from "./describe";
 
 type Tab = "train" | "titles" | "ways" | "map" | "past";
-type Stats = { questions: number; days: number; bond: Bond; medals: number; tower: number; runs: Record<string, Run>; sets: string[]; legend: boolean; weeklies: number; quests: number };
+type Stats = {
+  chapter1?: number; questions: number; days: number; bond: Bond; medals: number; tower: number; runs: Record<string, Run>; sets: string[]; legend: boolean; weeklies: number; quests: number };
 const STATE_NAME: Record<MasteryState, string> = { none: "まだ", practice: "れんしゅう{中|ちゅう}", mastered: "できる", review: "もう一度" };
 const md = (day: string) => day.slice(5).replace(/^0/, "").replace("-0", "/").replace("-", "/");
 const ORDER: UnitId[] = ["gyaku", "warizan", "amari", "nanju", "tashizan", "hikizan", "tani", "tokei"];
@@ -45,7 +46,8 @@ export function Record({ store, monster, title, onTitle, onBack, onPractice, onW
     void (async () => {
       const ss = (await store.db.sessions.orderBy("startedAt").reverse().toArray()).filter((s) => s.monsterId === monster.id).slice(0, 30);
       const all = await store.db.attempts.where("monsterId").equals(monster.id).toArray();
-      const runs = await store.runs();
+      // 称号は、第1章で とった メダルも ふくめる
+      const runs = await store.everRuns();
       const gc = await store.gearCtx(monster);
       const claimed = (await store.settingsNow()).quests ?? [];
       setStats({
@@ -59,6 +61,7 @@ export function Record({ store, monster, title, onTitle, onBack, onPractice, onW
         medals: Object.values(runs).filter((r) => r.medal).length,
         tower: runs.tower?.best ?? 0,
         runs,
+        chapter1: gc.chapter1 ?? 0,
       });
       setPast(ss.map((s) => { const xs = all.filter((a) => a.sessionId === s.id && !a.again); return { s, n: xs.length, self: xs.filter((a) => a.outcome === "first").length }; }).filter((x) => x.n > 0));
     })();
@@ -89,7 +92,7 @@ export function Record({ store, monster, title, onTitle, onBack, onPractice, onW
       {tab === "train" && <TrainTab train={monster.train} />}
       {tab === "titles" && stats && (
         <TitlesTab
-          ctx={{ train: monster.train, runs: stats.runs, friends: (monster.friends ?? []).length, bond: stats.bond.level, bondMax: stats.bond.max, questions: stats.questions, days: stats.days, sets: stats.sets, legend: stats.legend, weeklies: stats.weeklies, quests: stats.quests }}
+          ctx={{ train: monster.train, runs: stats.runs, friends: (monster.friends ?? []).length, bond: stats.bond.level, bondMax: stats.bond.max, questions: stats.questions, days: stats.days, sets: stats.sets, legend: stats.legend, weeklies: stats.weeklies, quests: stats.quests, chapter1: stats.chapter1 }}
           title={title}
           onTitle={onTitle}
         />

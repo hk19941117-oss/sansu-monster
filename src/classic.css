@@ -509,3 +509,16 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .turn-bar .combo small{margin:0 3px 0 0}
 @media (max-width:620px){.ask-top:has(.turn-bar){flex-wrap:wrap;row-gap:6px}.ask-top .turn-bar{flex-basis:100%;order:-1}}
 .rpg .hp small.lv{display:inline}
+/* 第2章の はじまり */
+.chapter-news{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:12px;background:rgb(0 0 0/.8)}
+.chapter-news .window{width:min(520px,100%);max-height:92dvh;overflow:auto;display:grid;gap:10px;text-align:center}
+.chapter-news .ch-eyebrow{margin:0;justify-self:center;padding:0 14px;border-radius:999px;background:var(--hi);color:#000;font-weight:800}
+.chapter-news .ch-eyebrow rt{color:#000}
+.chapter-news h2{margin:0;font-size:24px;color:var(--hi)}
+.chapter-news p{margin:0;font-weight:700;line-height:1.7}
+.ch-medals{display:flex;justify-content:center;gap:18px;font-size:22px;font-weight:800}
+.ch-medals span{display:inline-flex;align-items:center;gap:4px}
+.ch-gift{color:#ffe45c}
+.ch-rules{margin:0;padding:8px 10px 8px 26px;text-align:left;display:grid;gap:4px;border:2px solid #556;border-radius:12px;font-size:14px;font-weight:700}
+.zukan .medals.old{opacity:.92}
+.zukan .medals.old h2{color:#c9b27a}

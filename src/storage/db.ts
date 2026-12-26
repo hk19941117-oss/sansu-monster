@@ -169,7 +169,13 @@ export type Settings = {
   sfx?: boolean;
   /** お知らせずみの そうび */
   gearSeen?: string[];
+  /** 冒険の 章（2：ターン制の 第2章）。chapterNews：第2章の はじまりの お知らせ（まだ 見ていない時） */
+  chapter?: number;
+  chapterNews?: ChapterNews | null;
 };
+/** 第2章の はじまり：第1章で あつめた メダル・真のメダルと、もらった ゴールド */
+export type ChapterNews = { medals: number; trues: number; gold: number };
+const C1 = "c1:";
 type Meta = { key: string; value: string | number };
 
 export class AppDB extends Dexie {
@@ -351,7 +357,8 @@ export class Store {
   async gearCtx(monster?: Monster | null): Promise<GearCtx> {
     const st = await this.settingsNow();
     const m = monster === undefined ? await this.db.monsters.orderBy("startedAt").last() : monster;
-    return { runs: await this.runs(), bought: st.bought ?? [], sets: doneSets(await this.seen()), weeklies: weekliesOf(st.quests ?? []), legend: m?.seenStage === "legend" };
+    const c1 = await this.chapter1Runs();
+    return { runs: await this.everRuns(), bought: st.bought ?? [], sets: doneSets(await this.seen()), weeklies: weekliesOf(st.quests ?? []), legend: m?.seenStage === "legend", chapter1: Object.values(c1).filter((r) => r.medal).length };
   }
 
   /** どうぐやで買う。ゴールドが たりない・もう もっている時は false */
@@ -622,8 +629,56 @@ export class Store {
 
   /** 冒険の進み具合（まだ入っていないダンジョンは、はじめの状態） */
   async runs(): Promise<Record<string, Run>> {
-    const xs = await this.db.adventure.toArray();
+    const xs = (await this.db.adventure.toArray()).filter((r) => !r.id.startsWith(C1));
     return Object.fromEntries(xs.map((r) => [r.id, r]));
+  }
+
+  /** 第1章の 記録（メダル・真のメダル） */
+  async chapter1Runs(): Promise<Record<string, Run>> {
+    const xs = (await this.db.adventure.toArray()).filter((r) => r.id.startsWith(C1));
+    return Object.fromEntries(xs.map((r) => [r.id.slice(C1.length), { ...r, id: r.id.slice(C1.length) }]));
+  }
+
+  /** これまでの 冒険（第1章も ふくめる）。称号・そうびに 使う（とった物は なくならない） */
+  async everRuns(): Promise<Record<string, Run>> {
+    const cur = await this.runs();
+    const old = await this.chapter1Runs();
+    const out: Record<string, Run> = { ...cur };
+    for (const [id, o] of Object.entries(old)) {
+      const c = cur[id] ?? newRun(id);
+      out[id] = { ...c, medal: c.medal || o.medal, trueMedal: c.trueMedal || o.trueMedal, clears: c.clears + o.clears, trueClears: (c.trueClears ?? 0) + (o.trueClears ?? 0) };
+    }
+    return out;
+  }
+
+  /**
+   * 第2章（ターン制の 冒険）を はじめる。1回だけ。
+   * 第1章の メダルは「第1章の 記録」に うつして のこし、ダンジョンは はじめから。レベル・仲間・そうび・ゴールドは そのまま。
+   * メダルの 数に おうじて ゴールド（メダル50・真のメダル100）。何も 進めていなければ、お知らせは 出さない
+   */
+  async startChapter2(): Promise<ChapterNews | null> {
+    const { db } = this;
+    return db.transaction("rw", db.adventure, db.settings, async () => {
+      const st = { ...DEFAULT_SETTINGS, ...(await db.settings.get("main")) };
+      if ((st.chapter ?? 1) >= 2) return null;
+      const xs = (await db.adventure.toArray()).filter((r) => r.id !== "tower" && !r.id.startsWith(C1));
+      const medals = xs.filter((r) => r.medal).length;
+      const trues = xs.filter((r) => r.trueMedal).length;
+      for (const r of xs) {
+        if (r.medal || r.trueMedal) await db.adventure.put({ ...newRun(r.id), id: C1 + r.id, medal: r.medal, trueMedal: r.trueMedal, clears: r.clears, trueClears: r.trueClears, clearedAt: r.clearedAt });
+        await db.adventure.delete(r.id);
+      }
+      const gold = medals * 50 + trues * 100;
+      const news: ChapterNews | null = xs.length ? { medals, trues, gold } : null;
+      await db.settings.put({ ...st, chapter: 2, gold: (st.gold ?? 0) + gold, chapterNews: news });
+      return news;
+    });
+  }
+
+  /** 第2章の お知らせを 見た */
+  async seeChapterNews() {
+    const st = await this.settingsNow();
+    await this.saveSettings({ ...st, chapterNews: null });
   }
 
   /** 洞くつを1歩すすむ。まだ終わっていないバトルがある時は進めない */

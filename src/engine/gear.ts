@@ -21,7 +21,8 @@ export type Src =
   | { kind: "tower"; floor: number }
   | { kind: "zukan"; set: string }
   | { kind: "weekly"; n: number }
-  | { kind: "legend" };
+  | { kind: "legend" }
+  | { kind: "chapter1"; n: number };
 
 export type Gear =
   | { id: string; slot: "weapon"; name: string; src: Src; look: WeaponLook }
@@ -40,6 +41,7 @@ export const GEAR: Gear[] = [
   { id: "w-knight", slot: "weapon", name: "ナイトソード", src: { kind: "medal", dungeon: "mix" }, look: { blade: "#e8eef8", guard: "#f2c14a", grip: "#2a3a7a", gem: "#e8483a", shape: "wide" } },
   { id: "w-star", slot: "weapon", name: "ほしのけん", src: { kind: "tower", floor: 30 }, look: { blade: "#fff6c8", guard: "#f2c14a", grip: "#3a2a5a", gem: "#ff7dc0", shape: "wave" } },
   { id: "w-sky", slot: "weapon", name: "そらのけん", src: { kind: "legend" }, look: { blade: "#e6f6ff", guard: "#5ac8ff", grip: "#ffffff", gem: "#ffe45c", shape: "wide" } },
+  { id: "w-hajime", slot: "weapon", name: "はじまりのけん", src: { kind: "chapter1", n: 1 }, look: { blade: "#ffeaa0", guard: "#c0392b", grip: "#2a3a7a", gem: "#5ad1ff", shape: "wide" } },
   // たて
   { id: "s-pot", slot: "shield", name: "なべのふた", src: { kind: "shop", price: 20 }, look: { shape: "pot", face: "#b9c3d6", rim: "#6d7686" } },
   { id: "s-heart", slot: "shield", name: "ハートのたて", src: { kind: "shop", price: 80 }, look: { shape: "heart", face: "#ff7d9a", rim: "#f2c14a" } },
@@ -51,6 +53,7 @@ export const GEAR: Gear[] = [
   { id: "s-knight", slot: "shield", name: "ナイトシールド", src: { kind: "medal", dungeon: "ura" }, look: { shape: "kite", face: "#3d6fd8", rim: "#f2c14a", mark: "cross" } },
   { id: "s-moon", slot: "shield", name: "つきのたて", src: { kind: "weekly", n: 3 }, look: { shape: "round", face: "#2a3a7a", rim: "#e8e2c0", mark: "moon" } },
   { id: "s-sun", slot: "shield", name: "たいようのたて", src: { kind: "true", n: 1 }, look: { shape: "heater", face: "#ff9a3a", rim: "#f2c14a", mark: "sun" } },
+  { id: "s-hajime", slot: "shield", name: "ゆうしゃのたて", src: { kind: "chapter1", n: 10 }, look: { shape: "kite", face: "#c0392b", rim: "#f2c14a", mark: "star" } },
   // かぶと
   { id: "h-band", slot: "helm", name: "はちまき", src: { kind: "medal", dungeon: "amari" }, look: { kind: "band", color: "#e8483a", accent: "#fff" } },
   { id: "h-ribbon", slot: "helm", name: "リボン", src: { kind: "shop", price: 30 }, look: { kind: "ribbon", color: "#ff6fa0", accent: "#fff" } },
@@ -67,7 +70,8 @@ export const GEAR: Gear[] = [
 export const GEAR_BY_ID: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 
 /** そうびを手に入れたかを決める材料 */
-export type GearCtx = { runs: Record<string, Run>; bought: string[]; sets: string[]; weeklies: number; legend: boolean };
+/** chapter1：第1章で あつめた メダルの数 */
+export type GearCtx = { runs: Record<string, Run>; bought: string[]; sets: string[]; weeklies: number; legend: boolean; chapter1?: number };
 
 export function hasGear(g: Gear, c: GearCtx): boolean {
   const s = g.src;
@@ -88,6 +92,8 @@ export function hasGear(g: Gear, c: GearCtx): boolean {
       return c.weeklies >= s.n;
     case "legend":
       return c.legend;
+    case "chapter1":
+      return (c.chapter1 ?? 0) >= s.n;
   }
 }
 export const ownedGear = (c: GearCtx) => new Set(GEAR.filter((g) => hasGear(g, c)).map((g) => g.id));
@@ -112,6 +118,8 @@ export function howOf(g: Gear, dungeonName: (id: string) => string, setName: (id
       return `{毎週|まいしゅう}の{依頼|いらい}を ${s.n}回 たっせい`;
     case "legend":
       return "モンスターが {伝説|でんせつ}の すがたになる";
+    case "chapter1":
+      return s.n > 1 ? `{第|だい}1{章|しょう}で メダルを ${s.n}こ あつめた` : "{第|だい}1{章|しょう}で メダルを とった";
   }
 }
 

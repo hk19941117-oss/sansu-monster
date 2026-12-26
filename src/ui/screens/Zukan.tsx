@@ -21,10 +21,12 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
   const partner = buddyOf(monster).partner;
   const [seen, setSeen] = useState<Set<string> | null>(null);
   const [runs, setRuns] = useState<Record<string, Run>>({});
+  const [old, setOld] = useState<Record<string, Run>>({});
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => {
     void store.seen().then(setSeen);
     void store.runs().then(setRuns);
+    void store.chapter1Runs().then(setOld);
   }, [store]);
   if (!seen) return <main className="page" aria-busy="true" />;
   const s = sel ? ENEMIES[sel] : null;
@@ -39,7 +41,9 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
         </h1>
       </header>
       <section className="window medals">
-        <h2>メダル</h2>
+        <h2>
+          <T>{"メダル（{第|だい}2{章|しょう}）"}</T>
+        </h2>
         <div className="medal-row">
           {DUNGEONS.map((d) => (
             <figure key={d.id} className={runs[d.id]?.medal ? "got" : ""}>
@@ -51,6 +55,23 @@ export function Zukan({ store, monster, onBack, onPartner }: { store: Store; mon
           ))}
         </div>
       </section>
+      {Object.values(old).some((r) => r.medal) && (
+        <section className="window medals old">
+          <h2>
+            <T>{"{第|だい}1{章|しょう}の{記録|きろく}"}</T>
+          </h2>
+          <div className="medal-row">
+            {DUNGEONS.filter((d) => old[d.id]?.medal).map((d) => (
+              <figure key={d.id} className="got">
+                <Medal size={40} true={!!old[d.id]?.trueMedal} />
+                <figcaption>
+                  <T>{d.name}</T>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="window sets">
         <h2>
           <T>{"コンプリート"}</T>

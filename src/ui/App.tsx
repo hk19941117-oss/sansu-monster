@@ -17,6 +17,7 @@ import { Record } from "./screens/Record";
 import { HeroEdit } from "./screens/HeroEdit";
 import { Family } from "./screens/Family";
 import { RaidJoin } from "./screens/RaidJoin";
+import { ChapterNews } from "./screens/ChapterNews";
 import { Cave } from "./screens/Cave";
 import { Adventure } from "./screens/Adventure";
 import { Zukan } from "./screens/Zukan";
@@ -43,8 +44,13 @@ export function App() {
     setBroken(true);
   }, []);
   useEffect(() => {
-    refresh().catch(fail);
-  }, [refresh, fail]);
+    // 第2章（ターン制の 冒険）に 切りかえてから 読みこむ（1回だけ）
+    store
+      .startChapter2()
+      .catch(() => null)
+      .then(refresh)
+      .catch(fail);
+  }, [store, refresh, fail]);
   // 音：はじめて さわった時に 鳴らせるようにする。ボタンを押すと「ピッ」
   useEffect(() => {
     const down = () => unlock();
@@ -245,6 +251,17 @@ export function App() {
         onWeak={() => void weak().catch(fail)}
         onRefresh={home}
       />
+    );
+  if (view.at === "home" && settings.chapterNews)
+    body = (
+      <>
+        {body}
+        <ChapterNews
+          news={settings.chapterNews}
+          onClose={() => void store.seeChapterNews().then(refresh).catch(fail)}
+          onGo={() => void store.seeChapterNews().then(refresh).then(() => setView({ at: "adventure" })).catch(fail)}
+        />
+      </>
     );
   return (
     <RubyOn.Provider value={settings.ruby}>

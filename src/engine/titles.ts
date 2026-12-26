@@ -7,7 +7,7 @@ import { GAME } from "../config/game";
 import { statOf, TRAIN, wazaOf, type Train } from "./train";
 import type { UnitId } from "./types";
 
-export type TitleCtx = { train: Train | undefined; runs: Record<string, Run>; friends: number; bond: number; bondMax: number; questions: number; days: number; sets?: string[]; legend?: boolean; weeklies?: number; quests?: number };
+export type TitleCtx = { train: Train | undefined; runs: Record<string, Run>; friends: number; bond: number; bondMax: number; questions: number; days: number; sets?: string[]; legend?: boolean; weeklies?: number; quests?: number; chapter1?: number };
 export type Title = { id: string; name: string; how: string; got: (c: TitleCtx) => boolean };
 
 const medals = (c: TitleCtx, f: (id: string) => boolean) => DUNGEONS.filter((d) => f(d.id) && c.runs[d.id]?.medal).length;
@@ -62,6 +62,8 @@ export const TITLES: Title[] = [
   ...MASTER.map(([u, name]): Title => ({ id: `m-${u}`, name, how: `わざ「${TRAIN[u].waza}」が いちばん上のLv`, got: (c) => wazaOf(c.train, u).next === null })),
   { id: "medal1", name: "ダンジョンの{勇者|ゆうしゃ}", how: "はじめてボスをたおした", got: (c) => medals(c, () => true) >= 1 },
   { id: "home10", name: "はじまりの{大陸|たいりく}の{覇者|はしゃ}", how: "はじまりの{大陸|たいりく}のメダルを10こ", got: (c) => medals(c, (id) => home.includes(id)) >= home.length },
+  { id: "hajime", name: "はじまりの{勇者|ゆうしゃ}", how: "{第|だい}1{章|しょう}で メダルを とった", got: (c) => (c.chapter1 ?? 0) >= 1 },
+  { id: "hajime10", name: "{第|だい}1{章|しょう}の {英雄|えいゆう}", how: "{第|だい}1{章|しょう}で メダルを 10こ", got: (c) => (c.chapter1 ?? 0) >= 10 },
   { id: "ura", name: "まぼろしを こえし{者|もの}", how: "まぼろしの{迷宮|めいきゅう}のボスをたおした", got: (c) => !!c.runs.ura?.medal },
   { id: "mirai1", name: "{未来|みらい}の{旅人|たびびと}", how: "{未来|みらい}の{大陸|たいりく}で メダルを1こ", got: (c) => medals(c, (id) => mirai.includes(id)) >= 1 },
   { id: "miraiAll", name: "{未来|みらい}の{王|おう}", how: "{未来|みらい}の{大陸|たいりく}のメダルを{全部|ぜんぶ}", got: (c) => medals(c, (id) => mirai.includes(id)) >= mirai.length },
