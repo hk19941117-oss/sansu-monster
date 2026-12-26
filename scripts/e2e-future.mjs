@@ -202,7 +202,7 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
         const ms = t.objectStore("monsters").getAll();
         ms.onsuccess = () => {
           const m = ms.result.at(-1);
-          t.objectStore("monsters").put({ ...m, train: { ...(m.train ?? {}), kuku: 30 } });
+          t.objectStore("monsters").put({ ...m, xp: Math.max(m.xp ?? 0, 2500), train: { ...(m.train ?? {}), kuku: 30 } });
         };
         t.oncomplete = ok;
         t.onerror = ng;
@@ -250,8 +250,9 @@ for (const [name, [w, h]] of Object.entries(sizes).filter(([n]) => !process.env.
     }
     await page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".turn-bar.foe") || document.querySelector(".slot.answer")?.textContent.trim() === "", null, { timeout: 15000 });
   }
+  if (!waza) await page.screenshot({ path: `${SHOTS}/${name}-f-nowaza.png` });
   assert.ok(waza, "わざが出る");
-  // 真の姿は Lv13。レベルが 足りないと 負けることもある（勝ち負けは 単体テストで たしかめる）
+  // 真の姿は Lv19。レベルが 足りないと 負けることもある（勝ち負けは 単体テストで たしかめる）
   await page.locator(".floor-result.true, .floor-result.truefail").first().waitFor({ timeout: 90000 });
   await shot("true-win");
   assert.deepEqual(errors, []);

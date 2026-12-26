@@ -40,7 +40,7 @@ export const GAME = {
    * turnSec：1ターンの時間（秒）。この時間に 正解した数だけ こうげきでき、ターンの おわりに 相手が 1回 こうげきしてくる。単元の pace を かける
    * （turns・bossTurns は、同じレベルで たおすのに いる 正解の数）
    */
-  team: { turns: 10, bossTurns: 30, trueTurns: 40, atkStep: 0.1, foeHit: 1 / 10, gapMin: 0.5, gapMax: 3, miss: 2, angry: 1.5, strong: 1.5, weak: 0.7, count: 24, bossCount: 48, trueCount: 60, size: 3, turnSec: 10, mixPace: 1.3, combo: 0.1 },
+  team: { turns: 10, bossTurns: 30, trueTurns: 40, atkStep: 0.1, foeHit: 1 / 10, gapMin: 0.5, gapMax: 3, miss: 2, angry: 1.5, strong: 1.5, weak: 0.7, count: 24, bossCount: 48, trueCount: 60, size: 3, turnSec: 10, mixPace: 1.3, combo: 0.1, gauge: 12 },
   battle: {
     /** 1回のダメージ */
     hit: 10,
@@ -70,7 +70,7 @@ export const GAME = {
    * atkStep：こうげき1つで、あたえるダメージが何倍ふえるか。defStep：まもり1つで、受けるダメージが何倍へるか。hpStep：たいりょく1つでふえるHP。
    * gauge：わざゲージが満タンになる正解の数（自分で ボタンを おして、次の正解で わざが出る）。basic：まだ おぼえていない単元で出る「ひっさつ たいあたり」の倍率
    */
-  train: { per: 25, max: 10, waza: [20, 60, 120], wazaPower: [3, 4, 5], atkStep: 0.05, defStep: 0.04, hpStep: 3, gauge: 4, basic: 2 },
+  train: { per: 25, max: 10, waza: [20, 60, 120], wazaPower: [3, 4, 5], atkStep: 0.05, defStep: 0.04, hpStep: 3, gauge: 6, basic: 2 },
   /** 苦手克服で、1回に出す問題の数（多くても） */
   weakMax: 10,
   /** 仲良し度：答えている時間だけを数える。1日の上限（分）と、レベルごとに必要な合計（分） */

@@ -28,11 +28,11 @@ for (const [name, viewport] of Object.entries(sizes).filter(([n]) => !process.en
   await press("かいし");
   await page.locator(".waza-btn").waitFor();
   assert.ok(await page.locator(".waza-btn").isDisabled());
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     await solve();
     await settle();
   }
-  assert.equal(await page.locator(".waza-gauge i.on").count(), 4);
+  assert.equal(await page.locator(".waza-gauge i.on").count(), 6);
   await page.locator(".waza-btn.full").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-waza-full.png` });
   await page.locator(".waza-btn").click();

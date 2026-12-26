@@ -91,14 +91,14 @@ describe("しゅぎょう", () => {
     const shown = { outcome: "explained" as const, again: false, inputs: [2], unit: "kuku" as const };
     // 正解するたびに ゲージが たまる（ヒントでもOK、解説を見た時は たまらない）。まちがえても へらない
     expect(battleOf(20, 60, [first, hint, shown]).gauge).toBe(2);
-    expect(battleOf(20, 60, [first, first, first, first, first]).gauge).toBe(4);
+    expect(battleOf(20, 60, Array(7).fill(first)).gauge).toBe(6);
     // ボタンを おさなければ、わざは出ない
-    expect(battleOf(20, 60, [first, first, first, first, first]).waza).toBe(false);
+    expect(battleOf(20, 60, Array(7).fill(first)).waza).toBe(false);
     // 満タンで おして正解：おぼえた わざの倍率。ゲージは からっぽに
-    const yes = battleOf(20, 60, [first, first, first, first, { ...first, waza: true }], { waza: { kuku: 4 } });
-    expect(yes).toMatchObject({ waza: true, last: 40, gauge: 0, enemyHp: 200 - 80 });
+    const yes = battleOf(20, 60, [...Array(6).fill(first), { ...first, waza: true }], { waza: { kuku: 4 } });
+    expect(yes).toMatchObject({ waza: true, last: 40, gauge: 0, enemyHp: 200 - 100 });
     // まだ おぼえていない単元は「ひっさつ たいあたり」（2倍）
-    expect(battleOf(20, 60, [first, first, first, first, { ...first, waza: true }]).last).toBe(20);
+    expect(battleOf(20, 60, [...Array(6).fill(first), { ...first, waza: true }]).last).toBe(20);
     // ゲージが たりない時は出ない
     expect(battleOf(20, 60, [first, { ...first, waza: true }]).waza).toBe(false);
     // 解説を見た答えでは出ない

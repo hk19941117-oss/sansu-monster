@@ -37,6 +37,9 @@ export type BattleState = {
 
 /** 冒険：レベルの こうげきの 倍率 */
 export const atkOfLevel = (level: number) => 1 + GAME.team.atkStep * (Math.max(1, level) - 1);
+/** わざゲージの 満タンの数（冒険の ターン制は 1ターンに たくさん 答えるので 多め） */
+export const gaugeNeedOf = (timed: boolean): number => (timed ? GAME.team.gauge : GAME.train.gauge);
+
 /** 冒険：相手の HP（同じレベルで、ふつうは10回・ボスは30回 正解すると たおせる） */
 export const foeMaxOf = (foe: Foe, boss = false, trueBoss = false) => Math.round(GAME.battle.hit * atkOfLevel(foe.level) * (trueBoss ? GAME.team.trueTurns : boss ? GAME.team.bossTurns : GAME.team.turns));
 /** 冒険：相手の こうげき（1ターン） */
@@ -229,7 +232,7 @@ function timedBattleOf(done: Done[], opt: Opt & { team: Member[]; foe: Foe }, tu
   let fell: number | null = null;
   let eff: Eff = null;
   let lastHits = 0;
-  const need = GAME.train.gauge;
+  const need = GAME.team.gauge;
   const counter = (i: number, angry: boolean) => {
     const m = opt.team[i];
     const gap = Math.min(t.gapMax, Math.max(t.gapMin, opt.foe.level / Math.max(1, m.level)));

@@ -121,3 +121,13 @@ describe("冒険のバトル（ターン制・手持ち3体・相性）", () => 
     expect(foeMaxOf({ level: 1, element: "honoo" }, true)).toBeGreaterThan(foeMaxOf({ level: 1, element: "honoo" }));
   });
 });
+
+describe("冒険の わざゲージ", () => {
+  it("ターン制は 12問 正解で 満タン（しゅぎょうは 6問）", () => {
+    const team = [{ id: "me", level: 30, element: "honoo" as const, max: 100, me: true }];
+    const foe = { level: 30, element: "kami" as const };
+    const at = (t: number) => ({ id: "s:1", sessionId: "s", outcome: "first", inputs: [1], turn: t, unit: "kuku" }) as never;
+    expect(battleOf(0, 0, Array(11).fill(0).map(at), { team, foe, turns: 0, trueBoss: true }).gauge).toBe(11);
+    expect(battleOf(0, 0, Array(14).fill(0).map(at), { team, foe, turns: 0, trueBoss: true }).gauge).toBe(12);
+  });
+});

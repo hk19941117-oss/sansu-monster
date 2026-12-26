@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties,
 import { GAME } from "../../config/game";
 import { dungeonOf } from "../../engine/adventure";
 import { towerLimitMs } from "../../engine/tower";
-import { battleOf, optsOf, powerOf, timeOf, turnMsOf } from "../../engine/battle";
+import { battleOf, gaugeNeedOf, optsOf, powerOf, timeOf, turnMsOf } from "../../engine/battle";
 import { TRAIN } from "../../engine/train";
 import { encode, fieldsOf, isCorrect, parseAll } from "../../engine/judge";
 import { friendGrowthOf, growthOf, outcomeOf } from "../../engine/progress";
@@ -365,7 +365,8 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
   const wazaNow = timed ? stage === "mine" && state.waza && state.last > 0 : phase === "right" && state.waza;
   // わざの名前：その単元の わざを おぼえていれば それ、まだなら「ひっさつ たいあたり」
   const wazaName = session.waza?.[question.unit] ? TRAIN[question.unit].waza : "ひっさつ たいあたり";
-  const gaugeFull = state.gauge >= GAME.train.gauge;
+  const need = gaugeNeedOf(timed);
+  const gaugeFull = state.gauge >= need;
   // 算数の 見方・考え方（解説・ヒント・正解の時に 出す）
   const mks = useMemo(() => mikataOf(question), [question]);
   // 効果音：正解で切る（わざは2回）、たおすと しずむ音、まちがい・時間切れで こうげきを受ける
@@ -615,10 +616,10 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
                 onClick={() => setArmed((v) => !v)}
                 disabled={!gaugeFull || phase !== "answer"}
                 aria-pressed={armed}
-                aria-label={gaugeFull ? `わざ ${wazaName}` : `わざゲージ ${state.gauge}／${GAME.train.gauge}`}
+                aria-label={gaugeFull ? `わざ ${wazaName}` : `わざゲージ ${state.gauge}／${need}`}
               >
-                <span className="waza-gauge" aria-hidden>
-                  {Array.from({ length: GAME.train.gauge }, (_, i) => (
+                <span className={`waza-gauge${need > 6 ? " many" : ""}`} aria-hidden>
+                  {Array.from({ length: need }, (_, i) => (
                     <i key={i} className={i < state.gauge ? "on" : ""} />
                   ))}
                 </span>

@@ -2,7 +2,7 @@ import type { Theme } from "../ui/Skins";
 import type { HeroLook } from "../ui/heroSvg";
 import Dexie, { type EntityTable } from "dexie";
 import { GAME } from "../config/game";
-import { battleOf, maxHpOf, optsOf, teamDmgOf, type Foe, type Member } from "../engine/battle";
+import { battleOf, gaugeNeedOf, maxHpOf, optsOf, teamDmgOf, type Foe, type Member } from "../engine/battle";
 import { BRANCHES, canGrow, judge, type Branch, type Judgement } from "../engine/evolve";
 import { equipped, GEAR_BY_ID, ownedGear, type Equip, type GearCtx, type HelmLook, type ShieldLook, type WeaponLook } from "../engine/gear";
 import { GOLD, questBoard, weekOf, weekliesOf } from "../engine/quests";
@@ -500,7 +500,7 @@ export class Store {
         ...(r.activeMs !== undefined ? { activeMs: r.activeMs } : {}),
         ...(s.team ? { turn: Math.max(r.turn ?? s.turns ?? 0, s.turns ?? 0) } : {}),
         // わざ：ゲージが満タンの時だけ（正解した時に出る）
-        ...(r.waza && outcome !== "explained" && (await this.gaugeOf(sessionId, s)) >= GAME.train.gauge ? { waza: true } : {}),
+        ...(r.waza && outcome !== "explained" && (await this.gaugeOf(sessionId, s)) >= gaugeNeedOf(!!s.team) ? { waza: true } : {}),
       };
       await db.attempts.add(a);
       const questions = [...s.questions];
