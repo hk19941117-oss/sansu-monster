@@ -266,11 +266,6 @@ function Battle({ store, session, monster, past, onDone, onRest, onError }: Prop
     }, 100);
     return () => clearInterval(id);
   }, [timed, foeTurn, phase, state.end]);
-  // ためた ちからで もう たおせる時は、時間を またずに ターンを おえる
-  const canFinish = timed && !foeTurn && !state.end && (state.turnHits ?? 0) > 0 && battleOf(session.setting.count, session.myMax, done, optsOf({ ...session, turns: turnNo + 1 })).enemyHp === 0;
-  useEffect(() => {
-    if (canFinish && phase !== "answer") setTurnUsed(Number.MAX_SAFE_INTEGER);
-  }, [canFinish, phase]);
   // ターンの おわり：相手が こうげきしてくる
   useEffect(() => {
     if (!timed || foeTurn || state.end || turnUsed < turnLimit) return;

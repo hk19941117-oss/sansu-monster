@@ -14,7 +14,7 @@ import { Landmark, SPOTS, Terrain } from "../worldMap";
 const color = (d: Dungeon) => (d.element ? ELEMENTS[d.element].color : "#7d6be0");
 
 /** 冒険の せかいちず。大陸の地図の上のダンジョンをえらび、下の窓から入る。ボスをたおすと次のダンジョンが開く */
-export function Adventure({ store, monster, hero, onBack, onGo, onTower, onTrue, onParty }: { store: Store; monster: Monster; hero?: HeroLook; onBack: () => void; onGo: (dungeon: string) => void; onTower: () => void; onTrue: (dungeon: string) => void; onParty: () => void }) {
+export function Adventure({ store, monster, hero, onBack, onGo, onTower, onTrue, onParty, onTrain }: { store: Store; monster: Monster; hero?: HeroLook; onBack: () => void; onGo: (dungeon: string) => void; onTower: () => void; onTrue: (dungeon: string) => void; onParty: () => void; onTrain: (dungeon: string) => void }) {
   const [picking, setPicking] = useState(false);
   const [runs, setRuns] = useState<Record<string, Run> | null>(null);
   const [sel, setSel] = useState<number | null>(null);
@@ -184,7 +184,7 @@ export function Adventure({ store, monster, hero, onBack, onGo, onTower, onTrue,
           </p>
           {!(ura && !open) && <img src={ENEMIES[d.boss].image} alt="" className={`goal${r.medal ? "" : " silhouette"}`} />}
         </div>
-        {open && <TeamRow monster={monster} d={d} rec={recommendOf(d, r)} onEdit={() => setPicking(true)} />}
+        {open && <TeamRow monster={monster} d={d} rec={recommendOf(d, r)} onEdit={() => setPicking(true)} onTrain={() => onTrain(d.id)} />}
         {open && (
           <div className="area-go">
             {r.medal && (
@@ -223,7 +223,7 @@ function EffMark({ el, foe }: { el: ElementId; foe: ElementId | null }) {
 }
 
 /** 手持ち（自分のモンスター＋仲間2体）と、おすすめレベル */
-function TeamRow({ monster, d, rec, onEdit }: { monster: Monster; d: Dungeon; rec: number; onEdit: () => void }) {
+function TeamRow({ monster, d, rec, onEdit, onTrain }: { monster: Monster; d: Dungeon; rec: number; onEdit: () => void; onTrain: () => void }) {
   const team = teamOf(monster);
   const low = team[0].level < rec;
   return (
@@ -257,9 +257,14 @@ function TeamRow({ monster, d, rec, onEdit }: { monster: Monster; d: Dungeon; re
         })}
       </div>
       {low && (
-        <p className="team-hint">
-          <T>{"レベルが たりないかも。しゅぎょうや ほかの ダンジョンで レベルを 上げよう"}</T>
-        </p>
+        <div className="team-low">
+          <p className="team-hint">
+            <T>{`あと Lv${rec - team[0].level}。しゅぎょうで レベルを 上げよう`}</T>
+          </p>
+          <Btn className="train-btn" onClick={onTrain}>
+            <T>{"しゅぎょうへ"}</T>
+          </Btn>
+        </div>
       )}
     </div>
   );

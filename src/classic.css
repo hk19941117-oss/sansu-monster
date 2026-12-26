@@ -522,3 +522,5 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .ch-rules{margin:0;padding:8px 10px 8px 26px;text-align:left;display:grid;gap:4px;border:2px solid #556;border-radius:12px;font-size:14px;font-weight:700}
 .zukan .medals.old{opacity:.92}
 .zukan .medals.old h2{color:#c9b27a}
+.team-low{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.team-low .train-btn{flex:none;min-height:0;padding:6px 14px;font-size:14px}

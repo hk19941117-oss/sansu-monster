@@ -21,7 +21,7 @@ import { ChapterNews } from "./screens/ChapterNews";
 import { Cave } from "./screens/Cave";
 import { Adventure } from "./screens/Adventure";
 import { Zukan } from "./screens/Zukan";
-import type { FloorResult } from "../engine/adventure";
+import { dungeonOf, type FloorResult } from "../engine/adventure";
 import type { TowerResult } from "./screens/Result";
 import { myMaxOf } from "../engine/train";
 import { Result } from "./screens/Result";
@@ -83,6 +83,11 @@ export function App() {
     window.scrollTo(0, 0);
   }, [view]);
 
+  // ダンジョンと 同じ 問題の しゅぎょう（レベル上げ）
+  const trainFor = (dungeon: string): PracticeSetting => {
+    const unit = dungeonOf(dungeon).unit;
+    return { unit, level: 2, dans: unit === "kuku" ? [2, 3, 4, 5, 6, 7, 8, 9] : [], count: 10 };
+  };
   const start = async (s: PracticeSetting) => {
     const m = snap?.monster;
     if (!m) return;
@@ -214,9 +219,10 @@ export function App() {
         onAdventure={() => setView({ at: "adventure" })}
         onZukan={() => setView({ at: "zukan" })}
         onTrue={() => void challenge(view.session.setting.dungeon ?? "kuku").catch(fail)}
+        onTrain={() => void start(trainFor(view.session.setting.dungeon ?? "kuku")).catch(fail)}
       />
     );
-  else if (view.at === "adventure") body = <Adventure store={store} monster={monster} hero={settings.hero} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} onTrue={(d) => void challenge(d).catch(fail)} onParty={() => void refresh().catch(fail)} />;
+  else if (view.at === "adventure") body = <Adventure store={store} monster={monster} hero={settings.hero} onBack={home} onGo={(d) => setView({ at: "cave", dungeon: d })} onTower={() => void climb().catch(fail)} onTrue={(d) => void challenge(d).catch(fail)} onParty={() => void refresh().catch(fail)} onTrain={(d) => void start(trainFor(d)).catch(fail)} />;
   else if (view.at === "cave") body = <Cave key={view.dungeon} store={store} monster={monster} hero={settings.hero} myMax={myMaxOf(growthOf(monster.xp).level, monster.train)} dungeon={view.dungeon} onBack={() => setView({ at: "adventure" })} onFight={() => void go(view.dungeon).catch(fail)} />;
   else if (view.at === "hero") body = <HeroEdit look={settings.hero} equip={settings.equip} store={store} onBack={home} onDone={(hero, equip) => void store.saveSettings({ ...settings, hero, equip }).then(refresh).then(home).catch(fail)} />;
   else if (view.at === "guild") body = <Guild store={store} onBack={home} onChanged={() => void refresh().catch(fail)} />;

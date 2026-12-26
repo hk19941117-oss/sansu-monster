@@ -14,7 +14,7 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   // 勝ったあとに、たまに「仲間になりたそうに見ている」が出る。このテストでは「やめておく」を押して進む
   await page.addInitScript(() => new MutationObserver(() => (document.querySelector(".invite.asking .btn:not(.main)")?.click(), document.querySelector(".slot.timeout") && document.querySelector(".btn.next")?.click())).observe(document, { childList: true, subtree: true }));
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
+  await page.goto(`http://localhost:${PORT}/?title=0&wait=0&turnms=4000`);
   const press = (t) => page.locator("button", { hasText: t }).first().click();
   const settle = () => page.waitForFunction(() => document.querySelector(".result") || document.querySelector(".slot.answer")?.textContent.trim() === "");
   // 九九「7×8＝□」、逆九九「□×7＝56」「3×□＝12」、わり算「56÷7＝□」
@@ -32,8 +32,20 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
     }
     await settle();
   };
+  // 時間いっぱい 解ける：1ターンに 5問 答えたら、ターンの おわりを 待つ
   const clear = async () => {
-    while (!(await page.locator(".result").count())) await answer();
+    while (!(await page.locator(".result").count())) {
+      if (!(await page.locator(".turn-bar").count())) {
+        await answer();
+        continue;
+      }
+      for (let k = 0; k < 8 && !(await page.locator(".result").count()); k++) {
+        if (await page.locator(".formula").count()) await answer();
+        else await page.waitForTimeout(200);
+      }
+      await page.locator(".turn-bar.foe, .result").first().waitFor({ timeout: 30000 });
+      await page.locator(".turn-bar:not(.foe), .result").first().waitFor({ timeout: 10000 });
+    }
   };
   // たまごをかえす
   await page.locator(".egg").first().click();
@@ -152,9 +164,12 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".turn-bar").waitFor();
   // 1ターンに 2問ずつ 答えて、ターンの おわりの こうげきを 待つ（ボスが おこるまで）
   for (let i = 0; i < 20 && !(await page.locator(".fighter.angry").count()); i++) {
-    for (let k = 0; k < 2; k++) await answer();
+    for (let k = 0; k < 10; k++) await answer();
     await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 });
-    await page.locator(".turn-bar:not(.foe)").waitFor({ timeout: 10000 });
+    await page.locator(".turn-bar:not(.foe)").waitFor({ timeout: 10000 }).catch(async (e) => {
+      await page.screenshot({ path: `${SHOTS}/${name}-adv-bossfail.png` });
+      throw e;
+    });
   }
   assert.ok(await page.locator(".fighter.angry").count());
   const hp = async () => Number((await page.locator(".me .hp span").innerText()).match(/\d+/)[0]);
@@ -167,7 +182,10 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.equal(await hp(), before, "まちがえても すぐには へらない");
   // ターンの おわりに、相手が こうげきしてくる
   // ターンの おわり：こちらの こうげき（ためた数）→ 相手の こうげき
-  await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 });
+  await page.locator(".turn-bar.foe").waitFor({ timeout: 30000 }).catch(async (e) => {
+    await page.screenshot({ path: `${SHOTS}/${name}-adv-bossfail.png` });
+    throw e;
+  });
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/${name}-adv-mine.png` });
   await page.locator(".fighter.me .pop").waitFor({ timeout: 10000 });
@@ -212,9 +230,13 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   await page.locator(".result").waitFor({ timeout: 120000 }).catch(async (e) => { await page.screenshot({ path: `${SHOTS}/${name}-adv-stuck.png` }); throw e; });
   await page.locator(".floor-result.fail").waitFor();
   await page.screenshot({ path: `${SHOTS}/${name}-adv-fail.png` });
-  await page.locator(".after .btn.main").click();
-  await page.locator(".tile[data-k=start]").waitFor();
-  assert.equal(await page.locator(".hero").getAttribute("data-at"), String(await page.evaluate(() => [...document.querySelectorAll(".tile")].findIndex((t) => t.dataset.k === "start"))));
+  // まけた時は「しゅぎょうで きたえる」：同じ 問題の しゅぎょうが はじまる（ターンの 時計は ない）
+  await page.locator(".after .btn.main", { hasText: "しゅぎょう" }).click();
+  await page.locator(".formula").waitFor();
+  assert.equal(await page.locator(".turn-bar").count(), 0);
+  assert.equal(await page.locator(".floor-tag").count(), 0);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/${name}-adv-train.png` });
   // 無限タワー：3階までのぼって、あとはまちがえる。まちがいは答えを見せて次へ
   await page.goto(`http://localhost:${PORT}/?title=0&wait=0`);
   await page.locator(".btn.adv").click();
@@ -234,8 +256,11 @@ for (const [name, viewport] of Object.entries({ tablet: { width: 1180, height: 8
   assert.ok((await page.locator("h1").innerText()).includes("3"), "のぼった階");
   assert.ok((await page.locator(".floor-result").innerText()).includes("新記録"));
   await page.screenshot({ path: `${SHOTS}/${name}-tower-result.png` });
-  await press("もう一度のぼる");
-  await page.locator(".floor-tag.tower", { hasText: "1階" }).waitFor();
+  // たまごが かえりそうな時は「ようすを見る」が先に出る
+  if (!(await page.locator("button", { hasText: "ようすを見る" }).count())) {
+    await press("もう一度のぼる");
+    await page.locator(".floor-tag.tower", { hasText: "1階" }).waitFor();
+  }
   console.log(name, "adventure OK");
   await page.close();
 }

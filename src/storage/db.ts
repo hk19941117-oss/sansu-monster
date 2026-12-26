@@ -507,6 +507,8 @@ export class Store {
       const next = index + 1;
       // 無限タワーは、まちがえた問題を出し直さずに次へ
       if (outcome === "explained" && s.setting.mode !== "tower") questions.splice(again ? questions.length : Math.min(next + GAME.battle.againAfter, questions.length), 0, { ...question, again: true });
+      // 冒険（時間で区切る ターン）：時間いっぱい 解けるように、問題が 少なくなったら 足す
+      if (s.team && next >= questions.length - 3) questions.push(...UNITS[s.setting.unit].generate({ ...s.setting, count: 12 }, rng));
       const done = (await db.attempts.where("sessionId").equals(sessionId).toArray()).sort((x, y) => Number(x.id.split(":")[1]) - Number(y.id.split(":")[1]));
       const { end } = battleOf(s.setting.count, s.myMax, done, optsOf(s));
       const m = await db.monsters.get(s.monsterId);

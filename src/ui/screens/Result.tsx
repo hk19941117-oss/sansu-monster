@@ -52,7 +52,7 @@ const uniq = (xs: Attempt[]) => [...new Map(xs.map((a) => [UNITS[a.unit].itemOf(
 
 export type TowerResult = { floor: number; best: number; record: boolean };
 
-export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onBoard: () => void; onAdventure: () => void; onZukan: () => void; onTrue: () => void }) {
+export function Result(p: { store: Store; session: Session; monster: Monster; onAgain: () => void; onOther: () => void; onHome: () => void; onHatch: () => void; grow: boolean; onGrow: () => void; weak: number; onWeak: () => void; floor: FloorResult | null; tower: TowerResult | null; onTower: () => void; onFloor: () => void; onBoard: () => void; onAdventure: () => void; onZukan: () => void; onTrue: () => void; onTrain: () => void }) {
   const [list, setList] = useState<Attempt[] | null>(null);
   const [bondUp, setBondUp] = useState<number | null>(null);
   // 仲間になりたがっている相手。ask：まだ答えていない
@@ -219,7 +219,7 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
                 : fl.kind === "next"
                   ? `のこりHP ${fl.hp}。どうくつの先へ、すすもう！`
                   : fl.kind === "fail"
-                    ? "入口から、もう一度ちょうせんしよう。見つけたかぎは、そのまま持っているよ。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"
+                    ? "しゅぎょうで レベルを 上げてから、もう一度 ちょうせんしよう。見つけたかぎは、そのまま持っているよ。といた{分|ぶん}の{経験値|けいけんち}は、ちゃんと入っているよ。"
                     : `のこりHP ${fl.hp}。このバトルのつづきから、またちょうせんできるよ。`}
             </T>
           </p>
@@ -354,14 +354,25 @@ export function Result(p: { store: Store; session: Session; monster: Monster; on
             <Btn kind="main" onClick={p.onTrue}>
               <T>{"もう一度 いどむ"}</T>
             </Btn>
+          ) : fl.kind === "fail" ? (
+            // まけた時は、しゅぎょうで レベルを 上げてから
+            <Btn kind="main" className="train-btn" onClick={p.onTrain}>
+              <T>{"しゅぎょうで きたえる"}</T>
+            </Btn>
           ) : (
             <Btn kind="main" onClick={fl.kind === "stay" ? p.onFloor : p.onBoard}>
-              <T>{fl.kind === "next" ? "ダンジョンにもどる" : fl.kind === "fail" ? "入口から ちょうせん" : "バトルの つづき"}</T>
+              <T>{fl.kind === "next" ? "ダンジョンにもどる" : "バトルの つづき"}</T>
             </Btn>
           )}
-          <Btn onClick={p.onAdventure}>
-            <T>{"せかいちずへ"}</T>
-          </Btn>
+          {fl.kind === "fail" ? (
+            <Btn onClick={p.onBoard}>
+              <T>{"入口から ちょうせん"}</T>
+            </Btn>
+          ) : (
+            <Btn onClick={p.onAdventure}>
+              <T>{"せかいちずへ"}</T>
+            </Btn>
+          )}
           <Btn onClick={p.onHome}>
             <T>{"きょうは ここまで"}</T>
           </Btn>

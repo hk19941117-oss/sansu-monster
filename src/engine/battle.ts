@@ -37,7 +37,7 @@ export type BattleState = {
 
 /** 冒険：レベルの こうげきの 倍率 */
 export const atkOfLevel = (level: number) => 1 + GAME.team.atkStep * (Math.max(1, level) - 1);
-/** 冒険：相手の HP（同じレベルで、ふつうは5回・ボスは12回 正解すると たおせる） */
+/** 冒険：相手の HP（同じレベルで、ふつうは10回・ボスは30回 正解すると たおせる） */
 export const foeMaxOf = (foe: Foe, boss = false, trueBoss = false) => Math.round(GAME.battle.hit * atkOfLevel(foe.level) * (trueBoss ? GAME.team.trueTurns : boss ? GAME.team.bossTurns : GAME.team.turns));
 /** 冒険：相手の こうげき（1ターン） */
 export const foeAtkOf = (foe: Foe) => maxHpOf(foe.level) * GAME.team.foeHit;

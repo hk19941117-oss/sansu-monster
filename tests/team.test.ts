@@ -16,14 +16,13 @@ describe("冒険のバトル（ターン制・手持ち3体・相性）", () => 
     expect(effOf("honoo", "denki")).toBe(null);
     expect(effOf("kami", "tsuchi")).toBe("good");
   });
-  it("同じレベルなら、6回 正解で たおせる。相手は 毎ターン こうげきしてくる", () => {
+  it("同じレベルなら、10回 正解で たおせる（1問ずつの ターン）。相手は 毎ターン こうげきしてくる", () => {
     const foe = { level: 5, element: "denki" as const };
-    const team = [mem("me", 5, "honoo", true)];
-    const five = battleOf(0, 0, run(5), { team, foe });
-    expect(five.end).toBe(null);
-    expect(five.myHp).toBeLessThan(team[0].max);
-    expect(five.foeLast).toBeGreaterThan(0);
-    expect(battleOf(0, 0, run(6), { team, foe })).toMatchObject({ end: "win", enemyHp: 0 });
+    const team = [mem("me", 5, "honoo", true), mem("a", 5, "tetsu")];
+    const nine = battleOf(0, 0, run(9), { team, foe });
+    expect(nine.end).toBe(null);
+    expect(nine.foeLast).toBeGreaterThan(0);
+    expect(battleOf(0, 0, run(10), { team, foe })).toMatchObject({ end: "win", enemyHp: 0 });
   });
   it("時間で区切る ターン：時間内に 正解した数で、ターンの おわりの 1回の こうげきの 大きさが きまる", () => {
     const foe = { level: 5, element: "denki" as const };
@@ -43,9 +42,10 @@ describe("冒険のバトル（ターン制・手持ち3体・相性）", () => 
     // 正解0：こうげき できない
     expect(battleOf(0, 0, [], { team, foe, turns: 1 }).last).toBe(0);
     // 速く たくさん 正解すると、少ない ターンで たおせる（うける こうげきが へる）
-    const fast = battleOf(0, 0, [at(0), at(0), at(0), at(1), at(1), at(1)], { team, foe, turns: 2 });
+    const big = [mem("me", 8, "honoo", true)];
+    const fast = battleOf(0, 0, [0, 0, 0, 0, 1, 1, 1, 1].map(at), { team: big, foe, turns: 2 });
     expect(fast.end).toBe("win");
-    const slow = battleOf(0, 0, [at(0), at(1), at(2), at(3), at(4), at(5)], { team, foe, turns: 6 });
+    const slow = battleOf(0, 0, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(at), { team: big, foe, turns: 9 });
     expect(slow.end).toBe("win");
     expect(fast.myHp).toBeGreaterThan(slow.myHp);
     // まちがえても、上乗せの ダメージは ない
@@ -112,11 +112,12 @@ describe("冒険のバトル（ターン制・手持ち3体・相性）", () => 
   });
   it("ダンジョンが すすむほど 相手は 強く、ボスは さらに 強い", () => {
     const home = DUNGEONS.filter((d) => !d.land && d.id !== "ura");
-    expect(home.map(baseLevelOf).slice(0, 3)).toEqual([1, 3, 5]);
+    // 第2章：みんな レベルが 上がっているので 強め（Lv4から 3ずつ）
+    expect(home.map(baseLevelOf).slice(0, 3)).toEqual([4, 7, 10]);
     const d = home[3];
-    expect(foeLevelOf(d, newRun(d.id), true)).toBe(baseLevelOf(d) + 2);
-    expect(foeLevelOf(d, { ...newRun(d.id), clears: 1 }, false)).toBe(baseLevelOf(d) + 4);
-    expect(recommendOf(d, newRun(d.id))).toBe(baseLevelOf(d) + 2);
+    expect(foeLevelOf(d, newRun(d.id), true)).toBe(baseLevelOf(d) + 3);
+    expect(foeLevelOf(d, { ...newRun(d.id), clears: 1 }, false)).toBe(baseLevelOf(d) + 5);
+    expect(recommendOf(d, newRun(d.id))).toBe(baseLevelOf(d) + 3);
     expect(foeMaxOf({ level: 1, element: "honoo" }, true)).toBeGreaterThan(foeMaxOf({ level: 1, element: "honoo" }));
   });
 });

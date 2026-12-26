@@ -212,23 +212,25 @@ export const isUra = (d: Dungeon) => d.id === "ura";
 export const rankOf = (d: Dungeon, run: Run | undefined) => (isUra(d) ? GAME.rank.max : Math.min(GAME.rank.max, run?.clears ?? 0));
 
 /**
- * 相手の レベル。はじまりの大陸は 1つ目が Lv1、次から 2ずつ上がる。未来の大陸は Lv21から。まぼろしの迷宮は Lv30。
- * 洞くつの中では、勝つほど 少し強い相手が出る。ボスは +2、真の姿は +12。強さ★1つで +4
+ * 相手の レベル（第2章：みんな ある程度 レベルが 上がっているので 強め）。
+ * はじまりの大陸は 1つ目が Lv4、次から 3ずつ上がる。未来の大陸は Lv34から。まぼろしの迷宮は Lv40。
+ * 洞くつの中では、勝つほど 少し強い相手が出る（+2まで）。ボスは +3、真の姿は +15。強さ★1つで +5
  */
+export const LEVEL = { start: 4, step: 3, mirai: 34, ura: 40, boss: 3, wins: 2, true: 15, rank: 5 };
 export function baseLevelOf(d: Dungeon): number {
-  if (isUra(d)) return 30;
+  if (isUra(d)) return LEVEL.ura;
   const home = DUNGEONS.filter((x) => !x.land && !isUra(x));
   const i = home.indexOf(d);
-  if (i >= 0) return 1 + 2 * i;
+  if (i >= 0) return LEVEL.start + LEVEL.step * i;
   const fut = DUNGEONS.filter((x) => x.land === "mirai");
-  return 21 + 2 * Math.max(0, fut.indexOf(d));
+  return LEVEL.mirai + LEVEL.step * Math.max(0, fut.indexOf(d));
 }
 /** マップに出す「おすすめ レベル」（ボスと同じくらい） */
-export const recommendOf = (d: Dungeon, run: Run | undefined) => baseLevelOf(d) + 2 + (isUra(d) ? 0 : 4 * rankOf(d, run));
+export const recommendOf = (d: Dungeon, run: Run | undefined) => baseLevelOf(d) + LEVEL.boss + (isUra(d) ? 0 : LEVEL.rank * rankOf(d, run));
 export function foeLevelOf(d: Dungeon, run: Run | undefined, boss: boolean, trueBoss = false): number {
-  if (trueBoss) return baseLevelOf(d) + 12 + (isUra(d) ? 4 : 0);
-  const rank = isUra(d) ? 0 : 4 * rankOf(d, run);
-  return baseLevelOf(d) + rank + (boss ? 2 : Math.min(2, Math.floor((run?.wins ?? 0) / 2)));
+  if (trueBoss) return baseLevelOf(d) + LEVEL.true;
+  const rank = isUra(d) ? 0 : LEVEL.rank * rankOf(d, run);
+  return baseLevelOf(d) + rank + (boss ? LEVEL.boss : Math.min(LEVEL.wins, Math.floor((run?.wins ?? 0) / 2)));
 }
 /** 手持ちの HPを 回復する（heal を わたさないと 満タン） */
 export const healTeam = (dmg: Record<string, number> | undefined, heal?: number): Record<string, number> =>
