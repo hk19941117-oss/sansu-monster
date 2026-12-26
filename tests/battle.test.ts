@@ -88,7 +88,7 @@ describe("バトルと保存", () => {
     const m = await store.chooseEgg("mebumo", new Date(0));
     let last = "";
     const met = new Set<string>();
-    for (let i = 1; i < 400; i++) {
+    for (let i = 1; i < 900; i++) {
       const s = await store.startSession(m, { unit: "warizan", level: 1, dans: [], count: 5 }, Math.random, new Date(i * 1000));
       expect(s.enemy).not.toBe(last);
       met.add((last = s.enemy));
