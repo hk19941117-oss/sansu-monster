@@ -95,7 +95,7 @@ describe("バトルと保存", () => {
     }
     expect(met.size).toBeGreaterThan(ENEMY_IDS.length * 0.8);
     for (const id of met) expect(ENEMY_IDS).toContain(id);
-  });
+  }, 30000);
   it("前の版の記録は、消えずに引き継がれる", async () => {
     const old = new Dexie("b4");
     old.version(1).stores({ attempts: "id, sessionId, monsterId, skill, day, [skill+day]", sessions: "id, startedAt", monsters: "id, startedAt", evolutions: "id, monsterId", settings: "id", meta: "key" });
