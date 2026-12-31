@@ -534,3 +534,7 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .app.still .new-year .ny-buddy{animation:none}
 @keyframes ny-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .new-year .ny-say{margin:0;font-weight:700}
+.new-year .ny-teacher{position:relative;margin:0;padding:12px 14px;border-radius:12px;background:#fff8e6;color:#3a1a10;text-align:left;box-shadow:inset 0 0 0 3px #f3c34a}
+.new-year .ny-teacher p{margin:0;font-weight:800;line-height:1.7}
+.new-year .ny-teacher .ny-from{margin-top:6px;text-align:right;font-size:.9em;font-weight:700}
+@media (max-height:720px){.new-year .window{gap:6px}.new-year .ny-year{margin-top:18px;font-size:38px}.new-year .ny-sun{top:-110px}.new-year h2{margin:0}}

@@ -80,5 +80,12 @@ export const GAME = {
   rest: { playMin: 20, breakMin: 5, nightFrom: 21, nightTo: 6, dayMaxMin: 120, gapMaxMin: 3 },
   questionCounts: [5, 10, 20, 30, 50],
   /** 新年の あいさつ：1月1日から 何日まで 出すか、お年玉の ゴールド */
-  newYear: { days: 7, gold: 100 },
+  newYear: {
+    days: 7,
+    gold: 100,
+    /** 先生からの メッセージ（年ごと。ない年は 出さない） */
+    teacher: {
+      2027: { text: "3{年生|ねんせい}も {残|のこ}り3ヶ{月|げつ}！{楽|たの}しく {笑|わら}って 4{年生|ねんせい}を {迎|むか}えましょう！", from: "3{年生|ねんせい}{担任|たんにん}{一同|いちどう}より" },
+    } as Record<number, { text: string; from: string }>,
+  },
 } as const;

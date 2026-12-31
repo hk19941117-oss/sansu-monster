@@ -37,6 +37,7 @@ for (const [name, viewport] of Object.entries({ phone: { width: 375, height: 667
   await page.goto(`http://localhost:${PORT}/?title=0&wait=0&today=2027-01-01`);
   await page.locator(".new-year").waitFor();
   assert.ok((await page.locator(".new-year .ny-year").innerText()).includes("2027"));
+  assert.ok((await page.locator(".new-year .ny-teacher").innerText()).includes("一同"));
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/${name}-newyear.png` });
   await page.locator(".new-year .btn").click();
