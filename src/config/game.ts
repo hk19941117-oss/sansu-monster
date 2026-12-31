@@ -79,4 +79,6 @@ export const GAME = {
   /** やりすぎ防止：続けて20分で5分休む。夜9時〜朝6時は お休みタイム。1日 2時間まで（答えと答えの間は3分までを数える） */
   rest: { playMin: 20, breakMin: 5, nightFrom: 21, nightTo: 6, dayMaxMin: 120, gapMaxMin: 3 },
   questionCounts: [5, 10, 20, 30, 50],
+  /** 新年の あいさつ：1月1日から 何日まで 出すか、お年玉の ゴールド */
+  newYear: { days: 7, gold: 100 },
 } as const;

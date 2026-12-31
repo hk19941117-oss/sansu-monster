@@ -18,6 +18,7 @@ import { HeroEdit } from "./screens/HeroEdit";
 import { Family } from "./screens/Family";
 import { RaidJoin } from "./screens/RaidJoin";
 import { ChapterNews } from "./screens/ChapterNews";
+import { NewYear } from "./screens/NewYear";
 import { Cave } from "./screens/Cave";
 import { Adventure } from "./screens/Adventure";
 import { Zukan } from "./screens/Zukan";
@@ -39,6 +40,17 @@ export function App() {
   // 開いた時のスタート画面。テストなどで ?title=0 の時は出さない
   const [started, setStarted] = useState(() => new URLSearchParams(location.search).get("title") === "0");
   const refresh = useCallback(async () => setSnap(await store.load()), [store]);
+  // 新年の あいさつ（テストでは ?today=2027-01-01 で 日付を かえる。?wait=0 の テストでは 出さない）
+  const [newYear, setNewYear] = useState<number | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const today = q.get("today");
+    if (!today && q.get("wait") === "0") return;
+    store
+      .newYearOf(today ? new Date(`${today}T09:00:00`) : new Date())
+      .then(setNewYear)
+      .catch(() => null);
+  }, [store]);
   const fail = useCallback((e: unknown) => {
     console.error(e);
     setBroken(true);
@@ -257,6 +269,20 @@ export function App() {
         onWeak={() => void weak().catch(fail)}
         onRefresh={home}
       />
+    );
+  if (view.at === "home" && !settings.chapterNews && newYear && monster)
+    body = (
+      <>
+        {body}
+        <NewYear
+          year={newYear}
+          monster={monster}
+          onClose={() => {
+            setNewYear(null);
+            void store.seeNewYear(newYear).then(refresh).catch(fail);
+          }}
+        />
+      </>
     );
   if (view.at === "home" && settings.chapterNews)
     body = (

@@ -526,3 +526,11 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
 .team-low .train-btn{flex:none;min-height:0;padding:6px 14px;font-size:14px}
 .waza-gauge.many{gap:2px}.waza-gauge.many i{width:7px}
 .team-gain{display:flex;align-items:center;gap:12px}.team-gain .team-faces{display:flex;gap:4px;flex:none}.team-gain p{margin:0;font-weight:800}
+.new-year .window{position:relative;overflow:hidden;background:linear-gradient(180deg,#3a0f14,#1a0a0c);border-color:#f3c34a}
+.new-year .ny-sun{position:absolute;left:50%;top:-90px;width:220px;height:220px;margin-left:-110px;border-radius:50%;background:radial-gradient(circle,#ff5a4a 0 55%,transparent 56%);opacity:.9}
+.new-year .ny-year{position:relative;margin:28px 0 0;font-size:46px;font-weight:800;color:#fff;letter-spacing:.08em;text-shadow:0 3px 0 #7a1a10}
+.new-year h2{position:relative;color:#f3c34a}
+.new-year .ny-buddy{justify-self:center;animation:ny-hop 1.4s ease-in-out infinite}
+.app.still .new-year .ny-buddy{animation:none}
+@keyframes ny-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.new-year .ny-say{margin:0;font-weight:700}

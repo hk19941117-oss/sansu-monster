@@ -47,3 +47,19 @@ describe("第2章（ダンジョンの 挑み直し）", () => {
     expect((await store.settingsNow()).chapter).toBe(2);
   });
 });
+
+describe("新年の あいさつ", () => {
+  it("1月1日〜7日に 1回だけ。お年玉 100ゴールド", async () => {
+    const store = new Store(new AppDB("ny1"));
+    await store.chooseEgg("mebumo");
+    expect(await store.newYearOf(new Date(2027, 0, 8, 9))).toBe(null);
+    expect(await store.newYearOf(new Date(2026, 11, 31, 9))).toBe(null);
+    expect(await store.newYearOf(new Date(2027, 0, 1, 9))).toBe(2027);
+    const g = (await store.settingsNow()).gold ?? 0;
+    await store.seeNewYear(2027);
+    await store.seeNewYear(2027);
+    expect(((await store.settingsNow()).gold ?? 0) - g).toBe(100);
+    expect(await store.newYearOf(new Date(2027, 0, 3, 9))).toBe(null);
+    expect(await store.newYearOf(new Date(2028, 0, 1, 9))).toBe(2028);
+  });
+});

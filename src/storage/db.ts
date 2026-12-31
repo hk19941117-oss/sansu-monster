@@ -183,6 +183,8 @@ export type Settings = {
   /** 冒険の 章（2：ターン制の 第2章）。chapterNews：第2章の はじまりの お知らせ（まだ 見ていない時） */
   chapter?: number;
   chapterNews?: ChapterNews | null;
+  /** 新年の あいさつを 見た 年 */
+  newYearSeen?: number;
 };
 /** 第2章の はじまり：第1章で あつめた メダル・真のメダルと、もらった ゴールド */
 export type ChapterNews = { medals: number; trues: number; gold: number };
@@ -718,6 +720,18 @@ export class Store {
   }
 
   /** 第2章の お知らせを 見た */
+  /** 新年の あいさつ（1月1日〜7日に 1回だけ）。見せる年を かえす */
+  async newYearOf(now = new Date()): Promise<number | null> {
+    if (now.getMonth() !== 0 || now.getDate() > GAME.newYear.days) return null;
+    const st = await this.settingsNow();
+    return st.newYearSeen === now.getFullYear() ? null : now.getFullYear();
+  }
+  /** 新年の あいさつを 見た：お年玉の ゴールドを もらう */
+  async seeNewYear(year: number) {
+    const st = await this.settingsNow();
+    if (st.newYearSeen === year) return;
+    await this.saveSettings({ ...st, newYearSeen: year, gold: (st.gold ?? 0) + GAME.newYear.gold });
+  }
   async seeChapterNews() {
     const st = await this.settingsNow();
     await this.saveSettings({ ...st, chapterNews: null });
